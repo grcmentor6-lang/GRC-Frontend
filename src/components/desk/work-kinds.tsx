@@ -668,7 +668,11 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       <Icon name={detail === ri ? "chevronDown" : "chevronRight"} size={13} />
     </button>
   );
-  const hiddenRows = study && tracker && !allRows ? rows.filter((r, ri) => !reg.mine(r, desk) && ri !== 0).length : 0;
+  // A question about an earlier sprint's row (T5.2 step 6: "the status sprint 1 gave A.5.4") opens the folded rows by
+  // itself: its row was hidden behind "Show all", so the learner clicked a visible row and got "Not that cell".
+  const needEarlier = !!(study && tracker && active?.row && rows.some((r, ri) => ri !== 0 && !reg.mine(r, desk) && active.row!(r.map(String))));
+  const showAll = allRows || needEarlier;
+  const hiddenRows = study && tracker && !showAll ? rows.filter((r, ri) => !reg.mine(r, desk) && ri !== 0).length : 0;
   // "CLS-RES · Classification worksheet (template T-CLS)": the template sits beside the caption, quieter.
   const tm = reg.title.match(/^(.*?)\s*\((template [^)]*)\)$/i);
   const caption = tm ? tm[1] : reg.title;
@@ -729,7 +733,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
           </span>
         </p>
       )}
-      {tracker && study && (hiddenRows > 0 || allRows) && (
+      {tracker && study && !needEarlier && (hiddenRows > 0 || allRows) && (
         <button type="button" data-guide="all-rows" onClick={() => setAllRows(!allRows)} className="sticky left-0 flex w-full items-center gap-1.5 border-b border-[#E9ECF1] bg-[#F7F8FA] px-3 py-2 text-left text-[12.5px] text-[#3F4757] hover:bg-[#F3F4F7] focus-ring">
           <Icon name={allRows ? "chevronDown" : "chevronRight"} size={13} />
           {allRows ? `Showing all ${rows.length} rows. Show only the worked example and this sprint's ${mineCount}` : `Showing the worked example and this sprint's ${mineCount} rows. Show all ${rows.length}, with the earlier sprints'`}
@@ -767,7 +771,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
             const mine = reg.mine(r, desk);
             const by = reg.grow ? addedBy(reg, progress, task.id, ri) : 0;
             if (study && mine && !studyAll) return null;
-            if (study && tracker && !allRows && !mine && ri !== 0) return null;
+            if (study && tracker && !showAll && !mine && ri !== 0) return null;
             // A step that works on some rows only (T3.2 steps 10–11: the deep-dive controls).
             if (s && !readOnly && reg.only?.[s.n] && !reg.only[s.n](r.map(String), progress)) return null;
             if (cons && !flagged.includes(ri)) return null;

@@ -246,7 +246,9 @@ function Panel({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      {view === "chats" && (
+      {/* Nothing until the list has loaded: with no conversations the panel goes straight to a new one, without
+          flashing the list page first. */}
+      {view === "chats" && chats !== null && (
         <div role="tabpanel" aria-label="Your conversations" data-ask="chats" className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           <button onClick={newChat} data-ask="chats-new" className="focus-ring flex w-full items-center gap-3 rounded-2xl bg-[#1E1B4B] px-4 py-3.5 text-left text-white shadow-[0_10px_24px_-14px_rgba(30,27,75,0.8)] transition-transform hover:brightness-110 active:scale-[0.99]">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20"><Icon name="plus" size={16} /></span>
