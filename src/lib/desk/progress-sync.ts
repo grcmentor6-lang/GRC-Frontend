@@ -23,7 +23,7 @@ const KEEPALIVE_BYTES = 60_000;
 
 export const EMPTY: Progress = { done: {}, picks: {}, answers: {}, submitted: {}, msgs: {}, acks: {}, grids: {}, logs: {}, decisions: {} };
 
-const OBJECT_SECTIONS = ["done", "picks", "answers", "submitted", "msgs", "acks", "grids", "logs", "decisions", "rowChecks", "labs", "hints"] as const;
+const OBJECT_SECTIONS = ["done", "picks", "answers", "submitted", "msgs", "acks", "grids", "logs", "decisions", "rowChecks", "labs", "hints", "guides"] as const;
 
 export type LoadStatus = "loading" | "failed" | "ready";
 export type SaveState = "saved" | "saving" | "unsaved";

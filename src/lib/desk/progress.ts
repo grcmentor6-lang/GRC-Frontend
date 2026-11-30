@@ -46,6 +46,8 @@ export interface Progress {
   /** Knowledge-check id ("KC-01") → its graded attempts. Written only by the server (POST /me/desk/kc/{id}); the desk's
    *  saves never send it (progress-sync OBJECT_SECTIONS), so a local copy after a submission is display only. */
   kc?: Record<string, { attempts?: import("./kc").KcAttemptStored[]; live?: boolean }>;
+  /** Walkthrough key ("grc101.guide.F1.1-1", "grc.tour.seen") → 1 once the learner closed it (guided-tour markTourSeen). */
+  guides?: Record<string, number>;
   /** When this copy last changed (ms): the newer of the browser's and the server's copy wins. */
   savedAt?: number;
 }

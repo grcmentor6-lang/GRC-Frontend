@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { appZoom } from "@/lib/zoom";
 import { ACTION, Marked, sentences } from "@/components/desk/step-text";
+import { useProgress } from "@/lib/desk/progress";
+import { storeFor } from "@/lib/desk/progress-sync";
 
 /** One numbered instruction on a guide card: a bold lead phrase ("Read the highlighted row first"), then one or two
  *  plain sentences. Every string is set by `Marked` (step-text.tsx): documents amber, buttons as buttons, paths tinted, codes as chips. */
@@ -372,23 +374,27 @@ export const requestTour = (base: string) => {
   }
 };
 
-/** Whether `useTourOnce` would run this walkthrough on this mount: queued, or not yet seen by this mentee here. */
+/** Closed in this tab where the saved record could not take it (read-only access): not offered again until a reload. */
+const closedHere = new Set<string>();
+
+/** Whether `useTourOnce` would run this walkthrough on this mount: queued, or not yet closed by this mentee. "Closed"
+ *  lives in their saved desk record (`guides`), not the browser, so it follows them between devices and an emptied
+ *  desk offers every guide again. Never due before that record has loaded. */
 export function tourDue(base: string, who: string | null | undefined): boolean {
   if (!who) return false;
+  let pending = false;
   try {
-    return !!sessionStorage.getItem(`${base}.pending`) || !localStorage.getItem(`${base}:${who}`);
-  } catch {
-    return false; // storage unavailable — leave the Guide button as the way in
-  }
+    pending = !!sessionStorage.getItem(`${base}.pending`);
+  } catch { /* storage unavailable: only the record decides */ }
+  const s = storeFor(who);
+  return pending || (s.status === "ready" && !s.progress.guides?.[base] && !closedHere.has(`${who}|${base}`));
 }
 
 /**
  * Auto-run a walkthrough: whenever one has been queued by `requestTour`, and otherwise the first
- * time a given mentee reaches this surface on this device.
- *
- * That second path is keyed per user, because localStorage is per browser: without the suffix a
- * second account signing up on the same machine inherits the first one's flags and silently gets
- * nothing. `ready` holds the run back until the data its first steps point at exists.
+ * time a given mentee reaches this surface, on any device, until they close it (`tourDue`).
+ * `ready` holds the run back until the data its first steps point at exists; nothing runs before the
+ * mentee's saved record has loaded, since that is what says whether they have closed it.
  *
  * Fires at most once per mount, and deliberately registers no cleanup for the delay: the data these
  * tours wait on settles more than once, and cancelling on a dependency change would swallow the
@@ -397,9 +403,10 @@ export function tourDue(base: string, who: string | null | undefined): boolean {
  */
 export function useTourOnce(base: string, who: string | null | undefined, ready: boolean, start: () => void, delay = 600) {
   const fired = useRef(false);
+  const { status } = useProgress(who ?? "");
 
   useEffect(() => {
-    if (fired.current || !ready || !tourDue(base, who)) return;
+    if (fired.current || !ready || status !== "ready" || !tourDue(base, who)) return;
     fired.current = true; // once per mount, whatever else changes
     setTimeout(() => {
       try {
@@ -407,7 +414,7 @@ export function useTourOnce(base: string, who: string | null | undefined, ready:
       } catch { /* consumed either way */ }
       start();
     }, delay);
-  }, [base, who, ready, delay, start]);
+  }, [base, who, ready, status, delay, start]);
 }
 
 /** Record that a mentee has been through a walkthrough. Called when the tour closes — never when it
@@ -415,11 +422,8 @@ export function useTourOnce(base: string, who: string | null | undefined, ready:
  *  is both a bad experience and impossible to retry without hand-editing storage. */
 export const markTourSeen = (base: string, who: string | null | undefined) => {
   if (!who) return;
-  try {
-    localStorage.setItem(`${base}:${who}`, "1");
-  } catch {
-    // Storage unavailable — it'll offer itself again next visit. Harmless.
-  }
+  closedHere.add(`${who}|${base}`);
+  storeFor(who).update((p) => (p.guides?.[base] ? p : { ...p, guides: { ...p.guides, [base]: 1 } }));
 };
 
 /**
