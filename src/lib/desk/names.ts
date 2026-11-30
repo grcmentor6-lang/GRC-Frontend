@@ -63,7 +63,7 @@ export const week12 = (start: string) => calDay(start, 77);
  *   T7.2: the objective options, "… by 2027-06-21" (week 12 + 6 months; + 1 month is the distractor), and the key's
  *   "why" (keys T7.2-13). The Plan sheet's bare dates and its note are worked out in registers.ts.
  */
-function calendarTerms(start: string): string[] {
+export function calendarTerms(start: string): string[] {
   const w12 = week12(start);
   const [m1, m6] = [calIso(calMonths(w12, 1)), calIso(calMonths(w12, 6))];
   return [

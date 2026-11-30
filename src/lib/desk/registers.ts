@@ -1837,7 +1837,7 @@ export const REGISTERS: Record<string, Register> = {
     ident: [0],
     then: { 2: "The RACI header: who holds each Clause 5.3 assignment" },
     note: {
-      2: () => "Record the role that holds each assignment at GlobalConnect Manila, and where you read it. SITL-POL-001 (Policies › Policy Library) gives the roles that run the ISMS in each organisation: Section 5 their responsibilities, Section 6.2 who reports the objectives' results to the management review. The GRC Charter gives the Group's: Section 13 compliance and audit, Section 15.1 the Group's reporting calendar. Role and source are checked together.",
+      2: () => toLearner("Record the role that holds each assignment at GlobalConnect Manila, and where you read it. SITL-POL-001 (Policies › Policy Library) gives the roles that run the ISMS in each organisation: Section 5 their responsibilities, Section 6.2 who reports the objectives' results to the management review. The GRC Charter gives the Group's: Section 13 compliance and audit, Section 15.1 the Group's reporting calendar. Role and source are checked together."),
     },
     extra: { 2: [["SITL-POL-001", ["5", "6.1", "6.2"]], ["Charter", ["13", "15.1"]]] },
     reads: { 2: ["learn|Framework Quick Reference"] },
@@ -2082,7 +2082,7 @@ export const REGISTERS: Record<string, Register> = {
       9: { fix: (v) => duration(v), hint: () => DURATION_HINT },
     },
     note: {
-      1: () => "Each of your rows is one of the five Manila services of dataset BIA-5: its RTO and RPO from the office's business impact analysis, and the times the full DR failover test of 13 June 2026 logged. For each, work out the time to recover, from the outage declared to the service back for users, and the data lost, from the moment the restored data reaches to the outage declared. Then Met where the time to recover is at most the RTO and the data lost at most the RPO; Not met where either is over. The first row is a LearnTech Educational Solutions worked example. The three values are checked together.",
+      1: () => toLearner("Each of your rows is one of the five Manila services of dataset BIA-5: its RTO and RPO from the office's business impact analysis, and the times the full DR failover test of 13 June 2026 logged. For each, work out the time to recover, from the outage declared to the service back for users, and the data lost, from the moment the restored data reaches to the outage declared. Then Met where the time to recover is at most the RTO and the data lost at most the RPO; Not met where either is over. The first row is a LearnTech Educational Solutions worked example. The three values are checked together."),
     },
     checkRows: { 1: { label: 1, col: 8, with: [9, 10] } },
     handIn: { step: 10, cols: [8, 9, 10], ident: [1] },
@@ -2555,7 +2555,7 @@ export const REGISTERS: Record<string, Register> = {
     // Someone competent with the record on file needs no action: written by itself.
     derived: { 7: { from: [6], value: (v) => (v(6) === T61D.statuses[0] ? T61D.noAction : null) } },
     note: {
-      1: () => "Sheet Competence lists the ten role holders of dataset COMP-10 at GlobalConnect Manila. Each comes with the competence their role needs, taken from what the role runs or answers for in your LI-RACI (T3.2), with the person's qualifications and the records Manila HR holds. The first two rows are LearnTech Educational Solutions worked examples, filled in to the action.",
+      1: () => toLearner("Sheet Competence lists the ten role holders of dataset COMP-10 at GlobalConnect Manila. Each comes with the competence their role needs, taken from what the role runs or answers for in your LI-RACI (T3.2), with the person's qualifications and the records Manila HR holds. The first two rows are LearnTech Educational Solutions worked examples, filled in to the action."),
       2: () => "Hold each person's qualifications and records against the competence their role needs. Clause 7.2: a) the competence each role needs is determined; b) the person is competent through education, training or experience; c) where not, action is taken to get it, and its effect is evaluated; d) documented information is kept as evidence of competence. Competent — evidence held: the person has what the role needs, and HR holds the record that proves it. Competent, but no documented evidence: the CV shows what the role needs, but HR holds no record of it. Gap — action needed: the person does not have what the role needs; an induction session is not the competence of a role. For every gap or missing record, choose the action that gets what is missing and, for a gap, checks that it worked. Status and action are checked together.",
     },
     extra: { 2: [["SITL-POL-020", ["3.1"]]] },
@@ -2622,7 +2622,7 @@ export const REGISTERS: Record<string, Register> = {
       9: { from: [1, 4], quiet: true, value: (v, p) => (v(4) === "Not applicable" ? "—" : soaCarry(v(1), 8, p)), waits: (v) => (v(1) === "A.5.8" ? "From your evidence pack (step 9)" : "From your tracker") },
     },
     note: {
-      1: () => "Your Statement of Applicability: one row for each of the 93 Annex A controls, with its facts at the Manila office (dataset SOA-93). The first row is LearnTech Educational Solutions' worked example. Implemented? and Evidence ref are carried over from your tracker T-LI-CIT for the controls already sprinted, and say when the others are planned (rule L07).",
+      1: () => toLearner("Your Statement of Applicability: one row for each of the 93 Annex A controls, with its facts at the Manila office (dataset SOA-93). The first row is LearnTech Educational Solutions' worked example. Implemented? and Evidence ref are carried over from your tracker T-LI-CIT for the controls already sprinted, and say when the others are planned (rule L07)."),
       2: (desk) => `${ruleNote("L06")(desk)} Read each control's facts and ask what calls for it. Applicable and Source are checked together. A.8.30 is step 3's question.`,
     },
     checkRows: { 2: { label: 1, col: 4, with: 5 } },
@@ -2679,7 +2679,7 @@ export const REGISTERS: Record<string, Register> = {
     steps: { 1: [1, 2] },
     ident: [0],
     note: {
-      1: () => "The method card records the risk criteria the Manila assessment will use (Clause 6.1.2 a). For each line, choose the statement the Group's documents set for GlobalConnect, and the section you read it in. SITL-POL-002 (Policies › Policy Library) gives the acceptance criteria, who owns a risk and where the records are kept (Section 3.1), and the requirements of each criticality band (Section 4). SITL-ERM-001 gives the appetite of each band (Section 4) and the scales and matrix (Sections 6.2–6.4). The GRC Charter Section 6.1 gives who may accept a risk (rule R36). GlobalConnect is a LOW-criticality organisation (SITL-ADD-16, its cover table). Statement and source are checked together.",
+      1: () => toLearner("The method card records the risk criteria the Manila assessment will use (Clause 6.1.2 a). For each line, choose the statement the Group's documents set for GlobalConnect, and the section you read it in. SITL-POL-002 (Policies › Policy Library) gives the acceptance criteria, who owns a risk and where the records are kept (Section 3.1), and the requirements of each criticality band (Section 4). SITL-ERM-001 gives the appetite of each band (Section 4) and the scales and matrix (Sections 6.2–6.4). The GRC Charter Section 6.1 gives who may accept a risk (rule R36). GlobalConnect is a LOW-criticality organisation (SITL-ADD-16, its cover table). Statement and source are checked together."),
     },
     extra: { 1: [["SITL-POL-002", ["3.1", "4"]], ["SITL-ERM-001", ["4", "6.2", "6.3", "6.4"]], ["Charter", ["6.1"]]] },
     checkRows: { 1: { label: 0, col: 1, with: 2 } },
@@ -3843,5 +3843,8 @@ export const stepReads = (taskId: string, n: number): string[] => regOf(taskId, 
 
 // The learner's organisation names and mentee ID (lib/desk/names.ts): the content above, rewritten in place.
 localizable(REGISTERS, BRIEFS, STUDY, LADDER, DECIDE_FROM, ROW_READS);
+// Module constants that render-time functions read (options, rows and notes built when a step draws, not stored in a
+// register): T8.2's DPIA options said "GlobalConnect" to every learner. identity-invariance.test.ts finds any others.
+localizable(GAP_25, ROPA_FIELDS, VEN_ROWS, CL_SAYS);
 // The LI101 task data files (rows, observations, datasets) name the canonical organisations too: same swap.
 localizable(SPRINT_DATA, KPI_DATA, T102_DATA, T122_DATA, SOA_DATA, T61_DATA, PHY_DATA, CFG_DATA, TTX_DATA, T92_DATA);
