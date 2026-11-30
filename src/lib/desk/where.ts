@@ -11,3 +11,14 @@ export function setWhere(w: Where) {
   subs.forEach((f) => f());
 }
 export const useWhere = (): Where => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => now, () => null);
+
+/** The Tech Lab whose console is open, for the study assistant to send with a question, so "question 2" or "this tab"
+ *  is read against that lab (backend services/tutor.py find_labs). The last one opened wins. */
+let lab: string | null = null;
+const labSubs = new Set<() => void>();
+export function setOpenLab(id: string | null) {
+  if (lab === id) return;
+  lab = id;
+  labSubs.forEach((f) => f());
+}
+export const useOpenLab = (): string | null => useSyncExternalStore((f) => (labSubs.add(f), () => void labSubs.delete(f)), () => lab, () => null);

@@ -9,6 +9,7 @@ import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
 import { allCaptures, captureFilters, deleteCapture, filterLabel, filterValues, keptFor, labFindings, labRows, LAB_SHOW_AFTER, partRows, rowCells, sourceView, whereParts, type Lab, type LabCapture, type LabPart, type LabRef, type LabRow, type LabState } from "@/lib/desk/labs";
 import { deepMap, toLearner } from "@/lib/desk/names";
+import { setOpenLab } from "@/lib/desk/where";
 
 const NONE: LabState = { parts: {} };
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel);
@@ -37,6 +38,11 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   const [q, setQ] = useState("");
   const [guideAt, setGuideAt] = useState(-1);
   const [confirming, setConfirming] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpenLab(ref.id); // the study assistant reads "question 2" against this lab
+    return () => setOpenLab(null);
+  }, [ref.id]);
 
   useEffect(() => {
     fetch(`/desk/labs/${ref.id}.json`, { cache: "no-cache" })

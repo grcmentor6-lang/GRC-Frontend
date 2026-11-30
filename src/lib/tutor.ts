@@ -19,9 +19,23 @@ export interface TutorReply {
 }
 export interface TutorTurn { role: "learner" | "assistant"; text: string }
 
-export const askTutor = (body: { question: string; task?: string; step?: number; page?: string; history?: TutorTurn[] }) =>
+/** `lab`: the Tech Lab whose console is open (lib/desk/where.ts useOpenLab), so "question 2" is read against it. */
+export const askTutor = (body: { question: string; task?: string; step?: number; page?: string; lab?: string; history?: TutorTurn[] }) =>
   api.post<TutorReply>("/me/tutor/ask", body);
 export const tutorUsage = () => api.get<TutorUsage>("/me/tutor/usage");
+
+/** A saved conversation (backend api/tutor_chats.py): the server keeps the learner's latest three. */
+export interface ChatMsg { role: "learner" | "assistant"; text: string; sources?: string[]; mode?: TutorMode; reason?: string | null; steps?: TutorStep[] }
+export interface ChatSummary { id: string; title: string; updatedAt: string; count: number }
+export const listChats = () => api.get<ChatSummary[]>("/me/tutor/chats");
+export const getChat = (id: string) => api.get<ChatSummary & { messages: ChatMsg[] }>(`/me/tutor/chats/${id}`);
+export const saveChat = (id: string, title: string, messages: ChatMsg[]) => api.put<ChatSummary>(`/me/tutor/chats/${id}`, { title, messages });
+export const deleteChat = (id: string) => api.delete<void>(`/me/tutor/chats/${id}`);
+/** A conversation's title: its first question, shortened. */
+export const chatTitle = (messages: ChatMsg[]) => {
+  const q = (messages.find((m) => m.role === "learner")?.text ?? "Conversation").replace(/\s+/g, " ").trim();
+  return q.length > 60 ? `${q.slice(0, 57)}…` : q;
+};
 
 /** Under every answer: each is sent as the next question, so the same teach / explain rule governs it. */
 export const FOLLOW_UPS = ["Explain it another way", "Give me another example", "Simpler, please", "Quiz me"];

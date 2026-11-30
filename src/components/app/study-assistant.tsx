@@ -9,10 +9,10 @@ import { ReportProblem } from "./feedback-widget";
 import { useAuth } from "@/components/auth/auth-provider";
 import { loadDesk, type Desk } from "@/lib/desk/model";
 import { stepKey, useProgress } from "@/lib/desk/progress";
-import { useWhere } from "@/lib/desk/where";
+import { useOpenLab, useWhere } from "@/lib/desk/where";
 import { nextTask } from "@/lib/desk-plan";
 import { FAQ } from "@/lib/mentor-faq";
-import { askTutor, FOLLOW_UPS, readingFor, starters, tutorUsage, type TutorReply, type TutorUsage } from "@/lib/tutor";
+import { askTutor, chatTitle, deleteChat, FOLLOW_UPS, getChat, listChats, readingFor, saveChat, starters, tutorUsage, type ChatMsg, type ChatSummary, type TutorUsage } from "@/lib/tutor";
 
 /**
  * The AI mentor: the one corner button on every signed-in page, opening a panel beside the work with two tabs —
@@ -25,28 +25,20 @@ import { askTutor, FOLLOW_UPS, readingFor, starters, tutorUsage, type TutorReply
  *
  * On a desktop it docks on the right and the page makes room for it (`--ask-w`, read by AppShell and the desk's step
  * window), so it never covers a step's controls; on a phone it is a full-screen sheet.
- * ponytail: the conversation lives in sessionStorage (this browser, this tab); a server-side history only if learners
- * ask for one. No streaming: the model answers in a few seconds, shown with a typing indicator.
+ * Conversations are kept on the server, the latest three per learner (api/tutor_chats.py; owner, 30 Nov 2026): the
+ * panel opens on that list with "New conversation" on top, so nobody is kept in one endless chat. No streaming: the
+ * model answers in a few seconds, shown with a typing indicator.
  */
-interface Msg { role: "learner" | "assistant"; text: string; sources?: string[]; mode?: TutorReply["mode"]; reason?: string | null; steps?: TutorReply["steps"] }
-type View = "ask" | "faq" | "report";
-const STORE = "grcm.ask.v1";
+type Msg = ChatMsg;
+type View = "chats" | "ask" | "faq" | "report";
 const MIN_W = 360, MAX_W = 640;
-
-const saved = (): Msg[] => {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(STORE) ?? "[]");
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
-};
-const keep = (m: Msg[]) => {
-  try {
-    sessionStorage.setItem(STORE, JSON.stringify(m.slice(-40)));
-  } catch {
-    /* private mode or full: the chat still works for this visit */
-  }
+const newId = (): string => crypto.randomUUID();
+const when = (iso: string) => {
+  const d = new Date(iso), now = new Date();
+  const t = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return `Today ${t}`;
+  if (d.toDateString() === new Date(now.getTime() - 86_400_000).toDateString()) return `Yesterday ${t}`;
+  return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} ${t}`;
 };
 
 export function StudyAssistant({ placement = "bottom-5 right-5" }: { placement?: string }) {
@@ -76,12 +68,18 @@ function Panel({ onClose }: { onClose: () => void }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const where = useWhere();
+  // The Tech Lab whose console is open, so "question 2" is read against that lab (backend tutor.py).
+  const openLab = useOpenLab();
   const { progress } = useProgress(user?.email ?? "");
   const [desk, setDesk] = useState<Desk | null>(null);
   useEffect(() => { loadDesk().then(setDesk, () => setDesk(null)); }, []);
 
-  const [view, setView] = useState<View>("ask");
-  const [msgs, setMsgs] = useState<Msg[]>(saved);
+  // Opens on the learner's conversations (latest three) with "New conversation" on top; straight to a new one when
+  // there are none yet.
+  const [view, setView] = useState<View>("chats");
+  const [chats, setChats] = useState<ChatSummary[] | null>(null);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -106,6 +104,10 @@ function Panel({ onClose }: { onClose: () => void }) {
   const done = !!step && (!!progress.done[stepKey(step.task, step.step)] || !!progress.submitted[step.task]);
 
   useEffect(() => { tutorUsage().then(setUsage, () => {}); }, []);
+  useEffect(() => {
+    const none = () => setView((v) => (v === "chats" ? "ask" : v));
+    listChats().then((c) => { setChats(c); if (!c.length) none(); }, () => { setChats([]); none(); });
+  }, []);
   useEffect(() => { if (view === "ask") box.current?.focus(); }, [view]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
   useEffect(() => {
@@ -133,10 +135,13 @@ function Panel({ onClose }: { onClose: () => void }) {
     setError("");
     setBusy(true);
     try {
-      const r = await askTutor({ question: q.slice(0, 600), task: step?.task, step: step?.step, page: pathname, history });
+      const r = await askTutor({ question: q.slice(0, 600), task: step?.task, step: step?.step, page: pathname, lab: openLab ?? undefined, history });
       const all: Msg[] = [...mine, { role: "assistant", text: r.answer, sources: r.sources, mode: r.mode, reason: r.reason, steps: r.steps }];
       setMsgs(all);
-      keep(all);
+      const id = chatId ?? newId();
+      setChatId(id);
+      // Kept on the server; the list holds the latest three, as the server does.
+      saveChat(id, chatTitle(all), all).then((c) => setChats((l) => [c, ...(l ?? []).filter((x) => x.id !== c.id)].slice(0, 3)), () => {});
       setUsage(r.usage);
     } catch (e) {
       setMsgs(msgs);
@@ -160,7 +165,16 @@ function Panel({ onClose }: { onClose: () => void }) {
 
   const last = msgs.length - 1;
   const left = usage ? usage.allowance - usage.used : null;
-  const newChat = () => { setMsgs([]); keep([]); setError(""); box.current?.focus(); };
+  const newChat = () => { setChatId(null); setMsgs([]); setError(""); setView("ask"); setTimeout(() => box.current?.focus(), 0); };
+  const openChat = (id: string) => {
+    setError("");
+    getChat(id).then((c) => { setChatId(c.id); setMsgs(c.messages); setView("ask"); }, () => setError("That conversation could not be opened. Please try again."));
+  };
+  const removeChat = (id: string) => {
+    setChats((l) => (l ?? []).filter((x) => x.id !== id));
+    if (id === chatId) { setChatId(null); setMsgs([]); }
+    deleteChat(id).catch(() => {});
+  };
   const label = at ? `${at.task} step ${at.step}` : "";
 
   return (
@@ -184,8 +198,13 @@ function Panel({ onClose }: { onClose: () => void }) {
             </h2>
             <p className="truncate text-[12px] text-[#C7D2FE]">Help with the programme, ISO 27001 and GRC</p>
           </div>
+          {view === "ask" && !!chats?.length && (
+            <button onClick={() => setView("chats")} data-ask="chats-open" aria-label="Your conversations" title="Your conversations" className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
+              <Icon name="history" size={15} />
+            </button>
+          )}
           {view === "ask" && msgs.length > 0 && (
-            <button onClick={newChat} aria-label="New chat" title="New chat" className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
+            <button onClick={newChat} data-ask="new" aria-label="New conversation" title="New conversation" className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
               <Icon name="plus" size={15} />
             </button>
           )}
@@ -199,9 +218,9 @@ function Panel({ onClose }: { onClose: () => void }) {
               <button
                 key={v}
                 role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={`focus-ring flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-semibold transition-colors ${view === v ? "bg-white text-[#1E1B4B] shadow-[0_2px_8px_rgba(0,0,0,0.25)]" : "text-[#C7D2FE] hover:bg-white/10 hover:text-white"}`}
+                aria-selected={view === v || (v === "ask" && view === "chats")}
+                onClick={() => setView(v === "ask" && chatId === null && msgs.length === 0 && !!chats?.length ? "chats" : v)}
+                className={`focus-ring flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-semibold transition-colors ${view === v || (v === "ask" && view === "chats") ? "bg-white text-[#1E1B4B] shadow-[0_2px_8px_rgba(0,0,0,0.25)]" : "text-[#C7D2FE] hover:bg-white/10 hover:text-white"}`}
               >
                 <Icon name={ic} size={14} />
                 {t}
@@ -224,6 +243,45 @@ function Panel({ onClose }: { onClose: () => void }) {
             <p className="mb-3 text-[12.5px] leading-snug text-slate-600">For something broken or missing on the desk, or when you cannot go on. Questions about the work are quicker to ask the mentor.</p>
             <ReportProblem />
           </div>
+        </div>
+      )}
+
+      {view === "chats" && (
+        <div role="tabpanel" aria-label="Your conversations" data-ask="chats" className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          <button onClick={newChat} data-ask="chats-new" className="focus-ring flex w-full items-center gap-3 rounded-2xl bg-[#1E1B4B] px-4 py-3.5 text-left text-white shadow-[0_10px_24px_-14px_rgba(30,27,75,0.8)] transition-transform hover:brightness-110 active:scale-[0.99]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20"><Icon name="plus" size={16} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-semibold">New conversation</span>
+              <span className="block text-[12px] text-[#C7D2FE]">Start fresh on a new question</span>
+            </span>
+          </button>
+          <p className="mb-2 mt-5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#4B4F7A]">Recent conversations</p>
+          {chats === null ? (
+            <p className="px-1 text-[13px] text-slate-500">Loading…</p>
+          ) : (
+            <ul className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
+              {chats.map((c, i) => (
+                <li key={c.id} data-ask="chat" className={`flex items-center ${i ? "border-t border-slate-100" : ""}`}>
+                  <button onClick={() => openChat(c.id)} className="focus-ring flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">
+                    <Icon name="chat" size={15} className="shrink-0 text-slate-400" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-medium text-slate-900" title={c.title}>{c.title}</span>
+                      <span className="block text-[12px] text-slate-500">{when(c.updatedAt)} · {c.count} {c.count === 1 ? "message" : "messages"}</span>
+                    </span>
+                    <Icon name="chevronRight" size={15} className="shrink-0 text-slate-400" />
+                  </button>
+                  <button onClick={() => removeChat(c.id)} aria-label={`Delete the conversation: ${c.title}`} title="Delete" className="focus-ring mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                    <Icon name="trash" size={14} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 flex items-start gap-1.5 px-1 text-[11.5px] leading-snug text-slate-500">
+            <Icon name="info" size={13} className="mt-px shrink-0" />
+            Your three most recent conversations are kept. Starting a fourth removes the oldest.
+          </p>
+          {error && <p role="alert" className="mt-3 px-1 text-[12.5px] text-red-700">{error}</p>}
         </div>
       )}
 
