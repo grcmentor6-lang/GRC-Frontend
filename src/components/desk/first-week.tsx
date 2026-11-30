@@ -12,15 +12,13 @@ import { DocText } from "./doc-text";
 import { ConfirmBar } from "./confirm-lock";
 import { PartHead } from "./how-to";
 import type { Task } from "@/lib/desk/model";
+import { markSeen, seen } from "@/lib/desk/progress";
 
 /** UX101 W10: Week 0, the ungraded warm-up. Nothing in this file touches `progress`, the record, a score or the certificate. */
 export const WEEK0_KEY = "grc101.week0";
-export const week0Seen = (who: string) => {
-  try { return !!localStorage.getItem(`${WEEK0_KEY}:${who}`); } catch { return false; }
-};
-export const markWeek0 = (who: string, v: "skipped" | "done") => {
-  try { localStorage.setItem(`${WEEK0_KEY}:${who}`, v); } catch { /* storage blocked: it is offered again next time */ }
-};
+/** Left (skipped or done), kept with the learner's record (progress `guides`); the desk mounts only once it has loaded. */
+export const week0Seen = (who: string) => seen(who, WEEK0_KEY);
+export const markWeek0 = (who: string, v: "skipped" | "done") => markSeen(who, WEEK0_KEY, `${WEEK0_KEY}.${v}`);
 export const TOUR_EVENT = "desk:tour";
 
 const btn = "h-9 rounded bg-[#111827] px-4 text-[13px] font-semibold text-white hover:brightness-110 focus-ring";

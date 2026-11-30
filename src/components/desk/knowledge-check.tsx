@@ -5,7 +5,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { Icon } from "@/components/ui/icon";
 import { api, ApiError } from "@/lib/api";
 import { fmtDay, testDue } from "@/lib/desk/model";
-import type { Progress } from "@/lib/desk/progress";
+import { markSeen, seen, type Progress } from "@/lib/desk/progress";
+import { useAuth } from "@/components/auth/auth-provider";
 import { attemptsLine, checkOf, kcHash, kcStatus, type KcAttempt, type KcQuestion, type KcResultQuestion, type KcState } from "@/lib/desk/kc";
 import type { Week } from "@/lib/desk/model";
 import { useDesk, type ViewItem } from "./desk-context";
@@ -30,16 +31,14 @@ import { Label, press } from "./ui";
  */
 /** Paper falling once when a week is first seen complete (testing team, 23 Nov 2026). Once per week per browser. */
 function WeekConfetti({ week }: { week: number }) {
-  // Decided once, when the line first shows: this page is only drawn in the browser, after the check has loaded.
+  const { user } = useAuth();
+  // Decided once, when the line first shows, per learner and kept with their record (progress `guides`): the desk this
+  // is drawn on mounts only once that record has loaded.
   const [on, setOn] = useState(() => {
     const k = `grc101.week-done.W${week}`;
-    try {
-      if (localStorage.getItem(k)) return false;
-      localStorage.setItem(k, "1");
-      return true;
-    } catch {
-      return false;
-    }
+    if (!user?.email || seen(user.email, k)) return false;
+    markSeen(user.email, k);
+    return true;
   });
   useEffect(() => {
     const t = setTimeout(() => setOn(false), 2600);

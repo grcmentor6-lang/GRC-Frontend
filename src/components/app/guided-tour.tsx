@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { appZoom } from "@/lib/zoom";
 import { ACTION, Marked, sentences } from "@/components/desk/step-text";
-import { useProgress } from "@/lib/desk/progress";
+import { markSeen, seen, useProgress } from "@/lib/desk/progress";
 import { storeFor } from "@/lib/desk/progress-sync";
 
 /** One numbered instruction on a guide card: a bold lead phrase ("Read the highlighted row first"), then one or two
@@ -387,7 +387,7 @@ export function tourDue(base: string, who: string | null | undefined): boolean {
     pending = !!sessionStorage.getItem(`${base}.pending`);
   } catch { /* storage unavailable: only the record decides */ }
   const s = storeFor(who);
-  return pending || (s.status === "ready" && !s.progress.guides?.[base] && !closedHere.has(`${who}|${base}`));
+  return pending || (s.status === "ready" && !seen(who, base) && !closedHere.has(`${who}|${base}`));
 }
 
 /**
@@ -423,7 +423,7 @@ export function useTourOnce(base: string, who: string | null | undefined, ready:
 export const markTourSeen = (base: string, who: string | null | undefined) => {
   if (!who) return;
   closedHere.add(`${who}|${base}`);
-  storeFor(who).update((p) => (p.guides?.[base] ? p : { ...p, guides: { ...p.guides, [base]: 1 } }));
+  markSeen(who, base);
 };
 
 /**

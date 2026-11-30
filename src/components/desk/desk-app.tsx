@@ -174,7 +174,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, locked }: { desk:
   // Week 0 (UX101 W10): the ungraded warm-up, first for a learner with no work who has not skipped it; #W0 reopens it.
   // It is not a week: the header still says Week 1, and no date moves.
   const [orient, setOrient] = useState(() => location.hash === "#W0" || (!linked && !begun && !week0Seen(who)));
-  const leaveOrient = useCallback((v: "skipped" | "done" = "skipped") => { setOrient((o) => (o ? (markWeek0(who, v), false) : o)); }, [who]);
+  const leaveOrient = useCallback((v: "skipped" | "done" = "skipped") => { setOrient((o) => (o ? (queueMicrotask(() => markWeek0(who, v)), false) : o)); }, [who]); // after render: the record's update re-renders its readers
   // "Pick up where you left off": a returning learner's first view, until they go anywhere or close it.
   const [resume, setResume] = useState(() => begun && !linked);
   const [tab, setTab] = useState<Tab>("how");

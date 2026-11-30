@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BADGES, CAPSTONE, isEarned, type BadgeState, type MethodBadge } from "@/lib/desk/badges";
 import { useAuth } from "@/components/auth/auth-provider";
+import { markSeen, seen } from "@/lib/desk/progress";
 import { MethodMedal } from "./method-medal";
 import { useMethodBadges } from "./use-method-badges";
 
@@ -126,18 +127,16 @@ export function BadgeRevealWatcher() {
 
   useEffect(() => {
     if (!sum || !user?.email) return;
-    const key = `grc101.badges-seen:${user.email}`;
+    // Kept with the learner's record (progress `guides`; `sum` exists only once it has loaded): "grc101.badges" marks
+    // the first look, when every badge already held is taken as seen, so nobody is walked through old ones.
+    const who = user.email, base = "grc101.badges";
+    const key = (code: string) => `${base}.${code}`;
     const held = [...sum.rows.filter((r) => isEarned(r.g)).map((r) => ({ code: r.b.code, state: r.g.state })), ...(isEarned(sum.capstone) ? [{ code: CAPSTONE.code, state: sum.capstone.state }] : [])];
-    try {
-      const raw = localStorage.getItem(key);
-      const seen: string[] = raw ? JSON.parse(raw) : held.map((h) => h.code);
-      const fresh = held.filter((h) => !seen.includes(h.code));
-      localStorage.setItem(key, JSON.stringify([...seen, ...fresh.map((h) => h.code)]));
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read from localStorage, which only exists after mount
-      if (fresh.length) setQueue((q) => [...q, ...fresh]);
-    } catch {
-      /* No storage: no reveal, and nothing else changes. */
-    }
+    const first = !seen(who, base);
+    const fresh = first ? [] : held.filter((h) => !seen(who, key(h.code)));
+    if (first || fresh.length) markSeen(who, base, ...held.map((h) => key(h.code)));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the record is read after mount
+    if (fresh.length) setQueue((q) => [...q, ...fresh]);
   }, [sum, user?.email]);
 
   const now = queue[0];

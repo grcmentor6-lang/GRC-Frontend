@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { markSeen, seen } from "@/lib/desk/progress";
 import { isoDmy } from "@/lib/dates";
 import { DateField } from "@/components/app/date-field";
 import { authApi } from "@/lib/auth";
@@ -15,15 +16,10 @@ import { ACCESS_WEEKS, COUNTS } from "@/lib/programme";
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`);
 const plus = (iso: string, n: number) => isoDay(addDays(day(iso), n));
 
-/** "Keep this date" on the second kind of visit below is remembered here, per account and start date. */
-const keptKey = (email: string) => `desk-start-kept:${email}`;
-export function startKept(email: string, startIso: string): boolean {
-  try {
-    return localStorage.getItem(keptKey(email)) === startIso.slice(0, 10);
-  } catch {
-    return false;
-  }
-}
+/** "Keep this date" on the second kind of visit below, kept with the learner's record per start date (progress `guides`).
+ *  Read only where the record has loaded (app/desk/layout.tsx checks its status first). */
+const keptKey = (startIso: string) => `desk-start-kept:${startIso.slice(0, 10)}`;
+export const startKept = (email: string, startIso: string) => seen(email, keptKey(startIso));
 
 /**
  * The start-date screen: the learner says when their twelve weeks begin, before the desk opens. One date; every due
@@ -68,11 +64,7 @@ export function StartDateGate({ onKeep }: { /** Chosen "keep" on a start date th
     }
   };
   const keep = () => {
-    try {
-      if (user && current) localStorage.setItem(keptKey(user.email), current);
-    } catch {
-      /* asked again next visit */
-    }
+    if (user && current) markSeen(user.email, keptKey(current));
     onKeep?.();
   };
   const choice = (iso: string, label: string) => (

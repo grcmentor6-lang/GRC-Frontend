@@ -95,6 +95,13 @@ export function useDroppedSaves(who: string) {
   return { dropped, dismiss: s.dismissDropped };
 }
 
+/** "Already seen" flags kept with the learner's work (`guides`): a guide closed, Week 0 left, a badge celebrated. On the
+ *  server, so they follow the learner between devices and an emptied desk shows everything again. Read only once the
+ *  record has loaded (status "ready"); before that `update` drops the write. */
+export const seen = (who: string, key: string) => !!storeFor(who).progress.guides?.[key];
+export const markSeen = (who: string, ...keys: string[]) =>
+  storeFor(who).update((p) => (keys.every((k) => p.guides?.[k]) ? p : { ...p, guides: { ...p.guides, ...Object.fromEntries(keys.map((k) => [k, 1])) } }));
+
 export const stepKey =(taskId: string, n: number) => `${taskId}-${n}`;
 
 export type TaskStatus = "submitted" | "started" | "todo";
