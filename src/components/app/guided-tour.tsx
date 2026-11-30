@@ -110,7 +110,15 @@ type Keep = {
    *  (laptop, 26 Nov 2026: the card sat on the step panel's Check button and on the menu beside it). Kept off where
    *  there is a clear place, like `also`. */
   soft?: Box[];
+  /** Page controls floating over the tour's own layer (the "Ask your mentor" button, the knowledge check's pill): a card
+   *  under one loses whatever sits there, its Next or Got it included (sweep, 30 Nov 2026: F1.1 step 3's last card had
+   *  its Got it under Ask your mentor). Never covered, like `focus`. */
+  over?: Box[];
 };
+
+/** The page's own controls that float over the guide's layer (z 70), found by their data attributes. */
+// ponytail: a fixed list of the two such controls today; a new fixed control above z 70 has to be added here.
+export const OVER_TOUR = '[data-ask="open"], [data-kc="pill"]';
 
 /** The area two boxes share. */
 const overlap = (a: Box, b: Box | null) =>
@@ -129,7 +137,7 @@ const overlap = (a: Box, b: Box | null) =>
  *
  * With no target at all, dead-centre. Returns the arrow's cross-axis offset.
  */
-function place(r: Box | null, th: number, zoom: number, keep: Keep = { raised: null, also: null, focus: null }): Pos {
+export function place(r: Box | null, th: number, zoom: number, keep: Keep = { raised: null, also: null, focus: null }): Pos {
   // `r` and `th` are already in the page's own (zoomed) pixels; the viewport is not, so divide.
   const vw = window.innerWidth / zoom;
   const vh = window.innerHeight / zoom;
@@ -145,7 +153,7 @@ function place(r: Box | null, th: number, zoom: number, keep: Keep = { raised: n
   const lit: Box = { top: r.top - g, left: r.left - g, width: r.width + 2 * g, height: r.height + 2 * g };
   // What a place must never cover, and what it covers of the rest. A card's own area is far under HARD.
   const HARD = 1e7;
-  const hard = (p: Pos) => overlap(card(p), keep.focus) + overlap(card(p), keep.raised);
+  const hard = (p: Pos) => overlap(card(p), keep.focus) + overlap(card(p), keep.raised) + (keep.over ?? []).reduce((n, b) => n + overlap(card(p), b), 0);
   const cost = (p: Pos) => HARD * hard(p) + overlap(card(p), keep.also) + overlap(card(p), lit) + (keep.soft ?? []).reduce((n, b) => n + overlap(card(p), b), 0);
   // Beside a box, kept on screen: centred on it, or level with its start (-1) or end (1) when above or below.
   // Pushed back onto the box by the screen's edge, it has no side to put an arrow on.
@@ -197,19 +205,22 @@ export const PHONE_W = 700;
  * target up above it (learners dragged the card aside up to three times to reach options and rows: li101 task reports,
  * 26 Nov 2026). Never on a window raised over the card's layer (`raised`), which would take its buttons.
  */
-export function phonePlace(keep: Box[], vw: number, vh: number, fullH: number, compactH: number, raised: Box | null = null): { pos: Pos; fit: Fit } {
+export function phonePlace(keep: Box[], vw: number, vh: number, fullH: number, compactH: number, raised: Box | null = null, over: Box[] = []): { pos: Pos; fit: Fit } {
   const left = Math.max(MARGIN, Math.min((vw - TIP_W) / 2, vw - TIP_W - MARGIN));
   for (const t of keep) {
     const sides = t.top + t.height / 2 > vh / 2 ? (["top", "bottom"] as const) : (["bottom", "top"] as const);
     for (const [fit, h] of [["full", fullH], ["compact", compactH]] as const) {
       for (const side of sides) {
         const top = side === "top" ? t.top - GAP - h : t.top + t.height + GAP;
-        if (top < MARGIN || top + h > vh - MARGIN || overlap({ top, left, width: TIP_W, height: h }, raised)) continue;
+        const c = { top, left, width: TIP_W, height: h };
+        if (top < MARGIN || top + h > vh - MARGIN || overlap(c, raised) || over.some((b) => overlap(c, b))) continue;
         return { pos: { side, top, left, arrow: clamp(t.left + t.width / 2 - left, 18, TIP_W - 18) }, fit };
       }
     }
   }
-  return { pos: { side: "float", top: vh - compactH - MARGIN, left, arrow: 0 }, fit: "dock" };
+  // Docked above any floating control at the bottom edge, so its buttons stay clickable.
+  const dock = over.reduce((t, b) => (overlap({ top: t, left, width: TIP_W, height: compactH }, b) ? Math.min(t, b.top - GAP - compactH) : t), vh - compactH - MARGIN);
+  return { pos: { side: "float", top: dock, left, arrow: 0 }, fit: "dock" };
 }
 
 /**
@@ -242,6 +253,64 @@ function shownPart(el: HTMLElement): { top: number; left: number; width: number;
 }
 
 const inView = (r: DOMRect) => r.top >= 64 && r.bottom <= window.innerHeight - 16 && r.height < window.innerHeight;
+
+/** How far a table's sticky left column (the row's name, kept in view as the table scrolls sideways) covers a cell's
+ *  left edge: a cell slid under it is in its pane by its box, but the sticky cell is what shows there. */
+function stickyLeft(el: HTMLElement): number {
+  const td = el.closest("td, th");
+  if (!td?.parentElement || getComputedStyle(td).position === "sticky") return -Infinity;
+  let edge = -Infinity;
+  for (const c of td.parentElement.children) if (c !== td && getComputedStyle(c).position === "sticky") edge = Math.max(edge, c.getBoundingClientRect().right);
+  return edge;
+}
+
+/**
+ * Bring an element all the way into view sideways, in every pane that scrolls across (a register wider than its
+ * window), clear of a sticky left column. Instant, and only on the X axis, so it never fights the smooth vertical
+ * scroll the step starts. Owner, 30 Nov 2026: in a register that scrolls sideways the pointer and the hole drifted onto
+ * another cell.
+ */
+export function revealX(el: HTMLElement | null) {
+  if (!el) return;
+  for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowX;
+    // Only a pane the learner can scroll: one clipped `hidden` (the app shell) is never shifted sideways.
+    if ((o !== "auto" && o !== "scroll") || n.scrollWidth <= n.clientWidth) continue;
+    const c = n.getBoundingClientRect(), r = el.getBoundingClientRect();
+    // Boxes are measured as painted (under the desk's CSS zoom), widths and scrolling in the pane's own pixels: `k`
+    // turns one into the other, and keeps a vertical scrollbar out of the room.
+    const k = c.width / n.offsetWidth;
+    const lo = Math.max(c.left, stickyLeft(el)), hi = c.left + n.clientWidth * k;
+    const d = sidewaysBy(lo, hi, r.left, r.right);
+    if (d) n.scrollLeft += d / k;
+  }
+}
+
+/** How far a pane scrolls sideways to show [left, right] in its room [lo, hi] (right of a sticky column): 0 when it
+ *  shows already; wider than the room, its start at the room's start; else centred in the room. */
+export const sidewaysBy = (lo: number, hi: number, left: number, right: number) =>
+  left >= lo - 1 && right <= hi + 1 ? 0 : right - left > hi - lo ? left - lo : (left + right) / 2 - (lo + hi) / 2;
+
+/** The cursor tip's x on a cell's shown span [left, right], clear of a sticky column's edge: null when under 4px of it
+ *  shows, since a tip there would sit on the next cell. */
+export const tipX = (left: number, right: number, sticky: number) => {
+  const l = Math.max(left, sticky);
+  return right - l < 4 ? null : (l + right) / 2;
+};
+
+/** Where the cursor's tip goes, in viewport pixels: the middle of the part of `el` that shows (cut to its panes and
+ *  clear of a sticky column). Null when none of it shows, or when something else is on top there (a reference window
+ *  raised beside the table, with the cell scrolled under it): a cursor drawn there would sit on something else. */
+function tipOn(el: HTMLElement): { left: number; top: number } | null {
+  const part = shownPart(el);
+  if (!part) return null;
+  const x = tipX(part.left, part.left + part.width, stickyLeft(el));
+  if (x === null) return null;
+  const y = part.top + part.height / 2;
+  // ponytail: hidden, not chased: a cell the learner scrolls away or under a window loses its cursor until they bring it back.
+  const hit = document.elementsFromPoint(x, y).find((n) => !n.closest("[data-guide-tour]"));
+  return hit && !el.contains(hit) && !hit.contains(el) ? null : { left: x, top: y };
+}
 
 /**
  * Freeze the page under the tour, and hand back the undo.
@@ -315,12 +384,16 @@ function liftTarget(el: HTMLElement | null): () => void {
   return () => { el.style.zIndex = prevZ; el.style.position = prevPosition; };
 }
 
-/** The cursor's tip: the middle of `pointAt` if the step names one, else the middle of the lit box. */
-function tapAt(s: TourStep, box: Box): { left: number; top: number } {
-  const r = s.pointAt?.()?.getBoundingClientRect();
-  if (!r) return { left: box.left + box.width / 2, top: box.top + box.height / 2 };
-  const z = appZoom();
-  return { left: (r.left + r.width / 2) / z, top: (r.top + r.height / 2) / z };
+/** The cursor's tip, in the page's zoomed pixels: on the shown part of `pointAt` if the step names one (null while
+ *  that is scrolled out of sight), else the middle of the lit box. Measured with the hole on every frame that moves,
+ *  never at render: a register scrolled sideways moves the cell but not the hole, and nothing re-rendered, so the
+ *  cursor stayed where the cell had been. */
+function tapAt(s: TourStep, box: Box, z: number): { left: number; top: number } | null {
+  if (box === OFFSCREEN) return null;
+  const el = s.pointAt?.();
+  if (!el) return { left: box.left + box.width / 2, top: box.top + box.height / 2 };
+  const t = tipOn(el);
+  return t && { left: t.left / z, top: t.top / z };
 }
 
 /** Raise an element's top-level layer (its child of <body>, e.g. a portalled window) over the tour's
@@ -607,7 +680,9 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   const stepRef = useRef<TourStep | null>(null);
   /** Mirror of what's committed, so a tracking frame that measures no change costs nothing. Null
    *  forces the next measurement through (step change / reopen). */
-  const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string }>({ box: null, pos: null });
+  const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string; tap?: string; point?: HTMLElement | null }>({ box: null, pos: null });
+  // Where the do-it cursor's tip is, measured with the hole (tapAt).
+  const [tap, setTap] = useState<{ left: number; top: number } | null>(null);
 
   // Through a ref: a parent that passes fresh arrows on every render (the desk modal re-renders on
   // each keystroke) must not restart the step, which re-hid and re-showed the card per letter.
@@ -631,8 +706,12 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   const reposition = useCallback(() => {
     const s = stepRef.current;
     if (!s) return;
-    const raw = visibleRect(s.getEl());
     const last = lastRef.current;
+    // A new cell pointed at (the step's first, or the next one to fill as the learner works down a row) is brought
+    // into view sideways once; scrolled away by the learner afterwards, it is not fought over.
+    const pt = s.pointAt?.() ?? null;
+    if (pt !== last.point) { last.point = pt; revealX(pt); }
+    const raw = visibleRect(s.getEl());
     // A rect is measured in viewport pixels, the hole and the card are drawn in the page's zoomed
     // ones. Convert here, once, so everything downstream is already in the units it is written in.
     const z = appZoom();
@@ -642,6 +721,12 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     if (!last.box || last.box.top !== b.top || last.box.left !== b.left || last.box.width !== b.width || last.box.height !== b.height) {
       last.box = b;
       setBox(b);
+    }
+    const t = tapAt(s, b, z);
+    const tKey = t ? `${t.left},${t.top}` : "";
+    if (last.tap !== tKey) {
+      last.tap = tKey;
+      setTap(t);
     }
     // The step's second window, when it is raised over the dim (it sits clear of the target): the
     // card keeps off it.
@@ -664,6 +749,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const focusEl = s.pointAt?.() ?? null;
     const focus = inPage(focusEl?.getBoundingClientRect());
     const th = tipRef.current?.offsetHeight ?? 170;
+    const over = [...document.querySelectorAll<HTMLElement>(OVER_TOUR)].map((n) => inPage(n.getBoundingClientRect())).filter((b): b is Box => !!b && b.width > 0);
     let p: Pos;
     if (r && window.innerWidth <= PHONE_W) {
       const vw = window.innerWidth / z, vh = window.innerHeight / z;
@@ -676,7 +762,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
         // Opened back up by the learner: whole, at the screen's edge away from the target, its middle scrolling.
         p = { side: "float", top: r.top + r.height / 2 > vh / 2 ? MARGIN : vh - th - MARGIN, left, arrow: 0 };
       } else {
-        const res = phonePlace(focus ? [r, focus] : [r], vw, vh, hs.full ?? th, hs.compact, raised);
+        const res = phonePlace(focus ? [r, focus] : [r], vw, vh, hs.full ?? th, hs.compact, raised, over);
         p = res.pos;
         if (res.fit !== fitRef.current) { fitRef.current = res.fit; setFitAt({ step: stepNo.current, fit: res.fit }); }
         // Docked: the target scrolled up above the card, once per card, so a learner's own scrolling is not fought.
@@ -702,7 +788,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
         .filter((n) => !tEl?.contains(n) && !n.contains(tEl) && !n.closest("[data-guide-tour]") && n.dataset.guide !== "show-me-how")
         .map((n) => inPage(shownPart(n)))
         .filter((b): b is Box => !!b);
-      p = place(r, th, z, { raised, also: inPage(alsoEl && shownPart(alsoEl)), focus, soft });
+      p = place(r, th, z, { raised, also: inPage(alsoEl && shownPart(alsoEl)), focus, soft, over });
     }
     if (!last.pos || last.pos.side !== p.side || last.pos.top !== p.top || last.pos.left !== p.left || last.pos.arrow !== p.arrow) {
       last.pos = p;
@@ -761,9 +847,14 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       // A row wholly below its pane's edge (SITL-ERM-001 under the fold of the Policy Library, T7.1 step 8) is
       // in the viewport by its box, but none of it shows: the hole lit whatever sat there instead.
       const part = shownPart(n);
-      return !inView(b) || !part || part.height < b.height - 2;
+      // Sideways too: a cell of a register wider than its window, part under the pane's edge.
+      return !inView(b) || !part || part.height < b.height - 2 || part.width < Math.min(b.width, window.innerWidth) - 2;
     };
     const scrollTo = (n: HTMLElement) => {
+      // Sideways first, each in its own pane (revealX): the target, then the cell pointed at, which wins where they
+      // share a pane. Then up or down; with both in view across, that scroll moves nothing sideways.
+      revealX(n);
+      revealX(stepRef.current?.pointAt?.() ?? null);
       const b = n.getBoundingClientRect();
       if (!hidden(n)) return;
       const tall = b.height > window.innerHeight * 0.7;
@@ -906,6 +997,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       setBox(OFFSCREEN);
       setAlso(null);
       lastRef.current = { box: null, pos: null };
+      setTap(null);
       prevStep.current = -1;
     };
   }, [active]);
@@ -1009,8 +1101,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       )}
       {/* A "do it" step: a cursor taps the lit control, so the step shows where to click rather than
           saying it. Its tip sits on the target's centre; clicks pass straight through it. */}
-      {(current.waitFor || (current.nextWhen && !ready)) && box !== OFFSCREEN && shown && !typing && (
-        <div aria-hidden className="absolute pointer-events-none" style={tapAt(current, box)}>
+      {(current.waitFor || (current.nextWhen && !ready)) && tap && shown && !typing && (
+        <div aria-hidden data-guide-pointer className="absolute pointer-events-none" style={tap}>
           {SPARKS.map((a) => (
             <span key={a} className="absolute left-0 top-0 h-0 w-0" style={{ transform: `rotate(${a}deg)` }}>
               <span className="guide-spark absolute left-0 -top-px block h-[2.5px] w-2 rounded-full bg-[#6366F1]" />

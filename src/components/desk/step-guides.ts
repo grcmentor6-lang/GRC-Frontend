@@ -4,6 +4,7 @@ import { expandGuides } from "@/lib/desk/acronyms";
 import { INJ_AT } from "@/lib/desk/inbox";
 import { LABS } from "@/lib/desk/labs";
 import { SPRINTS, STUDY, duration, regOf } from "@/lib/desk/registers";
+import { parseDate } from "@/lib/dates";
 
 /**
  * Walk-throughs for steps, shown in the step's modal the first time it opens (and again from
@@ -15,6 +16,10 @@ import { SPRINTS, STUDY, duration, regOf } from "@/lib/desk/registers";
  * toolbar section, its open menu, the complete button), so a guide never depends on class names.
  */
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel);
+/** A date cell holds `iso`. The cell is a DateField: its box shows the programme's DD-MMM-YYYY ("11-NOV-2026") whatever was
+ *  typed, so a card comparing its value with "2026-11-11" could never open Next (guide sweep, 30 Nov 2026: T9.2 step 1,
+ *  T10.1 step 2, T5.1 step 6). Read through the same parser the field uses. */
+const dateIs = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null | undefined, iso: string) => parseDate(el?.value ?? "") === iso;
 const ORG_WINDOW = 'section[role="dialog"][aria-label="Home › My Organisation"]';
 const TASKS_WINDOW = 'section[role="dialog"][aria-label="Home › My Tasks"]';
 const PLAN_WINDOW = 'section[role="dialog"][aria-label^="Home › My plan"]';
@@ -4849,7 +4854,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **VUL-0007**, row 1: the call centre workstation image.",
       steps: [
         { lead: "Class", text: "Internal, KEV-listed: **Class 2 (14 days)**. Its CVSS of 8.1 alone would be High, class 3, but a KEV listing moves it up." },
-        { lead: "Due date", text: "First detected 2026-10-28 + 14 days = **2026-11-11**." },
+        { lead: "Due date", text: "First detected 2026-10-28 + 14 days = 2026-11-11, which the field shows as **11-NOV-2026**." },
         { lead: "Status", text: "Closed 2026-11-06, before its due date, and the scan of 2026-11-10 no longer finds it: **Within SLA — closed on time, verified by re-scan**." },
       ],
       onEnter: () => { shutPage("Ref-Test rules"); vulCell("Class (R24)", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
@@ -4861,7 +4866,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Record those three in row 1. Next unlocks once all three are in.",
       getEl: () => vulCell("Class (R24)", 1)?.closest("tr") ?? null,
       pointAt: () => vulCell("Class (R24)", 1),
-      nextWhen: () => vulCell("Class (R24)", 1)?.value === "Class 2 (14 days)" && vulCell("Due date", 1)?.value === "2026-11-11" && (vulCell("Status at 30 November 2026", 1)?.value ?? "").startsWith("Within SLA — closed on time"),
+      nextWhen: () => vulCell("Class (R24)", 1)?.value === "Class 2 (14 days)" && dateIs(vulCell("Due date", 1), "2026-11-11") && (vulCell("Status at 30 November 2026", 1)?.value ?? "").startsWith("Within SLA — closed on time"),
       doIt: "Fill row 1",
     },
     {
@@ -5240,7 +5245,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       steps: [
         { lead: "Extract line", text: "RSA 2048, held in the mail gateway's certificate store, renewed every 12 months, last 2026-03-02." },
         { lead: "Owner", text: "Enterprise directory and email belongs to the **Chief Information Officer (CIO)** on Asset_System_Map." },
-        { lead: "Next rotation", text: "2026-03-02 plus 12 months: **2027-03-02**." },
+        { lead: "Next rotation", text: "2026-03-02 plus 12 months: 2027-03-02, which the field shows as **02-MAR-2027**." },
       ],
       onEnter: () => { shutPage(ASM); cryCell("Algorithm and key length", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => cryCell("Algorithm and key length", 1)?.closest("tr") ?? null,
@@ -5248,10 +5253,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "In row K-01 choose RSA 2048, The system's own certificate store, the CIO and 12 months, and set the next rotation to 2027-03-02. Next unlocks once all five are in.",
+      body: "In row K-01 choose RSA 2048, The system's own certificate store, the CIO and 12 months, and set the next rotation to **02-MAR-2027**. Next unlocks once all five are in.",
       getEl: () => cryCell("Algorithm and key length", 1)?.closest("tr") ?? null,
       pointAt: () => cryCell("Algorithm and key length", 1),
-      nextWhen: () => cryCell("Algorithm and key length", 1)?.value === "RSA 2048" && cryCell("Where the key is stored", 1)?.value === "The system's own certificate store" && (cryCell("Owner", 1)?.value ?? "").startsWith("Chief Information Officer") && cryCell("Rotation period", 1)?.value === "12 months" && cryCell("Next rotation", 1)?.value === "2027-03-02",
+      nextWhen: () => cryCell("Algorithm and key length", 1)?.value === "RSA 2048" && cryCell("Where the key is stored", 1)?.value === "The system's own certificate store" && (cryCell("Owner", 1)?.value ?? "").startsWith("Chief Information Officer") && cryCell("Rotation period", 1)?.value === "12 months" && dateIs(cryCell("Next rotation", 1), "2027-03-02"),
       doIt: "Fill the K-01 row",
     },
     {
@@ -6189,7 +6194,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **R-16-HQ-17**, the legacy FTP feed.",
       steps: [
         { lead: "Residual", text: "12 High." },
-        { lead: "Due date", text: "High: 90 days from the plan's date, 2 November 2026: **2027-01-31**." },
+        { lead: "Due date", text: "High: 90 days from the plan's date, 2 November 2026: 2027-01-31, which the field shows as **31-JAN-2027**." },
         { lead: "RSK-ACC", text: "It is not retained, so its RSK-ACC columns show —." },
       ],
       onEnter: () => rtpCell("Due date (R08)", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
@@ -6199,12 +6204,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **2027-01-31** as R-16-HQ-17's due date. Next unlocks once it is in.",
+      body: "Choose **31-JAN-2027** as R-16-HQ-17's due date. Next unlocks once it is in.",
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-002"); rtpCell("Due date (R08)", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => rtpCell("Due date (R08)", 4)?.closest("tr") ?? null,
       pointAt: () => rtpCell("Due date (R08)", 4),
-      nextWhen: () => rtpCell("Due date (R08)", 4)?.value === "2027-01-31",
+      nextWhen: () => dateIs(rtpCell("Due date (R08)", 4), "2027-01-31"),
       doIt: "Fill R-16-HQ-17's due date",
     },
     {
@@ -7904,6 +7909,20 @@ for (const [k, cards] of Object.entries(STEP_GUIDES)) {
   });
 }
 
+// A step whose rows are checked before they are handed in shows its Save to 02_Working box only once the check is done
+// (tool-modal.tsx, `checkRows`). Its guide runs when the step first opens, before anything is checked, so the card about
+// Save pointed at nothing: a full dim and a card about a button that was not there (guide sweep, 30 Nov 2026: 14 cards,
+// T3.2 step 6 first). It is passed over until the box is there, and the check card says where Save opens.
+for (const [k, cards] of Object.entries(STEP_GUIDES)) {
+  const chk = cards.findIndex((c) => c.title === "Then check your answers");
+  const save = cards.findIndex((c, i) => i > chk && /^Save the packs? to 02_Working$/.test(c.title));
+  if (chk < 0 || save < 0) continue;
+  STEP_GUIDES[k] = cards.map((c, i) =>
+    i === chk ? { ...c, body: `${c.body} Then **Save to 02_Working** opens under it.` }
+      : i === save ? { ...c, skip: () => !$('[data-guide="submit"]') }
+      : c);
+}
+
 // Each acronym spelled out at its first use in a step's guide (lib/desk/acronyms.ts). Corrections item 119.
 expandGuides(STEP_GUIDES);
 // In the learner's organisation names (lib/desk/names.ts).
@@ -7930,7 +7949,12 @@ function withRequired(key: string, g: TourStep[]): TourStep[] {
   if (!add.length) return g;
   const i = g.map((c) => /Mark step complete|Save to 02_Working opens/.test(c.body ?? "")).lastIndexOf(true);
   const note = add.join(" ");
-  return i >= 0 ? g.map((c, j) => (j === i ? { ...c, body: `${c.body} ${note}` } : c)) : [...g, { title: "Before you finish", icon: "check", body: note, getEl: () => $(`#act-${n} [data-guide="step-complete"]`) }];
+  if (i >= 0) return g.map((c, j) => (j === i ? { ...c, body: `${c.body} ${note}` } : c));
+  // A decision's question ("<task>-<n>q") is answered in the row; its Mark step complete is in the tool, whose own guide
+  // (the key without q) carries the note. A card here pointed at a button the row does not have (guide sweep, 30 Nov 2026:
+  // T7.2 step 8, T12.2 step 5).
+  if (key.endsWith("q")) return g;
+  return [...g, { title: "Before you finish", icon: "check", body: note, getEl: () => $(`#act-${n} [data-guide="step-complete"]`) }];
 }
 
 /**
