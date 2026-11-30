@@ -2,7 +2,7 @@ import type { Desk, Task } from "./model";
 import { COL_WHAT } from "./col-what";
 import { bullets, docLines, docTable } from "./docs";
 import type { Progress } from "./progress";
-import { localizable } from "./names";
+import { localizable, onIdentityChange, toLearner } from "./names";
 import { plain, same } from "./plain";
 import SPRINT_DATA from "./li-sprints.json";
 import KPI_DATA from "./li-kpi.json";
@@ -239,7 +239,12 @@ const ruleNote = (id: string) => (desk: Desk) => `Rule ${id}: ${desk.rules[id]?.
 // A–E, the two LearnTech worked rows (ISO/IEC 27000, ISO/IEC 27002:2022), the four types (rule L01) and sheet PDCA
 // (rule L02). Platform-written, logged in docs/GRC101_Content_Corrections.md (F1.2): columns C and D on every row
 // (each document's purpose and users, in our own words), the worked rows' E, and E's six choices.
-const LT = "LearnTech Educational Solutions", GC = "GlobalConnect Customer Solutions";
+// The two organisations as this learner sees them. Content here is rewritten in place to the learner's own names
+// (names.ts), so a row compared with a fixed canonical name never matched for a renamed learner: every worked-row
+// question and every "mine" test failed silently (T3.2 step 3, 30 Nov 2026). These follow the identity instead.
+const LT_CANON = "LearnTech Educational Solutions", GC_CANON = "GlobalConnect Customer Solutions";
+let LT = toLearner(LT_CANON), GC = toLearner(GC_CANON);
+onIdentityChange(() => { LT = toLearner(LT_CANON); GC = toLearner(GC_CANON); });
 const FAM_DOCS: [string, string, string][] = [
   ["ISO/IEC 27000", "Overview of information security management systems, with the terms and definitions the family uses", "Anyone writing or reading ISMS documents"],
   ["ISO/IEC 27001:2022 + Amd 1:2024", "Requirements to establish, implement, maintain and continually improve an ISMS: Clauses 4–10 and the Annex A controls", "The organisation running the ISMS, and the certification body that audits it"],
