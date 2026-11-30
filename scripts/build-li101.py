@@ -1551,6 +1551,12 @@ def tech_labs(d: dict) -> None:
         "h": ["Lab", "Simulator", "Product (text only)", "Part of", "Week"],
         "r": [[title, n, prod, task, str(wk[n])] for n, title, prod, task in TECH_LABS],
         "note": "Each lab is a required part of its task: the task's Submit stays closed until the lab is marked complete. Read-only lab-reader role. Every filter and capture is logged. All data is synthetic."}}
+    # Control Testing › Configuration Check lists the same labs: it kept the old programme's five (AppAdmin in T6.1 week 6,
+    # LedgerSim in T9.2 week 9 …), which contradicted the Systems menu (lab hunt, 30 Nov 2026).
+    cc = d["tp"]["testing|Configuration Check"]
+    cc["stamp"] = f"{len(TECH_LABS)} labs"
+    cc["pl"]["h"] = ["Lab", "Simulator", "Week", "Part of"]
+    cc["pl"]["r"] = [[title, n, str(wk[n]), f"{task} (Week {wk[n]})"] for n, title, prod, task in TECH_LABS]
 
 
 def unlock_weeks(d: dict) -> None:

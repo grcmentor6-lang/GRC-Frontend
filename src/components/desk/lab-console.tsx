@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/components/auth/auth-provider";
 import { GuidedTour, markTourSeen, type TourStep } from "@/components/app/guided-tour";
 import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
-import { allCaptures, deleteCapture, keptFor, labFindings, LAB_SHOW_AFTER, partRows, type Lab, type LabCapture, type LabPart, type LabRef, type LabRow, type LabState } from "@/lib/desk/labs";
+import { allCaptures, captureFilters, deleteCapture, filterLabel, filterValues, keptFor, labFindings, labRows, LAB_SHOW_AFTER, partRows, rowCells, sourceView, whereParts, type Lab, type LabCapture, type LabPart, type LabRef, type LabRow, type LabState } from "@/lib/desk/labs";
 import { deepMap, toLearner } from "@/lib/desk/names";
 
-const BLANK = "(blank)";
 const NONE: LabState = { parts: {} };
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel);
 const utcNow = () => `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`;
@@ -51,15 +50,8 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   }, [ref.id]);
 
   const view = lab?.views.find((v) => v.key === viewKey);
-  const shown = useMemo(() => {
-    if (!view) return [];
-    const needle = q.trim().toLowerCase();
-    return view.rows.filter((r) => view.filters.every((c) => {
-      const f = filters[c];
-      return !f || (r[view.cols.indexOf(c)] || BLANK) === f;
-    }) && (!needle || r.some((x) => x.toLowerCase().includes(needle))));
-  }, [view, filters, q]);
-  const filterText = view ? [...view.filters.filter((c) => filters[c]).map((c) => `${c} = ${filters[c]}`), ...(q.trim() ? [`Search “${q.trim()}”`] : [])].join("; ") || "No filter" : "";
+  const shown = useMemo(() => (view ? labRows(view, filters, q) : []), [view, filters, q]);
+  const filterText = view ? filterLabel(view, filters, q) : "";
 
   const captures = allCaptures(progress);
   const mine = captures.filter((c) => c.lab === ref.id);
@@ -81,6 +73,12 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
     setFilters({});
     setQ("");
   };
+  // A tab named in a question's "Where to look", or by a wrong capture's message: opens it as its own tab button does.
+  const openTab = (key: string) => {
+    setViewKey(key);
+    clear();
+    $('[data-lab="tabs"]')?.scrollIntoView({ block: "start", behavior: "smooth" }); // on a phone the console sits below the question
+  };
 
   // The guide practises on a harmless filter, so it never shows an answer.
   const live = useRef({ filters, count: mine.length });
@@ -98,7 +96,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
       { title: "Capture evidence", body: "Press Capture evidence. It records this screen, the filters and exactly the rows left in the table, with the UTC time.", getEl: () => $('[data-lab="capture"]'), onEnter: () => { startCount.current = live.current.count; }, waitFor: () => live.current.count > startCount.current, doIt: "Press Capture evidence" },
       { title: "Read what it shows", body: "Read the rows left: a finding starts like this, with a filter that leaves exactly the rows a question names. Then you capture them, so anyone can rely on what you saw without opening the console.", getEl: () => $('[data-lab="trail"]') },
       { title: "Your evidence ref", body: "This is the reference a colleague can rely on: E-number, screen, filter, rows, UTC time and a SHA-256. This one was practice, so it answers no question: you may delete it, as any capture no right answer rests on. Evidence › Capture Screenshot lists the captures you keep.", getEl: () => $('[data-lab="trail"]') },
-      { title: "Now the questions", body: "Each question asks for a capture holding exactly the right rows. Clear filters, find them, capture, then choose the capture here. Replay any time with ▶ Show me how.", getEl: () => $('[data-lab="guide"]') },
+      { title: "Now the questions", body: "Each question's Where to look gives the steps: the tab (press its name to open it), each filter and what to set it to, then Capture evidence. Choose that capture under the question and check it. Replay any time with ▶ Show me how.", getEl: () => $('[data-lab="guide"]') },
     ];
   }, [lab]);
   const base = `grc101.guide.lab.${ref.id}`;
@@ -132,7 +130,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
           <aside data-lab="task" className="order-1 flex shrink-0 flex-col gap-3 border-b border-[#DDE1E8] bg-[#F7F8FA] p-3 min-[900px]:order-2 min-[900px]:w-[372px] min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-l">
             <Brief lab={lab} onGuide={startGuide} />
             {lab.parts.map((p, i) =>
-              partDone(p, state) ? <DonePart key={p.id} n={i + 1} part={p} state={state} captures={captures} open={lab.parts[i + 1] === current} /> : p === current ? <Part key={p.id} n={i + 1} part={p} state={state} setState={setState} labId={ref.id} captures={mine} total={lab.parts.length} /> : null,
+              partDone(p, state) ? <DonePart key={p.id} n={i + 1} part={p} lab={lab} state={state} captures={captures} open={lab.parts[i + 1] === current} /> : p === current ? <Part key={p.id} n={i + 1} part={p} lab={lab} openTab={openTab} state={state} setState={setState} labId={ref.id} captures={mine} total={lab.parts.length} /> : null,
             )}
             {!current && (
               // Answering the last question does not finish the lab: Mark complete does, and only then is it recorded.
@@ -196,12 +194,12 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
                 <p className="px-3 pt-2 text-[12.5px] text-[#5B6474]">{view.sub}</p>
                 <div className="flex flex-wrap items-end gap-2 px-3 py-2">
                   {view.filters.map((c) => {
-                    const i = view.cols.indexOf(c);
-                    const vals = [...new Set(view.rows.map((r) => r[i] || BLANK))].sort();
+                    const vals = filterValues(view, c);
+                    // Sized to its longest value, so a value is never cut to something it is not ("Supplier maintainer; Pa…").
                     return (
-                      <label key={c} data-lab-filter={c} className="grid gap-0.5 text-[11.5px] text-[#5B6474]">
+                      <label key={c} data-lab-filter={c} className="grid min-w-0 max-w-full gap-0.5 text-[11.5px] text-[#5B6474]">
                         {c}
-                        <select value={filters[c] ?? ""} onChange={(e) => setFilters((f) => ({ ...f, [c]: e.target.value }))} className="h-8 max-w-[170px] rounded border border-[#C9CED8] bg-white px-1.5 text-[13px] text-[#111827]">
+                        <select value={filters[c] ?? ""} title={filters[c] || "All"} onChange={(e) => setFilters((f) => ({ ...f, [c]: e.target.value }))} className="h-8 max-w-full rounded border border-[#C9CED8] bg-white px-1.5 text-[13px] text-[#111827]">
                           <option value="">All</option>
                           {vals.map((x) => <option key={x}>{x}</option>)}
                         </select>
@@ -266,13 +264,61 @@ function Brief({ lab, onGuide }: { lab: Lab; onGuide: () => void }) {
   );
 }
 
-function Part({ n, total, part, state, setState, labId, captures }: { n: number; total: number; part: LabPart; state: LabState; setState: (fn: (s: LabState) => LabState) => void; labId: string; captures: LabCapture[] }) {
+/** "Where to look": its numbered steps as a list, each tab it names as a button that opens that tab, **x** in bold. */
+function Where({ text, lab, openTab }: { text: string; lab: Lab; openTab: (key: string) => void }) {
+  const inline = (t: string) =>
+    whereParts(t, lab.views).map((x, i) =>
+      typeof x === "string" ? (
+        <Fragment key={i}>{x.split(/\*\*(.+?)\*\*/).map((y, j) => (j % 2 ? <strong key={j} className="font-semibold text-[#111827]">{y}</strong> : y))}</Fragment>
+      ) : (
+        <button key={i} type="button" data-lab-tab={x.key} onClick={() => openTab(x.key)} className="mx-0.5 inline rounded-sm border border-[#C9CED8] bg-white px-1.5 text-[12.5px] font-semibold text-[#111827] shadow-[inset_0_-2px_0_#111827] hover:bg-[#F3F4F7]">{x.title}</button>
+      ),
+    );
+  const [head, ...steps] = text.split(/ (?=\d\) )/);
+  const lead = /^\d\) /.test(head) ? "" : head;
+  const items = lead ? steps : [head, ...steps];
+  return (
+    <div data-lab="where" className="rounded bg-[#FFFBF2] px-2 py-1.5 text-[12.5px] leading-relaxed text-[#78350F]">
+      <p><span className="font-semibold">Where to look:</span> {lead && inline(lead.replace(/ 1\) $/, ""))}</p>
+      {items.length > 0 && (
+        <ol className="mt-0.5 grid gap-0.5">
+          {items.map((t) => (
+            <li key={t} className="grid grid-cols-[1.3em_1fr]">
+              <span className="font-semibold tabular-nums">{t.match(/^(\d)\)/)?.[1]}.</span>
+              <span>{inline(t.replace(/^\d\) /, ""))}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** A row of a rows question, with the cells its "Where to look" says to look it up by: "SM-2314 · Supplier S-1155 · Date …". */
+function RowLabel({ id, cells }: { id: string; cells: [string, string][] }) {
+  return (
+    <span className="min-w-0">
+      <span className="font-mono text-[12.5px] font-semibold text-[#111827]">{id}</span>
+      {cells.map(([c, v]) => (
+        <span key={c} className="text-[12px] text-[#3F4757]">
+          {" "}· {c} <span className="font-semibold text-[#111827]">{v}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Part({ n, total, part, lab, openTab, state, setState, labId, captures }: { n: number; total: number; part: LabPart; lab: Lab; openTab: (key: string) => void; state: LabState; setState: (fn: (s: LabState) => LabState) => void; labId: string; captures: LabCapture[] }) {
   const [ref, setRef] = useState("");
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // A capture from another tab is not sent: it says which tab it is from and which this question needs, and spends no check.
+  const [elsewhere, setElsewhere] = useState<LabCapture | null>(null);
   const r = state.parts[part.id];
   const rows = part.kind === "rows" ? partRows(part, state, captures) : [];
+  const src = sourceView(lab, part);
+  const need = part.kind === "capture" ? lab.views.find((v) => v.key === part.view) : undefined;
 
   type Out = { correct?: boolean | null; hint?: string | null; why?: string | null; rows?: ({ label: string } & LabRow)[]; findings?: string[]; misses?: number; released?: boolean; recipe?: string | null };
   const send = async (body: object, apply: (o: Out, s: LabState) => LabState) => {
@@ -292,7 +338,12 @@ function Part({ n, total, part, state, setState, labId, captures }: { n: number;
   };
   const checkCapture = () => {
     const c = captures.find((x) => x.ref === ref);
-    if (c) send({ view: c.view, ids: c.ids }, (o, s) => ({ ...s, parts: { ...s.parts, [part.id]: { ref, correct: o.correct, hint: o.hint ?? undefined, why: o.why ?? undefined, misses: o.misses, released: o.released || undefined, recipe: o.recipe ?? undefined } } }));
+    if (!c) return;
+    if (need && c.view !== need.key) return setElsewhere(c);
+    setElsewhere(null);
+    // The filters it was made with, so a wrong one is told which filter is off (api/desk.filter_hint).
+    const f = captureFilters(c.filter, lab.views.find((v) => v.key === c.view)?.filters ?? []);
+    send({ view: c.view, ids: c.ids, filters: f.set, search: f.q }, (o, s) => ({ ...s, parts: { ...s.parts, [part.id]: { ref, correct: o.correct, hint: o.hint ?? undefined, why: o.why ?? undefined, misses: o.misses, released: o.released || undefined, recipe: o.recipe ?? undefined } } }));
   };
   // After three wrong checks the server shows the way (the filter to apply, never the rows). The part is then recorded as
   // shown, not found; the capture is still the learner's to make, so the lab can complete.
@@ -305,18 +356,25 @@ function Part({ n, total, part, state, setState, labId, captures }: { n: number;
       <p className="text-[12px] font-semibold text-[#5B6474]">Question {n} of {total}</p>
       <h3 className="text-[14px] font-bold text-[#111827]">{part.title}</h3>
       <p className="leading-relaxed text-[#3F4757]">{part.ask}</p>
-      <p className="rounded bg-[#FFFBF2] px-2 py-1.5 text-[12.5px] leading-relaxed text-[#78350F]"><span className="font-semibold">Where to look:</span> {part.where}</p>
+      <Where text={part.where} lab={lab} openTab={openTab} />
       {part.kind === "capture" ? (
         <>
           <label className="grid gap-0.5 text-[12px] text-[#5B6474]">
             The capture that answers this
-            <select aria-label="The capture that answers this" value={ref} onChange={(e) => setRef(e.target.value)} className="h-9 rounded border border-[#C9CED8] bg-white px-1.5 text-[13px] text-[#111827]">
+            <select aria-label="The capture that answers this" value={ref} onChange={(e) => { setRef(e.target.value); setElsewhere(null); }} className="h-9 rounded border border-[#C9CED8] bg-white px-1.5 text-[13px] text-[#111827]">
               <option value="">{captures.length ? "Choose a capture" : "No capture yet"}</option>
               {captures.map((c) => <option key={c.ref} value={c.ref}>{c.ref} · {c.viewTitle} · {c.ids.length} {c.ids.length === 1 ? "row" : "rows"}</option>)}
             </select>
           </label>
           <button type="button" disabled={!ref || busy} onClick={checkCapture} className="h-9 rounded bg-[#111827] px-4 text-[13px] font-semibold text-white disabled:bg-[#E3E6EC] disabled:text-[#6B7280]">{busy ? "Checking…" : "Check this capture"}</button>
-          {r?.correct === false && <p role="status" data-lab="hint" className="text-[12.5px] leading-relaxed text-[#B91C1C]">{r.hint}</p>}
+          {elsewhere && need ? (
+            <p role="status" data-lab="elsewhere" className="text-[12.5px] leading-relaxed text-[#B91C1C]">
+              {elsewhere.ref} is from the {elsewhere.viewTitle} tab; this question needs the{" "}
+              <button type="button" onClick={() => openTab(need.key)} className="font-semibold underline underline-offset-2">{need.title} tab</button>. Open it, follow the steps above and capture again.
+            </p>
+          ) : (
+            r?.correct === false && <p role="status" data-lab="hint" className="text-[12.5px] leading-relaxed text-[#B91C1C]">{r.hint}</p>
+          )}
           {r?.released && r.recipe ? (
             <p data-lab="recipe" className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-2 py-1.5 text-[12.5px] leading-relaxed text-[#78350F]"><span className="font-semibold">The answer, shown to you:</span> {r.recipe} This question will be recorded as shown, not found.</p>
           ) : (
@@ -327,8 +385,8 @@ function Part({ n, total, part, state, setState, labId, captures }: { n: number;
         <>
           <div className="grid gap-1.5">
             {rows.map((l) => (
-              <label key={l} data-row={l} className="grid grid-cols-[110px_1fr] items-center gap-2 text-[13px]">
-                <span className="font-mono text-[12.5px] font-semibold text-[#111827]">{l}</span>
+              <label key={l} data-row={l} className="grid gap-1 text-[13px]">
+                <RowLabel id={l} cells={rowCells(src, part.cols, l)} />
                 <select aria-label={l} value={picks[l] ?? ""} onChange={(e) => setPicks((x) => ({ ...x, [l]: e.target.value }))} className="h-9 min-w-0 rounded border border-[#C9CED8] bg-white px-1.5 text-[13px] text-[#111827]">
                   <option value="">Choose</option>
                   {part.options.map((o) => <option key={o}>{o}</option>)}
@@ -345,8 +403,9 @@ function Part({ n, total, part, state, setState, labId, captures }: { n: number;
 }
 
 /** A finished part, one line that opens on the answer. The last finished stays open: its why is what the learner reads next. */
-function DonePart({ n, part, state, captures, open }: { n: number; part: LabPart; state: LabState; captures: LabCapture[]; open: boolean }) {
+function DonePart({ n, part, lab, state, captures, open }: { n: number; part: LabPart; lab: Lab; state: LabState; captures: LabCapture[]; open: boolean }) {
   const r = state.parts[part.id];
+  const src = sourceView(lab, part);
   const rows = Object.entries(r.rows ?? {});
   const right = rows.filter(([, x]) => x.correct).length;
   const cap = captures.find((c) => c.ref === r.ref);
@@ -362,7 +421,7 @@ function DonePart({ n, part, state, captures, open }: { n: number; part: LabPart
         <ul className="mt-1 grid gap-1.5 text-[12.5px] leading-relaxed text-[#3F4757]">
           {rows.map(([l, x]) => (
             <li key={l} data-row-result={l}>
-              <span className="font-mono font-semibold text-[#111827]">{l}</span>: {x.correct ? <span className="text-[#15803D]">right, {x.best}</span> : <span className="text-[#B91C1C]">you chose {x.pick}. Answer: {x.best}</span>}. {x.why}
+              <RowLabel id={l} cells={part.kind === "rows" ? rowCells(src, part.cols, l) : []} />: {x.correct ? <span className="text-[#15803D]">right, {x.best}</span> : <span className="text-[#B91C1C]">you chose {x.pick}. Answer: {x.best}</span>}. {x.why}
             </li>
           ))}
         </ul>

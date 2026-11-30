@@ -54,9 +54,11 @@ export interface LabView {
   rows: string[][];
 }
 export type LabPart =
-  | { id: string; kind: "capture"; title: string; ask: string; where: string }
+  /** `view`: the tab the capture must come from. Not secret: "Where to look" names it, and the console uses it to say so. */
+  | { id: string; kind: "capture"; title: string; ask: string; where: string; view: string }
   /** `from`: the rows come from an earlier part, so nothing lists them before the learner has found them. */
-  | { id: string; kind: "rows"; title: string; ask: string; where: string; options: string[]; from: { part: string; keep?: string }[] };
+  /** `cols`: cells of the source tab shown beside each row's id, the ones "Where to look" says to look it up by. */
+  | { id: string; kind: "rows"; title: string; ask: string; where: string; options: string[]; from: { part: string; keep?: string }[]; cols: string[] };
 
 export interface Lab {
   id: string;
@@ -98,6 +100,59 @@ export interface LabRow {
   correct: boolean | null;
   why: string;
 }
+/** An empty cell as a filter offers it. */
+export const BLANK = "(blank)";
+/** The values a view's filter offers, sorted: what its drop-down lists. */
+export const filterValues = (view: LabView, col: string) => [...new Set(view.rows.map((r) => r[view.cols.indexOf(col)] || BLANK))].sort();
+/** The rows the console shows for these filters and Search: every filter matches exactly, Search matches part of any cell. */
+export function labRows(view: LabView, filters: Record<string, string>, q: string): string[][] {
+  const needle = q.trim().toLowerCase();
+  return view.rows.filter((r) => view.filters.every((c) => !filters[c] || (r[view.cols.indexOf(c)] || BLANK) === filters[c]) && (!needle || r.some((x) => x.toLowerCase().includes(needle))));
+}
+/** The tab a part's rows come from: a capture part's own, or that of the capture its rows part reads. */
+export function sourceView(lab: Lab, part: LabPart): LabView | undefined {
+  let p: LabPart | undefined = part;
+  for (let n = 0; p?.kind === "rows" && n < lab.parts.length; n++) {
+    const from: string = p.from[0].part;
+    p = lab.parts.find((x) => x.id === from);
+  }
+  return p?.kind === "capture" ? lab.views.find((v) => v.key === p.view) : undefined;
+}
+/** "SM-2314 · Supplier S-1155 · Date 2026-08-12": a row of a rows part with the cells it is looked up by. */
+export function rowCells(view: LabView | undefined, cols: string[], id: string): [string, string][] {
+  const r = view?.rows.find((x) => x[0] === id);
+  return r ? cols.map((c) => [c, r[view!.cols.indexOf(c)] || BLANK]) : [];
+}
+
+/** What a capture records as its filter: "Role(s) = x; Status = Active; Search “q”", or "No filter". */
+export const filterLabel = (view: LabView, filters: Record<string, string>, q: string) =>
+  [...view.filters.filter((c) => filters[c]).map((c) => `${c} = ${filters[c]}`), ...(q.trim() ? [`Search “${q.trim()}”`] : [])].join("; ") || "No filter";
+/** The filters and Search a capture was made with, read back from its filter text ("A = x; B = y; Search “q”"). Values may
+ *  hold "; " (a Role(s) value does), so it splits only where the view's next filter column starts. */
+export function captureFilters(text: string, filters: string[]): { set: [string, string][]; q: string } {
+  const sm = text.match(/(?:^|; )Search “(.*)”$/);
+  const rest = (sm ? text.slice(0, sm.index) : text).replace(/^No filter$/, "");
+  const pos = (c: string) => (rest.startsWith(`${c} = `) ? 0 : rest.indexOf(`; ${c} = `) < 0 ? -1 : rest.indexOf(`; ${c} = `) + 2);
+  const at = filters.map((c) => [c, pos(c)] as const).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]);
+  const set = at.map(([c, i], k): [string, string] => [c, rest.slice(i + c.length + 3, k + 1 < at.length ? at[k + 1][1] - 2 : undefined)]);
+  return { set, q: sm?.[1] ?? "" };
+}
+
+/** "Where to look" split into text and tab names: a view's title followed by " tab" is a tab the learner can open from it. */
+export function whereParts(where: string, views: LabView[]): (string | LabView)[] {
+  const titles = views.map((v) => v.title).sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`\\b(${titles.join("|")}) tab\\b`, "g");
+  const out: (string | LabView)[] = [];
+  let at = 0;
+  for (const m of where.matchAll(re)) {
+    if (m.index > at) out.push(where.slice(at, m.index));
+    out.push(views.find((v) => v.title === m[1])!);
+    at = m.index + m[1].length; // " tab" stays text, after the tab's name
+  }
+  if (at < where.length) out.push(where.slice(at));
+  return out;
+}
+
 export type LabResult = {
   ref?: string;
   why?: string;

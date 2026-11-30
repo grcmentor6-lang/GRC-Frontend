@@ -114,23 +114,23 @@ public = {
     ],
     "guide": {"view": "rules", "col": "Owner", "value": NO},
     "parts": [
-        {"id": "admin", "kind": "capture", "title": "Rules that let admin traffic through",
+        {"id": "admin", "kind": "capture", "view": "rules", "title": "Rules that let admin traffic through",
          "ask": "Find every rule that lets traffic through on an admin port, and capture exactly those rules.",
-         "where": "Rules. Use two filters together: one for the kind of traffic, one for what the firewall does with it. Press Capture evidence, then choose the capture here."},
-        {"id": "source", "kind": "rows", "title": "Where each rule's traffic comes from",
+         "where": "1) Open the Rules tab. 2) Set **Category** to **Remote access**, the category of admin traffic. 3) Set **Action** to **Accept**: a Deny rule lets nothing through. 4) Press **Capture evidence**, then choose that capture here."},
+        {"id": "source", "kind": "rows", "cols": ["Source"], "title": "Where each rule's traffic comes from",
          "ask": "For each rule you captured, decide where its traffic starts.",
-         "where": "Rules gives each rule's Source. Objects says what that name contains: read the address, not just the name.",
+         "where": "For each row: 1) Read the row's **Source**. 2) Open the Objects tab and find that name in the Object column. 3) Read what it Contains, not just its name: PAM-GW-MNL is the PAM gateway; another 10.x.x.x address is other internal; any other address is the internet.",
          "options": [NET, "PAM gateway", "Other internal"], "from": [{"part": "admin"}]},
-        {"id": "exception", "kind": "rows", "title": "Does an exception cover it?",
+        {"id": "exception", "kind": "rows", "cols": [], "title": "Does an exception cover it?",
          "ask": "For each rule that does not start at the PAM gateway, decide whether a valid exception covers it.",
-         "where": "Exceptions lists them by rule. Find the rule, then read its dates against the console's date and against SITL-POL-006 Section 8 in The rules you apply.",
+         "where": "For each row: 1) Open the Exceptions tab and find the row's rule number in the Rule column. 2) No exception lists it: Not covered. 3) One does: read Approved on and Expiry against the console's date (the dark bar above the table) and against SITL-POL-006 Section 8 in The rules you apply: in date and 12 months at most is valid.",
          "options": [VALID, NONE], "from": [{"part": "source", "keep": NET}, {"part": "source", "keep": "Other internal"}]},
-        {"id": "temp", "kind": "capture", "title": "The one-off that stayed",
+        {"id": "temp", "kind": "capture", "view": "changes", "title": "The one-off that stayed",
          "ask": "One of the rules with no valid exception was added for a one-off job and should be gone by now. Find the change that added it, and capture that one row.",
-         "where": "Change log. Detail says why each rule was added. Filter Event, and Search for the rule's number, so that only its row is left."},
-        {"id": "rate", "kind": "rows", "title": "Rate each one",
+         "where": "1) Open the Change log tab. 2) Set **Event** to **Rule added**. 3) Read Detail: find the rule added as temporary whose removal date has passed and whose answer in question 3 is Not covered. 4) Type that rule's number (FW-…, as question 3 lists it) in **Search**, so that only its row is left. 5) Press **Capture evidence**, then choose that capture here."},
+        {"id": "rate", "kind": "rows", "cols": ["Destination", "Ticket"], "title": "Rate each one",
          "ask": "Rate each rule with no valid exception with the deviation rating (R26).",
-         "where": "The rating is in The rules you apply. Objects says what system a rule's Destination is. Rules' Ticket, Exceptions and Change log show what evidence exists.",
+         "where": "For each row: 1) Open the Objects tab and find the row's **Destination**: Contains names its system. 2) Is that system Mission Critical? The rules you apply list Manila's. 3) Read the row's **Ticket**, and look the rule up on the Exceptions tab and the Change log tab: does any evidence exist? 4) Rate it with R26 in The rules you apply.",
          "options": ["High", "Medium", "Low"], "from": [{"part": "exception", "keep": NONE}]},
     ],
 }
@@ -141,7 +141,7 @@ LAN = "IT-Ops-LAN is 10.16.60.0/24, private, but it is IT desks, not the PAM gat
 NOX = "No exception lists this rule."
 key = {
     "parts": {
-        "admin": {"view": "rules", "ids": sorted(PAMS + NOT + ["FW-1136"]),
+        "admin": {"view": "rules", "recipe": "On \"Rules\", set Category = Remote access and Action = Accept, then capture.", "ids": sorted(PAMS + NOT + ["FW-1136"]),
                   "why": "Ten rules accept traffic on an admin port. FW-1120 and FW-1121 are Remote access too, but they Deny it, so they protect rather than expose."},
         "source": {"rows": {
             **{r: {"best": "PAM gateway", "why": P} for r in PAMS},
@@ -160,7 +160,7 @@ key = {
             "FW-1135": {"best": NONE, "why": "FX-19 has not expired, but it runs from 2025-04-14 to 2026-12-31, over 20 months. Section 8's maximum is 12."},
             "FW-1136": {"best": VALID, "why": "FX-21 runs from 2026-03-02 to 2027-02-28: within 12 months, in date, approved, with compensating controls."},
         }},
-        "temp": {"view": "changes", "ids": ["FWC-3312"],
+        "temp": {"view": "changes", "recipe": "On \"Change log\", set Event = Rule added and type \"FW-1133\" in Search, then capture.", "ids": ["FWC-3312"],
                  "why": "FW-1133 is the one with no valid exception that was added as temporary: remove by 2026-08-14, and it is still live. FW-1129's change reads the same, but that rule was removed on time and is gone from the rule base."},
         "rate": {"options": ["High", "Medium", "Low"], "rows": {
             "FW-1131": {"best": "High", "why": "The IAM is a Mission Critical asset in SITL-ADD-16 Section 8.1, and this rule has no exception."},
