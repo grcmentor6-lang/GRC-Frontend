@@ -38,7 +38,8 @@ export default function SubmissionsPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827]">My Submissions</h1>
-          <p className="text-[13.5px] text-[#5B6474]">Everything you have handed in on the Working Desk, step by step. Change a step from the desk until its task is submitted.</p>
+          <p className="text-[13.5px] text-[#5B6474]">Everything you have handed in on the Working Desk, step by step. Change a step from the desk until its task is submitted. Scores are automated: no person marks your work.{" "}
+            <Link href="/app/guide#checking" className="font-medium text-[#3730A3] underline underline-offset-2">How grading works</Link></p>
         </div>
         <Link href="/app/desk" className="inline-flex h-9 items-center gap-1.5 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white no-underline hover:brightness-90 focus-ring">
           Open the Working Desk <Icon name="arrowRight" size={14} />
@@ -163,8 +164,8 @@ function TaskScore({ score }: { score: number | null | undefined }) {
   return score === null ? (
     <span className="text-[12px] text-[#6B7280]">{NOT_SCORED}</span>
   ) : (
-    <span title="Released at submission: the share of this task's keyed items that match the answer key" className="whitespace-nowrap rounded-[3px] border border-[#DDE1E8] bg-white px-[7px] py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#111827]">
-      Score {score}
+    <span title="Automated score, released at submission: the share of this task's keyed items that match the answer key. No person marked it." className="whitespace-nowrap rounded-[3px] border border-[#DDE1E8] bg-white px-[7px] py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#111827]">
+      Auto score {score}
     </span>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authApi, passwordRules, type MePatchRequest } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { accountApi, canConfirmDelete, exportFilename } from "@/lib/account";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Field, TextInput, Select, PrimaryBtn } from "@/components/ui/forms";
 import { UniversitySelect } from "@/components/ui/university-select";
@@ -17,6 +18,7 @@ const TABS: { id: string; label: string; icon: IconName; desc: string }[] = [
   { id: "profile", label: "My Profile", icon: "user", desc: "Name, contact & public details" },
   { id: "password", label: "Change Password", icon: "lock", desc: "Password & security" },
   { id: "billing", label: "Billing", icon: "creditCard", desc: "Plan, payment & invoices" },
+  { id: "data", label: "Your data", icon: "download", desc: "Download or delete your account" },
 ];
 
 function SettingsCard({
@@ -229,6 +231,94 @@ function PasswordPanel() {
   );
 }
 
+/** Settings → Your data: download what we hold, and the danger zone (typed email + password, then gone for good). */
+function DataPanel() {
+  const { user, signOut } = useAuth();
+  const [downloading, setDownloading] = useState(false);
+  const [dlErr, setDlErr] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const ready = canConfirmDelete(typed, user?.email, password);
+
+  const download = async () => {
+    setDownloading(true);
+    setDlErr(null);
+    try {
+      const url = URL.createObjectURL(await accountApi.exportData());
+      const a = Object.assign(document.createElement("a"), { href: url, download: exportFilename() });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setDlErr(e instanceof ApiError ? e.message : "The download failed. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const remove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ready || !user) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await accountApi.deleteAccount(typed.trim(), password);
+    } catch (e2) {
+      setErr(e2 instanceof ApiError ? e2.message : "Your account could not be deleted. Nothing was removed.");
+      setBusy(false);
+      return;
+    }
+    await signOut("/");
+  };
+
+  return (
+    <div className="space-y-5">
+      <SettingsCard
+        title="Download my data"
+        desc="A JSON file of everything we hold about you."
+        footer={<PrimaryBtn type="button" onClick={download} disabled={downloading}>{downloading ? "Preparing…" : "Download my data"}</PrimaryBtn>}
+      >
+        <p className="text-[13px] text-slate-600 leading-relaxed">
+          Your profile, your work on the Working Desk, your submissions and the feedback on them, your study-assistant
+          conversations, the problems you reported and your certificate. Answer keys are not included.
+        </p>
+        {dlErr && <div className="mt-3"><Banner kind="err" text={dlErr} /></div>}
+      </SettingsCard>
+
+      <form onSubmit={remove} aria-labelledby="delete-account-title" className="bg-white rounded-2xl ring-1 ring-rose-200 overflow-hidden">
+        <div className="px-6 pt-5 pb-4 border-b border-rose-100 bg-rose-50/50">
+          <h3 id="delete-account-title" className="text-[15px] font-semibold tracking-tight text-rose-800">Delete account</h3>
+          <p className="text-[12.5px] text-rose-700/80 mt-0.5">Permanent. This cannot be undone.</p>
+        </div>
+        <div className="px-6 py-5 space-y-4">
+          <p className="text-[13px] text-slate-600 leading-relaxed">
+            Deleting your account removes your profile, all your work on the desk, submissions and feedback,
+            study-assistant conversations, problem reports and any certificate, straight away. A certificate&apos;s
+            verification link will say the credential is no longer available. You will be signed out on every device
+            and we will email you to confirm. Download your data first if you want a copy.
+          </p>
+          {err && <Banner kind="err" text={err} />}
+          <Field label={`Type your email (${user?.email ?? ""}) to confirm`} className="max-w-[420px]">
+            <TextInput icon="mail" type="email" name="confirm-email" id="delete-confirm-email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={user?.email ?? ""} />
+          </Field>
+          <Field label="Your password" className="max-w-[420px]">
+            <TextInput icon="lock" type="password" name="delete-password" id="delete-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••" />
+          </Field>
+          <p className="text-[12px] text-slate-500">Forgotten your password? Sign out and reset it first, then come back here.</p>
+        </div>
+        <div className="px-6 py-3.5 bg-rose-50/40 border-t border-rose-100 flex items-center justify-end">
+          <button type="submit" disabled={!ready || busy} className="h-10 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13px] font-medium tracking-tight transition-colors shadow-sm">
+            {busy ? "Deleting…" : "Delete my account permanently"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function BillingPanel() {
   const { user } = useAuth();
   const plan = CURRENT_PLAN;
@@ -345,7 +435,7 @@ export default function SettingsPage() {
           <Icon name="chevronLeft" size={14} />Back to dashboard
         </Link>
         <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Account Settings</h1>
-        <p className="text-[13px] text-slate-500 mt-1">Manage your profile, security and billing in one place.</p>
+        <p className="text-[13px] text-slate-500 mt-1">Manage your profile, security, billing and your data in one place.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[232px_1fr] gap-7 items-start">
@@ -376,6 +466,7 @@ export default function SettingsPage() {
           {tab === "profile" && <ProfilePanel />}
           {tab === "password" && <PasswordPanel />}
           {tab === "billing" && <BillingPanel />}
+          {tab === "data" && <DataPanel />}
         </div>
       </div>
     </div>

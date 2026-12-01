@@ -2,14 +2,16 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
 import { useAuth } from "@/components/auth/auth-provider";
 import { GuidedTour, markTourSeen, type TourStep } from "@/components/app/guided-tour";
 import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
 import { allCaptures, captureFilters, deleteCapture, filterLabel, filterValues, keptFor, labFindings, labRows, LAB_SHOW_AFTER, partRows, rowCells, sourceView, whereParts, type Lab, type LabCapture, type LabPart, type LabRef, type LabRow, type LabState } from "@/lib/desk/labs";
 import { deepMap, toLearner } from "@/lib/desk/names";
-import { setOpenLab } from "@/lib/desk/where";
+import { askMentor, setOpenLab } from "@/lib/desk/where";
+import { labWhy, offerWhy } from "@/lib/desk/mentor-help";
 
 const NONE: LabState = { parts: {} };
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel);
@@ -337,7 +339,8 @@ function Part({ n, total, part, lab, openTab, state, setState, labId, captures }
         return o.findings?.length ? { ...next, findings: o.findings } : next;
       });
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 429 ? e.message : "Could not check. Try again in a moment.");
+      setError(checkFailure(e));
+      reportCheckFailure(e, `The Tech Lab ${labId} part ${part.id}`);
     } finally {
       setBusy(false);
     }
@@ -380,6 +383,12 @@ function Part({ n, total, part, lab, openTab, state, setState, labId, captures }
             </p>
           ) : (
             r?.correct === false && <p role="status" data-lab="hint" className="text-[12.5px] leading-relaxed text-[#B91C1C]">{r.hint}</p>
+          )}
+          {/* Two wrong checks on this question (the server's count): the AI mentor can say why, from the capture itself. */}
+          {!elsewhere && r?.correct === false && !r.released && !!r.hint && offerWhy(r.misses) && (
+            <button type="button" data-ask="why" onClick={() => askMentor({ text: labWhy(lab.sim, n, part.title, r.ref ?? "", r.hint ?? "") })} className="inline-flex h-8 w-fit items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF]">
+              <Icon name="chat" size={13} /> Ask the mentor why
+            </button>
           )}
           {r?.released && r.recipe ? (
             <p data-lab="recipe" className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-2 py-1.5 text-[12.5px] leading-relaxed text-[#78350F]"><span className="font-semibold">The answer, shown to you:</span> {r.recipe} This question will be recorded as shown, not found.</p>

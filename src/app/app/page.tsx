@@ -298,7 +298,7 @@ export default function DashboardPage() {
             <Stat icon="calendar" tone="emerald" value="—" label="Nothing open is due" />
           )}
           {liModules.length > 0 && (
-            <Link href="/app/certification" className="focus-ring rounded-2xl no-underline transition-transform hover:-translate-y-0.5" title="Your certification path: ISO/IEC 27001 Lead Implementer">
+            <Link href="/app/certification" className="focus-ring rounded-2xl no-underline transition-transform hover:-translate-y-0.5" title="Your ISO/IEC 27001 Lead Implementer syllabus path. Practice for the role: the accredited certificate comes from an exam body, not from grcmentor">
               <Stat icon="ribbon" tone="indigo" value={liModules.filter(Boolean).length} sub={`/ ${liModules.length}`} label="Lead Implementer modules · ISO/IEC 27001" />
             </Link>
           )}
@@ -340,7 +340,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <Link href="/app/submissions" className="text-[12.5px] text-slate-600 tracking-tight no-underline hover:text-slate-900">Average task score</Link>
+                  <Link href="/app/submissions" className="text-[12.5px] text-slate-600 tracking-tight no-underline hover:text-slate-900">Average automated score</Link>
                   <span className="text-[12px] font-semibold text-slate-900 tabular-nums">{avgScore !== null ? `${avgScore} / 100` : scores ? "None released yet" : "—"}</span>
                 </div>
                 <Bar pct={avgScore ?? 0} tone="emerald" />

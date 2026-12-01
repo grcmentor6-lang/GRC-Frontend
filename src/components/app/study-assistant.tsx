@@ -9,7 +9,8 @@ import { ReportProblem } from "./feedback-widget";
 import { useAuth } from "@/components/auth/auth-provider";
 import { loadDesk, type Desk } from "@/lib/desk/model";
 import { stepKey, useProgress } from "@/lib/desk/progress";
-import { useOpenLab, useWhere } from "@/lib/desk/where";
+import { mentorAsk, sheetFocus, studyFocus, useDeskOpener, useOpenLab, useWhere } from "@/lib/desk/where";
+import { sourceTarget } from "@/lib/desk/mentor-help";
 import { nextTask } from "@/lib/desk-plan";
 import { FAQ } from "@/lib/mentor-faq";
 import { askTutor, chatTitle, deleteChat, FOLLOW_UPS, getChat, listChats, readingFor, saveChat, starters, tutorUsage, type ChatMsg, type ChatSummary, type TutorUsage } from "@/lib/tutor";
@@ -43,6 +44,8 @@ const when = (iso: string) => {
 
 export function StudyAssistant({ placement = "bottom-5 right-5" }: { placement?: string }) {
   const [open, setOpen] = useState(false);
+  // "Ask the mentor why" beside a check missed twice (lib/desk/where.ts askMentor): opens the panel, which takes the ask.
+  useEffect(() => mentorAsk.sub(() => { if (mentorAsk.get()) setOpen(true); }), []);
   return (
     <>
       {!open && (
@@ -87,6 +90,9 @@ function Panel({ onClose }: { onClose: () => void }) {
   const [copied, setCopied] = useState(-1);
   // The step the learner chose to ask about. Nothing is read until they choose; opening another step un-chooses it.
   const [pinned, setPinned] = useState<string | null>(null);
+  // A step pinned by "Ask the mentor why": held until Clear, whatever the desk has open.
+  const [fixedAt, setFixedAt] = useState<{ task: string; step: number } | null>(null);
+  const opener = useDeskOpener();
   const [width, setWidth] = useState(420);
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -100,7 +106,7 @@ function Panel({ onClose }: { onClose: () => void }) {
   const isOpenStep = !!where?.step;
   const at = isOpenStep ? where : next;
   const key = at ? stepKey(at.task, at.step) : "";
-  const step = at && pinned === key ? at : null;
+  const step = fixedAt ?? (at && pinned === key ? at : null);
   const done = !!step && (!!progress.done[stepKey(step.task, step.step)] || !!progress.submitted[step.task]);
 
   useEffect(() => { tutorUsage().then(setUsage, () => {}); }, []);
@@ -111,7 +117,8 @@ function Panel({ onClose }: { onClose: () => void }) {
   useEffect(() => { if (view === "ask") box.current?.focus(); }, [view]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Escape closes the reference sheet first when a source opened one over the desk (viewer.tsx), not the panel too.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("[data-ref-sheet]") && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
@@ -135,8 +142,14 @@ function Panel({ onClose }: { onClose: () => void }) {
     setError("");
     setBusy(true);
     try {
-      const r = await askTutor({ question: q.slice(0, 600), task: step?.task, step: step?.step, page: pathname, lab: openLab ?? undefined, history });
-      const all: Msg[] = [...mine, { role: "assistant", text: r.answer, sources: r.sources, mode: r.mode, reason: r.reason, steps: r.steps }];
+      // What the desk shows for the pinned step and the server does not hold: the finding question on screen and the
+      // register's names (lib/desk/where.ts). Never sent for a step that is not pinned.
+      const sf = step ? studyFocus.get() : null;
+      const sh = step ? sheetFocus.get() : null;
+      const stuck = sf && sf.task === step?.task && sf.step === step.step ? { promptId: sf.prompt.id, prompt: sf.prompt.ask.slice(0, 400), hint: sf.prompt.hint.slice(0, 400), cell: sf.cell?.slice(0, 200) } : undefined;
+      const sheet = sh && sh.task === step?.task && sh.step === step.step ? { code: sh.code, cols: sh.cols, rows: sh.rows } : undefined;
+      const r = await askTutor({ question: q.slice(0, 600), task: step?.task, step: step?.step, page: pathname, lab: openLab ?? undefined, history, stuck, sheet });
+      const all: Msg[] = [...mine, { role: "assistant", text: r.answer, sources: r.sources, mode: r.mode, reason: r.reason, steps: r.steps, ...(r.labs?.length ? { labs: r.labs } : {}) }];
       setMsgs(all);
       const id = chatId ?? newId();
       setChatId(id);
@@ -166,6 +179,25 @@ function Panel({ onClose }: { onClose: () => void }) {
   const last = msgs.length - 1;
   const left = usage ? usage.allowance - usage.used : null;
   const newChat = () => { setChatId(null); setMsgs([]); setError(""); setView("ask"); setTimeout(() => box.current?.focus(), 0); };
+  // "Ask the mentor why": a new conversation, the step pinned, the question filled in for the learner to send.
+  // Taken from the store when it changes, and once on opening (the ask that opened the panel).
+  useEffect(() => {
+    const take = () => {
+      const ask = mentorAsk.get();
+      if (!ask) return;
+      mentorAsk.set(null);
+      setChatId(null);
+      setMsgs([]);
+      setError("");
+      setView("ask");
+      setFixedAt(ask.task && ask.step ? { task: ask.task, step: ask.step } : null);
+      if (!ask.task) setPinned(null);
+      setText(ask.text);
+      setTimeout(() => box.current?.focus(), 0);
+    };
+    queueMicrotask(take);
+    return mentorAsk.sub(take);
+  }, []);
   const openChat = (id: string) => {
     setError("");
     getChat(id).then((c) => { setChatId(c.id); setMsgs(c.messages); setView("ask"); }, () => setError("That conversation could not be opened. Please try again."));
@@ -329,10 +361,10 @@ function Panel({ onClose }: { onClose: () => void }) {
                 <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Reading with you · {done ? "Explaining" : "Teaching"}</p>
                 <p className="truncate text-[13px] font-medium text-slate-900" title={readingFor(step.task, step.step, done)}>
                   {step.task} · step {step.step}
-                  <span className="font-normal text-slate-500"> · {done ? "done, so you get the full answer" : "hints and reasoning, no answers yet"}</span>
+                  <span className="font-normal text-slate-500"> · {done ? "done, so you get the full answer" : progress.rowChecks?.[stepKey(step.task, step.step)] ? "your checked rows explained, hints for the rest" : "hints and reasoning, no answers yet"}</span>
                 </p>
               </div>
-              <button onClick={() => setPinned(null)} className="focus-ring shrink-0 rounded-md px-2 py-1 text-[12px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label={`Stop reading ${step.task} step ${step.step}`}>
+              <button onClick={() => { setPinned(null); setFixedAt(null); }} className="focus-ring shrink-0 rounded-md px-2 py-1 text-[12px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label={`Stop reading ${step.task} step ${step.step}`}>
                 Clear
               </button>
             </section>
@@ -392,12 +424,24 @@ function Panel({ onClose }: { onClose: () => void }) {
                             <div className="border-t border-dotted border-violet-200 px-3.5 py-2.5">
                               <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Where this comes from</p>
                               <ul className="flex flex-wrap gap-1.5">
-                                {m.sources.map((s) => (
-                                  <li key={s} className="inline-flex max-w-full items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[11.5px] leading-snug text-slate-700 ring-1 ring-slate-200">
-                                    <Icon name="file" size={11} className="shrink-0 text-slate-400" />
-                                    <span className="break-words">{s}</span>
-                                  </li>
-                                ))}
+                                {m.sources.map((s) => {
+                                  // A place the desk holds opens there; general knowledge, and anything off the desk, stays text.
+                                  const t = desk ? sourceTarget(s, desk) : null;
+                                  const link = t && (t.kind === "href" || opener);
+                                  const chip = "inline-flex max-w-full items-center gap-1 rounded-md px-2 py-1 text-[11.5px] leading-snug ring-1";
+                                  const body = <><Icon name={link ? "arrowUpRight" : "file"} size={11} className={`shrink-0 ${link ? "text-violet-600" : "text-slate-400"}`} /><span className="break-words">{s}</span></>;
+                                  return (
+                                    <li key={s} className="max-w-full">
+                                      {!link || !t ? (
+                                        <span className={`${chip} bg-slate-50 text-slate-700 ring-slate-200`}>{body}</span>
+                                      ) : t.kind === "href" ? (
+                                        <a href={t.href} data-ask="source" className={`${chip} focus-ring bg-white text-violet-800 underline decoration-violet-300 underline-offset-2 ring-violet-200 hover:bg-violet-50`}>{body}</a>
+                                      ) : (
+                                        <button type="button" data-ask="source" onClick={() => opener?.(t)} title={`Open ${s}`} className={`${chip} focus-ring bg-white text-left text-violet-800 underline decoration-violet-300 underline-offset-2 ring-violet-200 hover:bg-violet-50`}>{body}</button>
+                                      )}
+                                    </li>
+                                  );
+                                })}
                               </ul>
                             </div>
                           )}
@@ -451,7 +495,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             {at && !step && (
               <button
                 data-ask="offer-step"
-                onClick={() => { setPinned(key); box.current?.focus(); }}
+                onClick={() => { setPinned(key); setFixedAt(null); box.current?.focus(); }}
                 className="focus-ring mb-2.5 flex w-full items-center gap-2.5 rounded-xl bg-violet-50/60 px-3 py-2 text-left ring-1 ring-violet-200 transition-colors hover:bg-violet-50"
               >
                 <Icon name="target" size={15} className="shrink-0 text-violet-700" />

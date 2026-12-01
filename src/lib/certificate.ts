@@ -81,7 +81,7 @@ export const CERT_LOCKED: CertLockedRef[] = [
     code: "GRC 301",
     eyebrow: "Advanced Programme",
     programTitle: "GRC 301 — Advanced Risk Management & Assurance",
-    blurb: "having satisfied all assessment criteria across advanced mentor-graded engagements, demonstrating the ability to own enterprise risk programmes, third-party assurance and control testing.",
+    blurb: "having satisfied all assessment criteria across advanced graded engagements, demonstrating the ability to own enterprise risk programmes, third-party assurance and control testing.",
     standards: ["ISO 31000:2018", "NIST RMF", "SOC 2 Type II", "HIPAA", "COBIT 2019"],
     statusNote: "Locked · unlocks after GRC 101",
   },

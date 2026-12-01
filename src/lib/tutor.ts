@@ -8,6 +8,8 @@ import { api } from "./api";
 export type TutorMode = "teach" | "explain" | "general" | "refused";
 export interface TutorUsage { used: number; allowance: number }
 export interface TutorStep { task: string; step: number; mode: "teach" | "explain" }
+/** The Tech Lab question a reply read for ("TL-…", its number), and teach or explain. */
+export interface TutorLab { lab: string; part: number; mode: "teach" | "explain" }
 export interface TutorReply {
   answer: string;
   sources: string[];
@@ -15,17 +17,22 @@ export interface TutorReply {
   /** refused: "exam" | "allowance" | "off_topic" | "busy"; teach: "fallback" when the step's hints stood in. */
   reason: string | null;
   steps: TutorStep[];
+  labs?: TutorLab[];
   usage: TutorUsage;
 }
 export interface TutorTurn { role: "learner" | "assistant"; text: string }
 
-/** `lab`: the Tech Lab whose console is open (lib/desk/where.ts useOpenLab), so "question 2" is read against it. */
-export const askTutor = (body: { question: string; task?: string; step?: number; page?: string; lab?: string; history?: TutorTurn[] }) =>
+export interface TutorStuck { promptId: string; prompt: string; hint: string; cell?: string }
+export interface TutorSheet { code: string; cols: string[]; rows: string[] }
+/** `lab`: the Tech Lab whose console is open (lib/desk/where.ts useOpenLab), so "question 2" is read against it.
+ *  `stuck` and `sheet` (lib/desk/where.ts studyFocus, sheetFocus) only with the step they belong to: what the server does
+ *  not hold. The miss count and every value the learner entered are read from the saved progress there. */
+export const askTutor = (body: { question: string; task?: string; step?: number; page?: string; lab?: string; history?: TutorTurn[]; stuck?: TutorStuck; sheet?: TutorSheet }) =>
   api.post<TutorReply>("/me/tutor/ask", body);
 export const tutorUsage = () => api.get<TutorUsage>("/me/tutor/usage");
 
 /** A saved conversation (backend api/tutor_chats.py): the server keeps the learner's latest three. */
-export interface ChatMsg { role: "learner" | "assistant"; text: string; sources?: string[]; mode?: TutorMode; reason?: string | null; steps?: TutorStep[] }
+export interface ChatMsg { role: "learner" | "assistant"; text: string; sources?: string[]; mode?: TutorMode; reason?: string | null; steps?: TutorStep[]; labs?: TutorLab[] }
 export interface ChatSummary { id: string; title: string; updatedAt: string; count: number }
 export const listChats = () => api.get<ChatSummary[]>("/me/tutor/chats");
 export const getChat = (id: string) => api.get<ChatSummary & { messages: ChatMsg[] }>(`/me/tutor/chats/${id}`);

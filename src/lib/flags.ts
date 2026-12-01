@@ -1,4 +1,19 @@
 /**
+ * Every difference between testing and production is an environment variable read here, never a code difference
+ * between branches. NEXT_PUBLIC_* values are fixed at build time, so a production build is made with the production
+ * environment (web/.env.production.example). Unset, each switch keeps today's behaviour outside production and takes
+ * the safe value when NEXT_PUBLIC_APP_ENV=production. next.config.ts refuses to build production with a test
+ * shortcut on. The backend enforces each switch on its own side too: hiding a page here is never the protection.
+ */
+export const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV ?? "development";
+export const IS_PRODUCTION = APP_ENV === "production";
+
+/** "1" on, "0" off, unset: on outside production and off in production. */
+function onUnlessProduction(v: string | undefined): boolean {
+  return v === "1" ? true : v === "0" ? false : !IS_PRODUCTION;
+}
+
+/**
  * Pre-launch switch. With NEXT_PUBLIC_WAITLIST_MODE=1 the site serves only the landing page
  * and /waitlist — every other route redirects (see ../proxy.ts) and the landing CTAs point at
  * the waitlist instead of signup. Unset it and the full app comes back; nothing else changes.
@@ -13,24 +28,27 @@ export const WAITLIST_MODE = process.env.NEXT_PUBLIC_WAITLIST_MODE === "1";
 export const LINKEDIN_ENABLED = process.env.NEXT_PUBLIC_LINKEDIN_ENABLED === "1";
 
 /**
- * Every week of the Working Desk open for every mentee, not only admins (2026-10-20, by request,
- * for testing). ponytail: a constant, not an env var — set it to false to restore the weekly
- * release (week n opens 7·(n−1) days after the mentee's start).
+ * The human mentor console (/mentor/*). Off, those routes 404 (app/mentor/layout.tsx); the backend's
+ * MENTOR_CONSOLE_ENABLED takes its API away.
  */
-export const ALL_WEEKS_OPEN = true;
+export const MENTOR_CONSOLE_ENABLED = onUnlessProduction(process.env.NEXT_PUBLIC_MENTOR_CONSOLE_ENABLED);
 
 /**
- * Every knowledge check and exam open regardless of the week's submissions. Off since 12 Nov 2026 (owner: "enable the
- * locking now"); it was on from 11 Nov for testing.
- * ponytail: a constant like ALL_WEEKS_OPEN; backend/app/services/desk_kc.py KC_ALL_OPEN must say the same, since the
- * server enforces the rule too. Set both to false to restore "opens once the week's tasks are submitted".
+ * TESTING ONLY. Every week of the Working Desk open for every mentee, not only admins (2026-10-20, by request, for
+ * testing). Unset = on outside production, off in production; "0" restores the weekly release (week n opens
+ * 7·(n−1) days after the mentee's start).
  */
-export const KC_ALL_OPEN = false;
+export const ALL_WEEKS_OPEN = onUnlessProduction(process.env.NEXT_PUBLIC_ALL_WEEKS_OPEN);
 
 /**
- * The accounts for whom the desk's order is lifted (owner, 12 Nov 2026): every task and step opens whatever came
- * before it, and every knowledge check whatever was submitted. Everyone else works in order (lib/desk/locks.ts).
- * backend/app/core/config.py `desk_open_for` must list the same addresses: the server enforces the checks' rule.
+ * TESTING ONLY. Every knowledge check and exam open regardless of the week's submissions. Off since 12 Nov 2026
+ * (owner: "enable the locking now"). The backend's KC_ALL_OPEN must say the same, since the server enforces the rule.
  */
-export const OPEN_DESK_FOR = ["anshulchutani37@gmail.com", "letsdoanyway@gmail.com"];
-export const deskOpenFor = (email: string | null | undefined) => !!email && OPEN_DESK_FOR.includes(email.trim().toLowerCase());
+export const KC_ALL_OPEN = process.env.NEXT_PUBLIC_KC_ALL_OPEN === "1";
+
+/**
+ * Whether the desk's order is lifted for this account (owner, 12 Nov 2026): every task and step opens whatever came
+ * before it, and every knowledge check whatever was submitted. The server decides (backend DESK_OPEN_FOR, served as
+ * `deskOpen` on GET /me), so no address ships in this bundle. Everyone else works in order (lib/desk/locks.ts).
+ */
+export const deskOpenFor = (user: { deskOpen?: boolean } | null | undefined) => !!user?.deskOpen;

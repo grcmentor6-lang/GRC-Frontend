@@ -26,7 +26,7 @@ export interface DeskCtx {
   openTool: (key: string, mode?: "work" | "view") => void;
   /** Closes a floating window (the Inbox, once its message is answered). */
   closeTool: (key: string) => void;
-  /** The desk's order is lifted for this account (flags.ts OPEN_DESK_FOR): nothing below ever locks. */
+  /** The desk's order is lifted for this account (flags.ts deskOpenFor, from GET /me): nothing below ever locks. */
   free: boolean;
   /** The task to submit before `taskId` opens, or null when it is open (lib/desk/locks.ts). */
   taskLock: (taskId: string) => string | null;

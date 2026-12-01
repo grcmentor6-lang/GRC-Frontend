@@ -1,0 +1,55 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { COOKIE_NOTICE_KEY } from "@/lib/legal";
+
+// A notice, not a consent wall: every cookie and storage item is strictly necessary (see /cookies). If an
+// analytics or ad cookie is ever added, this must become accept / reject before that cookie is set.
+
+const noop = () => () => {};
+const seen = () => {
+  try {
+    return localStorage.getItem(COOKIE_NOTICE_KEY) === "1";
+  } catch {
+    return false; // storage blocked: show the notice; OK still hides it for this page view
+  }
+};
+
+export function CookieNotice() {
+  // Server render and first paint say "seen", so the notice never flashes for people who already dismissed it.
+  const already = useSyncExternalStore(noop, seen, () => true);
+  const [closed, setClosed] = useState(false);
+  if (already || closed) return null;
+
+  const ok = () => {
+    try {
+      localStorage.setItem(COOKIE_NOTICE_KEY, "1");
+    } catch {}
+    setClosed(true);
+  };
+
+  return (
+    // Bottom-left and narrow, so on a phone it sits under the page's content rather than over the hero CTA,
+    // and on desktop it stays clear of the app's bottom-right help buttons.
+    <div
+      role="region"
+      aria-label="Cookie notice"
+      className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-[400px] z-[60] flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.35)] ring-1 ring-slate-200 print:hidden"
+    >
+      <p className="text-[13.5px] leading-snug text-slate-600">
+        We use only strictly necessary cookies, to sign you in and keep the site secure. No analytics or ads.{" "}
+        <Link href="/cookies" className="font-medium text-indigo-600 underline underline-offset-2">
+          Cookie Policy
+        </Link>
+      </p>
+      <button
+        type="button"
+        onClick={ok}
+        className="focus-ring shrink-0 h-9 rounded-lg bg-slate-900 px-4 text-[13px] font-semibold text-white hover:bg-slate-700"
+      >
+        OK
+      </button>
+    </div>
+  );
+}

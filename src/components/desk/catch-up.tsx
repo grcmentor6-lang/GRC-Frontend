@@ -31,7 +31,7 @@ export function CatchUpCard({ desk, progress, start, accessEnd, onOpenTask, fold
   const [open, setOpen] = useState(() => !fold || (typeof window !== "undefined" && window.innerWidth >= 768 && window.innerHeight >= 700));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!offer || !user || deskOpenFor(user.email) || later === stamp) return null;
+  if (!offer || !user || deskOpenFor(user) || later === stamp) return null;
 
   const move = async () => {
     if (!offer.newStart) return;

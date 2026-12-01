@@ -219,7 +219,7 @@ export function Viewer({ item, onClose }: { item: ViewItem | null; onClose: () =
 function Sheet({ item, onClose }: { item: ViewItem; onClose: () => void }) {
   const { eyebrow, title, body } = Body({ item });
   return (
-    <div data-ref-sheet className="fixed inset-0 z-[65] flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
+    <div data-ref-sheet className="fixed inset-0 z-[65] flex justify-end lg:right-[var(--ask-w,0px)]" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-slate-950/25 desk-fade" />
       <aside className="desk-sheet relative flex h-full w-full max-w-[640px] flex-col bg-[#FAFAF7] shadow-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">

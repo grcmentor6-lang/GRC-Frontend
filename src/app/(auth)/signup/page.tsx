@@ -209,9 +209,12 @@ export default function SignUpPage() {
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/60 cursor-pointer"
             />
             <label htmlFor="agree-terms" className="text-[12.5px] text-slate-600 leading-snug">
-              I have read and accept the{" "}
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="font-medium text-indigo-600 hover:text-indigo-700">Terms of Service</Link>
+              {" "}and have read the{" "}
+              <Link href="/privacy" target="_blank" className="font-medium text-indigo-600 hover:text-indigo-700">Privacy Policy</Link>.{" "}
               <button type="button" onClick={() => setShowTerms(true)} className="font-medium text-indigo-600 hover:text-indigo-700">
-                Terms &amp; Conditions
+                Review the key terms
               </button>
               .
             </label>
@@ -233,10 +236,15 @@ export default function SignUpPage() {
   );
 }
 
+// Each clause restates part of /terms or /privacy; the full pages are linked under the clauses (new tab, so the form keeps its state).
 const TERMS = [
   {
+    title: "Over 18",
+    body: "I am 18 or over.",
+  },
+  {
     title: "Training, not advice",
-    body: "grcmentor is a career-readiness platform. Its simulated engagements, grades, and certificates are for learning and do not constitute professional GRC, legal, or audit advice.",
+    body: "grcmentor is a career-readiness platform. Its simulated engagements, grades, and certificates are for learning and do not constitute professional GRC, legal, or audit advice. The certificate is a grcmentor training credential, not an ISO/IEC 27001 certification.",
   },
   {
     title: "Your own work",
@@ -244,7 +252,7 @@ const TERMS = [
   },
   {
     title: "AI grading",
-    body: "My submissions are reviewed and scored by an automated AI mentor. There is no human grader in the loop.",
+    body: "My work is scored automatically by software, against answer keys and in places by AI models. No person grades or reviews it.",
   },
   {
     title: "Personal access code",
@@ -360,6 +368,13 @@ function TermsModal({ onClose, onAccept }: { onClose: () => void; onAccept: () =
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-slate-100">
+          <p className="mb-3 text-[12px] text-slate-500">
+            Read the full{" "}
+            <Link href="/terms" target="_blank" className="font-medium text-indigo-600 underline underline-offset-2">Terms of Service</Link>
+            {" "}and{" "}
+            <Link href="/privacy" target="_blank" className="font-medium text-indigo-600 underline underline-offset-2">Privacy Policy</Link>
+            {" "}(open in a new tab).
+          </p>
           <PrimaryBtn type="button" disabled={!allChecked} onClick={onAccept} className="w-full">
             {allChecked ? "Accept & continue" : "Accept all terms to continue"}
           </PrimaryBtn>

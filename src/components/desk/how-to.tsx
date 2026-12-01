@@ -15,6 +15,7 @@ import { QUESTIONS, qTitle, krActivities, krFor, rmfTable, splitKr, stepRefs, wo
 import { SubmitWork } from "./work-kinds";
 import { decisionChecked, stepKey, type DecisionFeedback, type Progress } from "@/lib/desk/progress";
 import { api } from "@/lib/api";
+import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
 import { ATTEST, RMF, attestDone, attestKey, type Attest } from "@/lib/desk/forms";
 import { briefOf, regOf } from "@/lib/desk/registers";
 import { GuidedTour, markTourSeen, useTourOnce } from "@/components/app/guided-tour";
@@ -789,7 +790,8 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
   const did = s.did;
   const fb = did ? progress.decisions?.[did] : undefined;
   const context = did ? DECISION_CONTEXT[did] : undefined;
-  const [failed, setFailed] = useState(false);
+  // Why the explanation did not load (lib/desk/check-error.ts), or empty.
+  const [failed, setFailed] = useState("");
   const [tries, setTries] = useState(0);
   // One radio group per copy: the same decision is drawn in the step row and in the step's window,
   // and radios sharing a name are one group to the browser, so ticking one copy unticked the other.
@@ -805,7 +807,7 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
     api
       .post<DecisionFeedback>("/me/desk/decision", { id: did, pick })
       .then((r) => { if (live) update((p) => ({ ...p, decisions: { ...p.decisions, [did]: r } })); })
-      .catch(() => { if (live) setFailed(true); });
+      .catch((e) => { if (live) setFailed(checkFailure(e)); reportCheckFailure(e, `The decision ${did}`); });
     return () => { live = false; };
   }, [checked, fb, pick, did, update, tries]);
   const [sure, setSure] = useState(false);
@@ -890,8 +892,8 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
       )}
       {checked && !fb && pick && (failed ? (
         <p className="flex items-center gap-2 text-[12.5px] text-[#92400E]">
-          Could not load the explanation.
-          <button type="button" onClick={() => { setFailed(false); setTries((t) => t + 1); }} className="font-semibold underline underline-offset-2 focus-ring">Try again</button>
+          Could not load the explanation. {failed}
+          <button type="button" onClick={() => { setFailed(""); setTries((t) => t + 1); }} className="font-semibold underline underline-offset-2 focus-ring">Try again</button>
         </p>
       ) : (
         <p className="text-[12.5px] text-slate-500">Loading the explanation…</p>

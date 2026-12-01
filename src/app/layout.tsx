@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
+import { CookieNotice } from "@/components/legal/cookie-notice";
 
 // IBM Plex (2026-10-09): Sans for reading, Mono for every code, tag, label and figure — the
 // register look of the key-results strip, carried across the app. Plex was drawn for enterprise
@@ -37,7 +38,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${cormorant.variable} h-full`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <CookieNotice />
+      </body>
     </html>
   );
 }

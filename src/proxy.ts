@@ -3,11 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { WAITLIST_MODE } from "@/lib/flags";
 
 // Next 16 renamed the `middleware` convention to `proxy`.
-// Pre-launch, the only things the public may reach are the landing page, the waitlist form and
-// the Assessment Board recruitment page.
+// Pre-launch, the only things the public may reach are the landing page and the waitlist form.
 // Everything else — the app, signin, signup, tracks, cv — redirects to /waitlist.
 // /verify/<id> stays open: an issued certificate's link and QR must work whatever the launch state.
-const PUBLIC_PATHS = new Set(["/", "/waitlist", "/work-with-us"]);
+// The legal pages are public in every launch state: a waitlist form that collects data must link its privacy notice.
+const PUBLIC_PATHS = new Set(["/", "/waitlist", "/privacy", "/terms", "/cookies", "/refunds"]);
 
 // The mentor console is staff tooling, not part of the public launch. Mentors review and
 // calibrate during the pre-launch window, so waitlist mode must not lock them out of it.

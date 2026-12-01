@@ -4,7 +4,8 @@ import { AccessBanner } from "@/components/app/access-banner";
 import { ALL_WEEKS_OPEN, deskOpenFor } from "@/lib/flags";
 import { stepGate, taskGate } from "@/lib/desk/locks";
 import { Icon } from "@/components/ui/icon";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { setDeskOpener } from "@/lib/desk/where";
 import { createPortal } from "react-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -97,7 +98,7 @@ export function DeskApp() {
   return (
     <MotionConfig reducedMotion="user">
       {/* The shell shows at once, locked; the desk mounts afresh on the saved work, as its starting task depends on it. */}
-      <DeskLoaded key={`${user.startDate ?? ""}|${status}`} desk={desk} who={user.email} startIso={user.startDate} accessEnd={user.accessExpiresOn} preview={ALL_WEEKS_OPEN || user.role === "admin" || deskOpenFor(user.email)} locked={status === "loading"} />
+      <DeskLoaded key={`${user.startDate ?? ""}|${status}`} desk={desk} who={user.email} startIso={user.startDate} accessEnd={user.accessExpiresOn} preview={ALL_WEEKS_OPEN || user.role === "admin" || deskOpenFor(user)} free={deskOpenFor(user)} locked={status === "loading"} />
     </MotionConfig>
   );
 }
@@ -154,7 +155,7 @@ function DeskSkeleton() {
   );
 }
 
-function DeskLoaded({ desk, who, startIso, accessEnd, preview, locked }: { desk: Desk; who: string; startIso: string | null; /** The last day of access (ISO), which a moved start date never changes. */ accessEnd: string | null; /** Admins see every week open, to test the programme ahead of the calendar. */ preview?: boolean; /** Saved work has not arrived: the shell shows, and nothing can be touched. */ locked: boolean }) {
+function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: { desk: Desk; who: string; /** The desk's order is lifted for this account (GET /me deskOpen). */ free: boolean; startIso: string | null; /** The last day of access (ISO), which a moved start date never changes. */ accessEnd: string | null; /** Admins see every week open, to test the programme ahead of the calendar. */ preview?: boolean; /** Saved work has not arrived: the shell shows, and nothing can be touched. */ locked: boolean }) {
   const { progress, update } = useProgress(who);
   const start = useMemo(() => startOf(startIso), [startIso]);
   // Where the learner is, by their own order, not the calendar's (UX101 W1): the desk opens on their next unfinished
@@ -254,7 +255,6 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, locked }: { desk:
   // tool that step is done in stays unlocked in the toolbar either way.
   const nextUp = desk.tasks[taskId].steps.find((x) => !progress.done[stepKey(taskId, x.n)])?.n ?? 0;
   // The desk's order: a task waits for the tasks before it, a step for the steps before it (lib/desk/locks.ts).
-  const free = deskOpenFor(who);
   const taskLock = useCallback((id: string) => (free ? null : taskGate(desk, progress, id)), [free, desk, progress]);
   const stepLock = useCallback((id: string, n: number) => (free ? null : stepGate(progress, desk.tasks[id], n)), [free, desk, progress]);
   const lockedBy = taskLock(taskId);
@@ -290,6 +290,19 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, locked }: { desk:
   // A tool asked for through the viewer opens like any other; references still open in the sheet.
   const view = (item: ViewItem) => (item.kind === "tool" ? openTool(item.id) : setViewing(item));
   const closeTool = (key: string) => setWindows((w) => w.filter((x) => x !== key));
+  // The AI mentor's sources open here, as the desk's own links do (lib/desk/mentor-help.ts sourceTarget). The latest
+  // openers are read through a ref, so the panel always reaches this render's.
+  const openers = useRef({ view, openTool, openTask });
+  useEffect(() => { openers.current = { view, openTool, openTask }; });
+  useEffect(() => {
+    setDeskOpener((t) => {
+      const o = openers.current;
+      if (t.kind === "view") o.view(t.item);
+      else if (t.kind === "tool") o.openTool(t.key);
+      else if (t.kind === "task") o.openTask(t.task, t.step);
+    });
+    return () => setDeskOpener(null);
+  }, []);
   // The check in progress: its questions stay in the dock while the learner moves about the desk (owner, 12 Nov 2026:
   // "when I start the test and go back to my tasks it shows the start button again").
   const [liveTest, setLiveTest] = useState<string | null>(liveStored);

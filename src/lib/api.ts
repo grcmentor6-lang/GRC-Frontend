@@ -193,4 +193,14 @@ export const api = {
     request<T>("PUT", path, body, opts),
   delete: <T>(path: string, opts?: RequestOptions) =>
     request<T>("DELETE", path, undefined, opts),
+  /** A file the server sends as it is (no case conversion, e.g. GET /me/export): the session's token and the same
+   *  one silent refresh as every other call. */
+  download: async (path: string): Promise<Blob> => {
+    let res = await rawRequest("GET", path, undefined, {});
+    if ((res.status === 401 || res.status === 403) && refreshHandler && (await refreshOnce())) {
+      res = await rawRequest("GET", path, undefined, { noRefresh: true });
+    }
+    if (!res.ok) throw new ApiError(res.status, `The download failed (${res.status}). Please try again.`);
+    return res.blob();
+  },
 };

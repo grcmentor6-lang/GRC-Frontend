@@ -15,6 +15,7 @@ import { useDeskIdentity } from "@/lib/desk/identity";
 import { DropdownPanel, useDismiss } from "@/components/ui/motion";
 import { useDeskRecord, recordCounts } from "@/lib/desk-record";
 import { certificateApi } from "@/lib/certificate";
+import { LEGAL_LINKS } from "@/lib/legal";
 
 function DashSidebar({
   collapsed,
@@ -198,6 +199,11 @@ function UserMenu() {
               <Icon name="logout" size={16} />
               <span className="text-[13px] font-medium tracking-tight">Sign out</span>
             </button>
+          </div>
+          <div className="px-4 py-2.5 border-t border-slate-100 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-slate-500">
+            {LEGAL_LINKS.map(([l, h]) => (
+              <Link key={h} href={h} onClick={() => setOpen(false)} className="focus-ring rounded no-underline hover:text-slate-800">{l}</Link>
+            ))}
           </div>
       </DropdownPanel>
     </div>

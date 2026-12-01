@@ -102,8 +102,8 @@ function ReportTask({ row, desk, p, defaultOpen, breakdown }: { row: Row; desk: 
           <span className="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">{row.done}/{row.total}</span>
         </div>
         {row.score !== undefined && (
-          <span title={row.score === null ? NOT_SCORED : "Released at submission: the share of this task's keyed items that match the answer key"} className="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-medium ring-1 tracking-tight tabular-nums bg-white text-slate-700 ring-slate-200">
-            {row.score === null ? "Not scored" : `Score ${row.score}`}
+          <span title={row.score === null ? NOT_SCORED : "Automated score, released at submission: the share of this task's keyed items that match the answer key. No person marked it."} className="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-medium ring-1 tracking-tight tabular-nums bg-white text-slate-700 ring-slate-200">
+            {row.score === null ? "Not scored" : `Auto score ${row.score}`}
           </span>
         )}
         <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-medium ring-1 tracking-tight ${st.cls}`}>{st.label}</span>

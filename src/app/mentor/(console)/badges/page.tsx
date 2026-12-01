@@ -56,7 +56,7 @@ function BadgesBody() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
         <Figure value={stats.decidedTotal} label="Gates reviewed" />
         <Figure value={stats.mentees} label="Learners mentored" />
-        <Figure value={stats.menteesCertified} label="Learners certified" />
+        <Figure value={stats.menteesCertified} label="Learners who earned a certificate" />
         <Figure value={stats.roles} label="Reviewer roles held" />
       </div>
 

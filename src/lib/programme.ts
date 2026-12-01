@@ -12,12 +12,10 @@ import { opensAfter } from "@/lib/desk/kc";
 
 /** The programme's size, for text that renders before the desk has loaded. programme.test.ts pins these to sample.json;
  *  programmeFacts(desk) reads the desk itself. */
-export const COUNTS = { weeks: 12, tasks: 25, steps: 216, labs: LABS.length, labTasks: new Set(LABS.map((l) => l.task)).size };
+export const COUNTS = { weeks: PROGRAMME_WEEKS, tasks: 25, steps: 216, labs: LABS.length, labTasks: new Set(LABS.map((l) => l.task)).size };
 
-/** Platform access from the start date (backend services/schedule.py ACCESS_DAYS = 14 * 7). W1's access end date reads this. */
-export const ACCESS_WEEKS = 14;
-/** The one-time extension for sharing on LinkedIn (backend SHARE_BONUS_DAYS = 28). */
-export const SHARE_BONUS_WEEKS = 4;
+import { ACCESS_WEEKS, PROGRAMME_WEEKS, SHARE_BONUS_WEEKS } from "./access";
+export { ACCESS_WEEKS, SHARE_BONUS_WEEKS };
 /** A failed exam's further attempt opens this many days after the last (backend desk_kc.RETAKE_DAYS). */
 export const RETAKE_DAYS = 7;
 

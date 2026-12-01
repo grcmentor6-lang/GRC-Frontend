@@ -41,6 +41,8 @@ export interface User {
   freeAccess: boolean;
   /** Reminder emails (weekly plan, last-day list, quiet nudge, access end). On by default. */
   emailReminders: boolean;
+  /** The desk's order is lifted for this account (backend DESK_OPEN_FOR, a testing shortcut). Absent = false. */
+  deskOpen?: boolean;
   createdAt: string;
   /** Their mentee ID and organisation names on the shared desk. Absent on an older backend. */
   deskIdentity?: DeskIdentity;

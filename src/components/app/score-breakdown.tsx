@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import type { ScoreBreakdown as Breakdown } from "@/lib/desk-record";
+import { MachineTag } from "@/components/app/machine-note";
 
 const KIND = { decision: "Decision", inbox: "Inbox reply", rows: "Table of picks" } as const;
 const pts = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -15,6 +16,7 @@ export function ScoreBreakdown({ b }: { b: Breakdown }) {
   return (
     <details className="border-t border-[#E9ECF1] px-4 py-2 text-[13px]">
       <summary className="cursor-pointer text-[12.5px] font-medium text-[#4338CA]">How this score was made</summary>
+      <MachineTag label="Automated · checked against the answer key · no person marked it" className="mt-2" />
       <table className="mt-2 w-full border-collapse text-left">
         <thead>
           <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5B6474]">

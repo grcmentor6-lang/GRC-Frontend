@@ -7,6 +7,7 @@ import { Loader } from "@/components/ui/loader";
 import { VerifyQR } from "@/components/cert/certificate-sheet";
 import { certificateApi, type CertVerify } from "@/lib/certificate";
 import { ApiError } from "@/lib/api";
+import { CERT_DISCLAIMER, CERT_LI_NOTE, LEGAL_LINKS } from "@/lib/legal";
 
 export default function VerifyPage({ params }: { params: Promise<{ credentialId: string }> }) {
   const { credentialId } = use(params);
@@ -37,8 +38,9 @@ export default function VerifyPage({ params }: { params: Promise<{ credentialId:
         {state === "invalid" && (
           <div className="rounded-2xl bg-white ring-1 ring-slate-200/70 p-8 text-center shadow-sm">
             <div className="w-12 h-12 rounded-full bg-rose-50 ring-1 ring-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-3"><Icon name="x" size={22} /></div>
-            <div className="text-[16px] font-semibold text-slate-900">Credential not found</div>
-            <p className="text-[13px] text-slate-500 mt-1.5">No issued credential matches <span className="font-mono text-slate-700">{credentialId}</span>.</p>
+            {/* Also what a deleted account's certificate shows: deletion removes the credential (services/account.py). */}
+            <div className="text-[16px] font-semibold text-slate-900">Credential not available</div>
+            <p className="text-[13px] text-slate-500 mt-1.5">No credential matching <span className="font-mono text-slate-700">{credentialId}</span> is available. It may never have been issued, or its holder may have deleted their account.</p>
             <Link href="/" className="inline-block mt-4 text-[13px] font-medium text-indigo-600 hover:underline">Go to grcmentor →</Link>
           </div>
         )}
@@ -104,11 +106,21 @@ export default function VerifyPage({ params }: { params: Promise<{ credentialId:
                   </div>
                 </div>
               </div>
+              <p className="mt-5 pt-4 border-t border-slate-100 text-[12px] leading-relaxed text-slate-500">
+                {CERT_DISCLAIMER} {CERT_LI_NOTE}
+              </p>
             </div>
           </div>
         )}
       </div>
-      <div className="text-center text-[11px] text-slate-400 pb-6">grcmentor · verifiable GRC credentials</div>
+      <div className="text-center text-[11px] text-slate-400 pb-6">
+        grcmentor · verifiable training credentials
+        <nav aria-label="Legal" className="mt-1.5 flex justify-center gap-3">
+          {LEGAL_LINKS.map(([l, h]) => (
+            <Link key={h} href={h} className="no-underline hover:text-slate-600">{l}</Link>
+          ))}
+        </nav>
+      </div>
     </div>
   );
 }

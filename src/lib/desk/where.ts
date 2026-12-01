@@ -22,3 +22,45 @@ export function setOpenLab(id: string | null) {
   labSubs.forEach((f) => f());
 }
 export const useOpenLab = (): string | null => useSyncExternalStore((f) => (labSubs.add(f), () => void labSubs.delete(f)), () => lab, () => null);
+
+/** A value the desk publishes for the AI mentor's panel, which sits outside the desk (AppShell). `set` ignores an equal
+ *  value, so a component may publish on every render without waking every reader. */
+function shared<T>() {
+  let v: T | null = null;
+  let seen = "null";
+  const subs = new Set<() => void>();
+  return {
+    get: () => v,
+    set(next: T | null) {
+      const j = JSON.stringify(next ?? null);
+      if (j === seen) return;
+      seen = j;
+      v = next;
+      subs.forEach((f) => f());
+    },
+    use: (): T | null => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => v, () => null),
+    /** Calls `f` on every change; returns the unsubscribe. */
+    sub: (f: () => void) => (subs.add(f), () => void subs.delete(f)),
+  };
+}
+
+/** The finding question on screen (StudyWork) and the cell last clicked, sent with a question about that step. */
+export type StudyFocus = { task: string; step: number; prompt: { id: string; ask: string; hint: string }; cell?: string };
+export const studyFocus = shared<StudyFocus>();
+/** The open step's register as drawn (RegisterWork): its column names and row labels label the learner's saved cells. */
+export type SheetFocus = { task: string; step: number; code: string; cols: string[]; rows: string[] };
+export const sheetFocus = shared<SheetFocus>();
+/** "Ask the mentor why": open the panel on a new conversation with this question filled in (and the step pinned). */
+export type MentorAsk = { text: string; task?: string; step?: number; at: number };
+export const mentorAsk = shared<MentorAsk>();
+export const askMentor = (a: Omit<MentorAsk, "at">) => mentorAsk.set({ ...a, at: Date.now() });
+
+/** How the desk opens a source the mentor names (lib/desk/mentor-help.ts sourceTarget); null off the desk. */
+export type DeskOpener = (t: import("./mentor-help").SourceTarget) => void;
+let opener: DeskOpener | null = null;
+const openerSubs = new Set<() => void>();
+export function setDeskOpener(f: DeskOpener | null) {
+  opener = f;
+  openerSubs.forEach((s) => s());
+}
+export const useDeskOpener = (): DeskOpener | null => useSyncExternalStore((f) => (openerSubs.add(f), () => void openerSubs.delete(f)), () => opener, () => null);

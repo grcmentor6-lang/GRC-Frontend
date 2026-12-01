@@ -50,7 +50,8 @@ function Certification() {
         <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827]">Certification</h1>
         <p className="max-w-3xl text-[13.5px] text-[#5B6474]">
           The professional certifications your GRC work prepares you for. Choose a family, a standard and a role to see every skill it asks for and the work where
-          you practise it. <span className="inline-flex items-center gap-1"><Dot /> marks what your programme covers.</span>
+          you practise it. <span className="inline-flex items-center gap-1"><Dot /> marks what your programme covers.</span> grcmentor does not award these
+          certifications: accredited exam and certification bodies do. Your grcmentor certificate is a training credential.
         </p>
       </header>
 

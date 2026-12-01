@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { guideFor, STEP_GUIDES } from "./step-guides";
+import { STUDY, regOf } from "@/lib/desk/registers";
 
 let n = 0;
 for (const [k, cards] of Object.entries(STEP_GUIDES)) {
@@ -37,4 +38,52 @@ for (const [k, cards] of Object.entries(STEP_GUIDES)) {
   assert.equal(save.skip!(), false, "Save card passed over with the Save box there");
   delete doc.document;
 }
-console.log(`guide targets ok: ${Object.keys(STEP_GUIDES).length} guides, ${n} wait-for-a-value cards`);
+
+// The cursor on the cell the card asks for (pointer hunt, 1 Dec 2026: T6.1 step 1 lit Sanne Bakker's row with no `pointAt`, so
+// the cursor sat in the row's middle, on "Competence the role needs", while the card asked for "Records on file (HR)").
+// A card waiting on a cell (a value typed or picked in it, or a cell to click in a finding step) must name that cell in
+// `pointAt`; and the cell it names must be one the card's own test reads.
+const STR = /"((?:[^"\\]|\\.)*)"/g;
+const lits = (src: string) => [...src.matchAll(STR)].map((m) => JSON.parse(`"${m[1]}"`) as string);
+let cellCards = 0;
+for (const [k, cards] of Object.entries(STEP_GUIDES)) {
+  const km = k.match(/^([A-Z]\d+\.\d+)-(\d+)q?$/);
+  cards.forEach((c, i) => {
+    // nextWhen only: every waitFor card waits on a button (a menu, Show the worked rows), whose middle is the place to tap.
+    const wait = c.nextWhen?.toString() ?? "";
+    const found = wait.match(/data-found="([^"]+)"/)?.[1];
+    // A value read from a register cell: the "...Cell(" helpers, cellOf/cell/cit, or a row's cells read in a loop.
+    const reads = /\b\w*(Cell|cell|cellOf|cit|Cit)\d*\(|\bs\d+\(|\bc\d+\(/.test(wait) && !/file-name|\bok\(/.test(wait);
+    if (!found && !reads) return;
+    cellCards++;
+    const get = c.getEl.toString().replace(/\s+/g, " ");
+    const point = c.pointAt?.toString().replace(/\s+/g, " ");
+    const tag = `${k} card ${i + 1} "${c.title}"`;
+    // Even when what it lights is the cell itself: without pointAt the cursor sits at the middle of the lit box, which is
+    // not clipped by the table's scroller, so it stayed up off the table's edge once the cell scrolled away (T11.1 step 1).
+    assert.ok(point, `${tag}: waits on a cell, lights ${get.slice(0, 90)} and has no pointAt`);
+    if (reads && point) {
+      const calls = point.match(/\b\w*(Cell|cell|cellOf|cit|Cit)\d*\((?:[^()]|\([^()]*\))*\)/g) ?? [];
+      const w = wait.replace(/\s+/g, " ");
+      // Read as written, or in a loop over a list of columns that names this one (["Party", …].every((c) => cell(c, 1))).
+      const inLoop = (call: string) =>
+        lits(call).some((l) => w.includes(JSON.stringify(l)) && new RegExp(call.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(JSON.stringify(l).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "\\w+")).test(w));
+      for (const call of calls) assert.ok(w.includes(call) || inLoop(call), `${tag}: points at ${call}, which its Next test does not read`);
+    }
+    if (found && km) {
+      const q = STUDY[km[1]]?.[Number(km[2])]?.find((x) => x.id === found);
+      const reg = regOf(km[1], Number(km[2]));
+      const row = reg && q ? reg.rows.find((r) => !q.row || q.row(r)) : undefined;
+      if (!reg || !q || !row || q.col < 0) return;
+      const ls = lits(point ?? get);
+      const heads = reg.cols.map((x) => x.h);
+      // A column named must be the answer's column; a row named must be the answer's row.
+      for (const l of ls) if (heads.includes(l)) assert.equal(l, reg.cols[q.col].h, `${tag}: points at column "${l}", the answer is in "${reg.cols[q.col].h}"`);
+      const ident = row[reg.ident?.[0] ?? 0];
+      const rowLits = ls.filter((l) => !heads.includes(l));
+      if (rowLits.length) assert.ok(rowLits.some((l) => ident.startsWith(l) || l.includes(ident)), `${tag}: points at row ${rowLits.join(", ")}, the answer is in "${ident}"`);
+    }
+  });
+}
+assert.ok(cellCards > 100, `only ${cellCards} cell cards found: the pattern above has stopped matching`);
+console.log(`guide targets ok: ${Object.keys(STEP_GUIDES).length} guides, ${n} wait-for-a-value cards, ${cellCards} pointing at a cell`);

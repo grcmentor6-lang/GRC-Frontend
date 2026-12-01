@@ -215,6 +215,19 @@ const EFFECT = "D Effect on the ISMS's intended outcomes";
 const sentence = (el: { value: string } | null, n = 6) => (el?.value.trim().split(/\s+/).filter(Boolean).length ?? 0) >= n;
 /** In, and not flagged by the cell's own check. */
 const cellIn = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null) => !!el?.value.trim() && el.getAttribute("aria-invalid") !== "true";
+/** A row's cells to fill, in the order the card names them: the cursor on the first still empty, so it walks along the row
+ *  as the learner fills it (a row lit with no `pointAt` put the cursor on whatever cell sat in its middle). An empty cell
+ *  under the source window the card keeps open beside the row is passed over while it is covered: the cursor hides on a
+ *  covered cell, so pointing there showed none (F1.3 step 5 at 1366: SITL-ADD-16 sits over the Party column). */
+const firstOpen = (...els: (HTMLElement | null)[]) => {
+  const open = els.filter((el): el is HTMLElement => !!el && !(el as HTMLInputElement).value?.trim());
+  const seen = (el: HTMLElement) => {
+    const b = el.getBoundingClientRect();
+    const hit = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find((n) => !n.closest("[data-guide-tour]"));
+    return !!hit && (el.contains(hit) || hit.contains(el));
+  };
+  return open.find(seen) ?? open[0] ?? els[0];
+};
 /** Part 1's Quick Reference has been read: it closes as part 2 starts, so it never sits over the table. */
 const closeQR = () => $(`${QR_WINDOW} button[aria-label^="Close"]`)?.click();
 const docWindow = (id: string) => `section[role="dialog"][aria-label^="${id}"]`;
@@ -720,6 +733,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Find the line **00_Admin — signed forms** in My Tasks. Its path is your mentee ID and then the folder: **/your mentee ID/00_Admin**, with no week and no task in it. Choose that path in the first row.",
       tips: [{ kind: "note", text: "The other three paths are longer: they carry the week and the task, such as /W01/F1.1/." }],
       getEl: () => firstCell()?.closest("td") ?? null,
+      pointAt: () => firstCell(),
       alsoShow: () => $(TASKS_WINDOW),
       nextWhen: firstRowRight,
       doIt: "Choose the 00_Admin path in the first row",
@@ -866,6 +880,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Choose **Requirements standard (certifiable)** in column B of that row. Next unlocks once it is chosen.",
       onEnter: () => famCell("B Type (L01)", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => famCell("B Type (L01)", 4)?.closest("td") ?? null,
+      pointAt: () => famCell("B Type (L01)", 4),
       nextWhen: () => (famCell("B Type (L01)", 4) as HTMLSelectElement | null)?.value === "Requirements standard (certifiable)",
       doIt: "Choose the type for ISO/IEC 27001",
     },
@@ -917,6 +932,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       icon: "edit",
       body: "Choose **Plan** for Clause 4. Next unlocks once it is chosen.",
       getEl: () => pdcaCell(1)?.closest("td") ?? null,
+      pointAt: () => pdcaCell(1),
       nextWhen: () => (pdcaCell(1) as HTMLSelectElement | null)?.value === "Plan",
       doIt: "Choose the phase for Clause 4",
     },
@@ -1026,6 +1042,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Choose the **T11.1** entry in column E of the ISO/IEC 27004 row. Next unlocks once it is chosen.",
       onEnter: () => famCell(USE, 7)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => famCell(USE, 7)?.closest("td") ?? null,
+      pointAt: () => famCell(USE, 7),
       nextWhen: () => ((famCell(USE, 7) as HTMLSelectElement | null)?.value ?? "").startsWith("T11.1 "),
       doIt: "Choose T11.1 for ISO/IEC 27004",
     },
@@ -1137,6 +1154,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); issCell("A Issue", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => issCell("A Issue", 4)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(issCell("A Issue", 4), issCell(EFFECT, 4), issCell("E Source", 4)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
       nextWhen: () => (issCell("A Issue", 4)?.value ?? "").startsWith("The Data Privacy Act 2012") && issCell("E Source", 4)?.value === "SITL-ADD-16 Section 2" && sentence(issCell(EFFECT, 4)),
       doIt: "Fill columns A, D and E of the Legal row",
@@ -1187,6 +1205,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Choose **Internal** in column B of that row. Next unlocks once it is chosen.",
       onEnter: () => issCell("B Internal/External", 11)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => issCell("B Internal/External", 11)?.closest("td") ?? null,
+      pointAt: () => issCell("B Internal/External", 11),
       nextWhen: () => issCell("B Internal/External", 11)?.value === "Internal",
       doIt: "Choose Internal for the induction training",
     },
@@ -1244,6 +1263,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); issCell("A Issue", 14)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => issCell("A Issue", 14)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(issCell("A Issue", 14), issCell(EFFECT, 14)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
       nextWhen: () => !!issCell("A Issue", 14)?.value && sentence(issCell(EFFECT, 14)),
       doIt: "Fill columns A and D of the climate row",
@@ -1296,6 +1316,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); ipCell("Party", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => ipCell("Party", 1)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(...["Party", "Internal/External", "Requirement", "Standard/law"].map((c) => ipCell(c, 1))),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
       nextWhen: () => ["Party", "Internal/External", "Requirement", "Standard/law"].every((c) => cellIn(ipCell(c, 1))),
       doIt: "Fill row 1 from the table's first row",
@@ -1347,6 +1368,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Choose **Yes: Privacy of their personal data** for that row. Next unlocks once it is chosen.",
       onEnter: () => ipCell("Addressed through the ISMS?", 5)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => ipCell("Addressed through the ISMS?", 5)?.closest("td") ?? null,
+      pointAt: () => ipCell("Addressed through the ISMS?", 5),
       nextWhen: () => ipCell("Addressed through the ISMS?", 5)?.value === "Yes: Privacy of their personal data",
       doIt: "Choose for the end-customers of clients",
     },
@@ -1458,6 +1480,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); scopeCell("Statement", 9)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => scopeCell("Statement", 9)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(scopeCell("Statement", 9), scopeCell("Source", 9)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
       nextWhen: () => scopeCell("Statement", 9)?.value === "Manila, Philippines (head office)" && scopeCell("Source", 9)?.value === "SITL-ADD-16 Section 2",
       doIt: "Choose the statement and source of the location",
@@ -1504,6 +1527,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "An exclusion is part of the office's **own** activities left out of the scope. Ask of each choice: is it the office's own activity, and do your answers keep it in?" }],
       onEnter: () => scopeCell("Statement", 13)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => scopeCell("Statement", 13)?.closest("tr") ?? null,
+      pointAt: () => scopeCell("Statement", 13),
       nextWhen: () => !!scopeCell("Statement", 13)?.value,
       doIt: "Choose the exclusions statement",
     },
@@ -1557,6 +1581,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("Charter"); shutPage("Ref-ISMS processes"); procCell("Owner (L04)", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => procCell("Owner (L04)", 2)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(procCell("Owner (L04)", 2), procCell("Inputs → outputs", 2)),
       alsoShow: () => $(docWindow("Charter")),
       nextWhen: () => procCell("Owner (L04)", 2)?.value === "Cyber Risk Manager" && (procCell("Inputs → outputs", 2)?.value ?? "").startsWith("Risk method"),
       doIt: "Choose the owner and the inputs → outputs of risk assessment",
@@ -1616,6 +1641,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); ifCell("What crosses the boundary", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => ifCell("What crosses the boundary", 4)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(ifCell("What crosses the boundary", 4), ifCell("Annex A control", 4)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
       nextWhen: () => ifCell("What crosses the boundary", 4)?.value === "Information and a service" && (ifCell("Annex A control", 4)?.value ?? "").startsWith("A.5.20"),
       doIt: "Choose what crosses and the control for the telecom carriers",
@@ -1825,6 +1851,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Choose 9.2 Internal audit and the Information Security Auditor in the Priority 1 row, and pick a target date. Next unlocks once all three are in.",
       onEnter: () => { shutPage("Ref-ISMS processes"); planCell("Gap (clause)", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => planCell("Gap (clause)", 1)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(planCell("Gap (clause)", 1), planCell("Owner role", 1), planCell("Target date", 1)),
       nextWhen: () => (planCell("Gap (clause)", 1)?.value ?? "").startsWith("9.2 ") && planCell("Owner role", 1)?.value === "Information Security Auditor" && !!planCell("Target date", 1)?.value,
       doIt: "Fill the Priority 1 row",
     },
@@ -2811,6 +2838,18 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       getEl: () => $(pageWindow("LI-Q fixed questions")),
     },
     {
+      // The tracker's worked example stays in view on this step (work-kinds.tsx `pinWorked`): owner, 1 Dec 2026.
+      title: "The worked example",
+      icon: "table",
+      body: "The first row is LearnTech Educational Solutions' **A.8.13 Information backup**, finished: a filled F and G.",
+      steps: [
+        { lead: "F", text: "The files that hold its evidence: the procedure and its log, **AMS_Backup-Procedure_v3.pdf; AMS_Backup-Log_2026-Q3.csv**." },
+        { lead: "G", text: "Level 2, Amsterdam's own procedure, never reviewed: next, the Group procedure under SITL-POL-009, in every office, reviewed yearly; Level 4 measure, **% of monthly restore tests passed, target 100%, each quarter**." },
+      ],
+      onEnter: () => { shutPage("LI-Q fixed questions"); workedCit(5)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
+      getEl: () => workedCit(5),
+    },
+    {
       title: "One row, worked",
       icon: "help",
       body: "Take **A.5.37 Documented operating procedures**.",
@@ -2904,6 +2943,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ERM-001"); ramCell("Statement", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => ramCell("Statement", 4)?.closest("tr") ?? null,
+      pointAt: () => firstOpen(ramCell("Statement", 4), ramCell("Source", 4)),
       alsoShow: () => $(docWindow("SITL-ERM-001")),
       nextWhen: () => ramCell("Statement", 4)?.value === "Maximum residual score 11 (upper Medium): balanced" && ramCell("Source", 4)?.value === "SITL-ERM-001 Section 4",
       doIt: "Choose the statement and source of the appetite",
@@ -4048,7 +4088,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The business impact extract",
       icon: "table",
-      body: "This is **BIA-RTO**, template **T-LI-BIA**: the five Manila services of dataset BIA-5, each with its RTO and RPO and the times the DR test of 13 June 2026 logged. You fill the last three columns. The first row is a LearnTech Educational Solutions worked example.",
+      body: "This is **BIA-RTO**, template **T-LI-BIA**: the five Manila services of dataset BIA-5, each with its RTO and RPO and the times the DR test of 13 June 2026 logged. You fill the last three columns. The first row is a LearnTech Educational Solutions worked example, folded under your rows: click **Show the 1 worked row** to read it.",
       getEl: () => $(BIA),
     },
     {
@@ -6255,6 +6295,8 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Who judges the result and reports it? Click the cell that says so.",
       onEnter: () => kpiStudy("Who analyses and evaluates")?.scrollIntoView({ block: "nearest", inline: "center" }),
       getEl: () => kpiStudy("Who analyses and evaluates"),
+      // Named again as pointAt: only a pointAt cursor hides once its cell scrolls out of the table's view.
+      pointAt: () => kpiStudy("Who analyses and evaluates"),
       nextWhen: () => !!$('[data-guide="study"] [data-found="who"]'),
       doIt: "Click who analyses and evaluates",
     },
@@ -6454,7 +6496,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The review's inputs",
       icon: "table",
-      body: "This is sheet **Inputs** of **LI-MR**: what Clause 9.3.2 says the management review must consider. For each, decide whether a file of the pack holds it, and name the file. Row a) is worked.",
+      body: "This is sheet **Inputs** of **LI-MR**: what Clause 9.3.2 says the management review must consider. For each, decide whether a file of the pack holds it, and name the file. Row a) is worked, folded under your rows: click **Show the 1 worked row** to read it.",
       getEl: () => $(MRI),
     },
     {
@@ -6547,7 +6589,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The roadmap frame",
       icon: "table",
-      body: "This is the **L4-ROAD** frame: one page, one row for each of your five LI-KPI measures. For each, decide the quarter it goes live and how its results reach management. The first row is a LearnTech Educational Solutions worked example.",
+      body: "This is the **L4-ROAD** frame: one page, one row for each of your five LI-KPI measures. For each, decide the quarter it goes live and how its results reach management. The first row is a LearnTech Educational Solutions worked example, folded under your rows: click **Show the 1 worked row** to read it.",
       getEl: () => $(ROADR),
     },
     {

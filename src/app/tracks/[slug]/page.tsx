@@ -4,6 +4,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { Logo, SectionHead } from "@/components/ui/primitives";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { LRN_CHIP } from "@/lib/tones";
+import { LEGAL_LINKS } from "@/lib/legal";
 
 // ============ COURSE CONTENT ============
 interface Engagement { code: string; title: string; org: string; standard: string; tone: string; body: string }
@@ -293,7 +294,12 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       <footer className="bg-[#0b1120] text-slate-400">
         <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-8 flex items-center justify-between flex-wrap gap-3">
           <span className="text-[12px]">grcmentor · GRC 101 → 301 → 501</span>
-          <Link href="/#tracks" className="text-[12px] no-underline hover:text-slate-200">← Back to all tracks</Link>
+          <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+            {LEGAL_LINKS.map(([l, h]) => (
+              <Link key={h} href={h} className="no-underline hover:text-slate-200">{l}</Link>
+            ))}
+            <Link href="/#tracks" className="no-underline hover:text-slate-200">← Back to all tracks</Link>
+          </nav>
         </div>
       </footer>
     </div>

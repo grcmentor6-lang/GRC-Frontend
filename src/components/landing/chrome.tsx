@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/primitives";
 import { WAITLIST_MODE } from "@/lib/flags";
+import { CONTACT, LEGAL_LINKS, companyLine } from "@/lib/legal";
 
-// Shared marketing chrome: the sticky nav and the site footer, used by the landing page and
-// /work-with-us. Section links are absolute (/#tracks) so they work from either page.
+// Shared marketing chrome: the sticky nav and the site footer, used by the landing page and the
+// legal pages. Section links are absolute (/#tracks) so they work from any page.
 
 // Pre-launch the app isn't reachable, so every CTA points at the waitlist instead of signup.
 export const CTA_HREF = WAITLIST_MODE ? "/waitlist" : "/signup";
@@ -14,7 +15,6 @@ const NAV_LINKS: [string, string][] = [
   ["/#program", "Program"],
   ["/#tracks", "Tracks"],
   ["/#faq", "FAQ"],
-  ["/work-with-us", "Work with us"],
 ];
 
 export function Nav({ active }: { active?: string }) {
@@ -58,7 +58,7 @@ export function SiteFooter() {
   const cols: [string, [string, string | null][]][] = [
     // Pre-launch, the track pages and auth routes are unreachable — don't link into a redirect.
     ["Programme", [["GRC 101", WAITLIST_MODE ? null : "/tracks/grc-101"], ["GRC 301 — coming soon", null], ["GRC 501 — coming soon", null]]],
-    ["Explore", [["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"], ["Work with us", "/work-with-us"]]],
+    ["Explore", [["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"]]],
     WAITLIST_MODE
       ? ["Access", [["Enrol now", "/waitlist"], ["Universities", "/waitlist"]]]
       : ["Account", [["Sign in", "/signin"], ["Create account", "/signup"]]],
@@ -91,12 +91,17 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-slate-200">
         <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-5 flex items-center justify-between flex-wrap gap-3">
-          <span className="text-[12px] text-slate-500">© 2026 grcmentor · All rights reserved.</span>
-          <div className="flex items-center gap-4 text-[12px] text-slate-500">
-            <a href="#" className="focus-ring rounded-md px-1 py-0.5 no-underline hover:text-slate-700">Privacy</a>
-            <a href="#" className="focus-ring rounded-md px-1 py-0.5 no-underline hover:text-slate-700">Terms</a>
-            <a href="mailto:partner@grcmentor.ai" className="focus-ring rounded-md px-1 py-0.5 no-underline hover:text-slate-700">Contact</a>
+          <div className="text-[12px] text-slate-500 leading-relaxed">
+            <span>© 2026 GRC Mentor · All rights reserved.</span>{" "}
+            <span>{companyLine()}</span>
           </div>
+          <nav aria-label="Legal" className="flex items-center flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-500">
+            {LEGAL_LINKS.map(([l, h]) => (
+              <Link key={h} href={h} className="focus-ring rounded-md px-1 py-0.5 no-underline hover:text-slate-700">{l}</Link>
+            ))}
+            <a href={`mailto:${CONTACT.support}`} className="focus-ring rounded-md px-1 py-0.5 no-underline hover:text-slate-700">Contact</a>
+            <a href={`mailto:${CONTACT.partners}`} className="focus-ring rounded-md px-1 py-0.5 no-underline hover:text-slate-700">Partnerships</a>
+          </nav>
         </div>
       </div>
     </footer>

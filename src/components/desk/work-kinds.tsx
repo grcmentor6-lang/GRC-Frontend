@@ -8,7 +8,9 @@ import { Icon } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
 import { isDecideCell, isFillCell, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { stepKey, type Progress, type RowsFeedback } from "@/lib/desk/progress";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
+import { rowPicks } from "@/lib/desk/row-picks";
 import { gridKey, gridStatus, submitWhy } from "@/lib/desk/work";
 import { Toned } from "./ui";
 import { tierTone } from "@/lib/desk/cell-tone";
@@ -16,6 +18,8 @@ import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, reg
 import { useDoc, useDocs } from "./doc-text";
 import { WalkCard, WalkStep } from "./walk-card";
 import { NoteList } from "./step-text";
+import { offerWhy, missesOf, rowWhy, studyWhy, withMiss } from "@/lib/desk/mentor-help";
+import { askMentor, sheetFocus, studyFocus } from "@/lib/desk/where";
 import { GlossText } from "./gloss-tip";
 import { ConfirmBar, asksBeforeLock } from "./confirm-lock";
 import { DateField } from "@/components/app/date-field";
@@ -508,6 +512,14 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   const stepRows = adding ? rows.filter((_, ri) => addedBy(reg, progress, task.id, ri) === s!.n).length : 0;
   const full = !!reg.grow && rows.length === reg.grow.target;
   const edit = (fn: (c: Record<string, string>) => Record<string, string>) => update((p) => ({ ...p, grids: { ...p.grids, [gk]: fn(p.grids?.[gk] ?? {}) } }));
+  // The AI mentor labels the learner's saved cells with these (backend tutor.own_work): names only, never a value.
+  const sheetAt = s && !readOnly && !of ? stepKey(task.id, s.n) : "";
+  useEffect(() => {
+    if (!sheetAt) return;
+    const label = (r: string[]) => r.slice(0, 2).filter(Boolean).join(" · ").slice(0, 80);
+    sheetFocus.set({ task: task.id, step: s!.n, code: reg.code.slice(0, 60), cols: reg.cols.slice(0, 40).map((c) => c.h.slice(0, 80)), rows: rows.slice(0, 200).map(label) });
+    return () => sheetFocus.set(null);
+  }, [sheetAt, reg, rows, task.id, s]);
   // The step's rows are put in place when it opens: nobody is asked to add one. Empty rows an older build let
   // the learner pile up go; a row with anything typed stays (registers.ts seedRows).
   const held = !!reg.grow?.trim && !!progress.done[`${task.id}-${reg.grow.trim}`];
@@ -599,6 +611,11 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   const downOk = downCol !== undefined && !!downFrom && cellOk(reg, desk, progress, task.id, rows, mineIdx[0], downCol);
   const downLeft = downCol !== undefined ? mineIdx.filter((ri) => !cellOk(reg, desk, progress, task.id, rows, ri, downCol)) : [];
   const workedCount = reg.rows.filter((r) => !reg.mine(r, desk)).length;
+  // A sprint's tracker keeps its worked example (row 0, the other organisation's A.8.13) in view on a working step: it is the
+  // pattern every column copies and the guides point at it. Only the earlier sprints' rows fold (owner, 1 Dec 2026: on T6.2
+  // step 7 the worked row was folded with the 14 earlier-sprint rows). docs/li101/check-hunt.md.
+  const pinWorked = tracker && working && !checking;
+  const foldCount = workedCount - (pinWorked ? 1 : 0);
   // A consistency step (T3.2 step 12): the rows its last check flagged, fixed in place.
   const cons = s && !readOnly && reg.consistency?.step === s.n ? reg.consistency : undefined;
   const flagged = cons ? (progress.answers[`${stepKey(task.id, s!.n)}#checked`] ?? "").split(",").filter((x) => x && x !== "none").map(Number) : [];
@@ -622,7 +639,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
     const hit = ci === active.col && (!active.row || active.row(rows[ri].map(String)));
     update((p) => hit
       ? { ...p, acks: { ...p.acks, [sk]: [...(p.acks[sk] ?? []), active.id] }, answers: { ...p.answers, [`${sk}#${active.id}`]: cell, [`${sk}#miss`]: "" } }
-      : { ...p, answers: { ...p.answers, [`${sk}#miss`]: cell } });
+      : withMiss(p, sk, active.id, cell));
   };
   const mineCount = rows.filter((r) => reg.mine(r, desk)).length;
   // A tree step (F2.1 step 2): its path and tier are written by the walk beside the table, never typed.
@@ -683,7 +700,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       <p className="sticky left-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 bg-white px-4 pb-3 pt-4 sm:px-5">
         <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.09em] text-[#111827]">{caption}</span>
         {template && <span className="text-[12.5px] text-[#6B7280]">{template}</span>}
-        {!study && (!working || showWorked) && reg.rows.some((r) => !reg.mine(r, desk)) && (
+        {!study && (!working || showWorked || pinWorked) && reg.rows.some((r) => !reg.mine(r, desk)) && (
           <span className="text-[12.5px] text-[#6B7280]"><span className="font-medium text-[#4338CA]">Your rows</span> · worked examples in grey</span>
         )}
         {reg.grow && <span className={`ml-auto text-[12.5px] font-semibold tabular-nums ${full ? "text-[#15803D]" : "text-[#4B5563]"}`}>{rows.length} / {reg.grow.target} rows</span>}
@@ -773,7 +790,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
             if (study && mine && !studyAll) return null;
             if (study && tracker && !showAll && !mine && ri !== 0) return null;
             // A step that works on some rows only (T3.2 steps 10–11: the deep-dive controls).
-            if (s && !readOnly && reg.only?.[s.n] && !reg.only[s.n](r.map(String), progress)) return null;
+            if (s && !readOnly && reg.only?.[s.n] && !reg.only[s.n](r.map(String), progress) && !(pinWorked && ri === 0)) return null;
             if (cons && !flagged.includes(ri)) return null;
             const lit = !!ladder && ladder.row(r.map(String));
             if (study)
@@ -803,7 +820,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                   })}
                 </tr>
               );
-            if ((working || checking) && !mine && !showWorked) return null;
+            if ((working || checking) && !mine && !showWorked && !(pinWorked && ri === 0)) return null;
             // An adding step works on its own new rows: the earlier steps' rows fold behind one line.
             if (adding && by !== s!.n && !showEarlier) return null;
             // A checked row's reason: beside the answer on a wide screen; on a phone, full width under the row,
@@ -1020,11 +1037,11 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
           <span>{downOk ? `Copies “${downFrom}” into the ${downLeft.length} row${downLeft.length > 1 ? "s" : ""} not yet filled.` : "Fill the first row; then copy it down."}</span>
         </div>
       )}
-      {(working || checking) && workedCount > 0 && (
+      {(working || checking) && foldCount > 0 && (
         <button type="button" onClick={() => setShowWorked(!showWorked)} className="sticky left-0 flex w-full flex-wrap items-center gap-2 bg-white px-4 py-3.5 text-left text-[13.5px] font-medium text-[#4B5563] hover:bg-[#F8F9FB] focus-ring sm:px-5">
           <Icon name={showWorked ? "chevronDown" : "chevronRight"} size={14} className="text-[#9CA3AF]" />
-          {showWorked ? "Hide" : "Show"} the {workedCount} worked rows
-          {(sameFirst ? [rows[worked[0]]?.[0]] : worked.length > 4 ? [`${rows[worked[0]][0]} to ${rows[worked[worked.length - 1]][0]}`] : worked.map((ri) => rows[ri][0])).map((x) => (
+          {showWorked ? "Hide" : "Show"} the {pinWorked ? `${foldCount} rows of earlier sprints` : `${workedCount} worked row${workedCount > 1 ? "s" : ""}`}
+          {!pinWorked && (sameFirst ? [rows[worked[0]]?.[0]] : worked.length > 4 ? [`${rows[worked[0]][0]} to ${rows[worked[worked.length - 1]][0]}`] : worked.map((ri) => rows[ri][0])).map((x) => (
             <span key={String(x)} className="whitespace-nowrap rounded-[5px] border border-[#E0E3EA] bg-white px-[7px] py-px text-[12.5px] font-semibold text-[#4B5563]">{x}</span>
           ))}
         </button>
@@ -1251,7 +1268,7 @@ export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step;
     const hit = active.line(lines) === li;
     update((p) => hit
       ? { ...p, acks: { ...p.acks, [sk]: [...(p.acks[sk] ?? []), active.id] }, answers: { ...p.answers, [`${sk}#${active.id}`]: String(li), [`${sk}#miss`]: "" } }
-      : { ...p, answers: { ...p.answers, [`${sk}#miss`]: String(li) } });
+      : withMiss(p, sk, active.id, String(li)));
   };
   // Hand-in: the page at A4 (794 × 1123 px at 96 dpi), scaled to the room there is; does it fit?
   const [fit, setFit] = useState<{ scale: number; over: boolean } | null>(null);
@@ -1649,6 +1666,7 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
   const found = progress.acks[key] ?? [];
   const active = prompts.find((q) => !found.includes(q.id));
   const miss = progress.answers[`${key}#miss`];
+  const misses = active ? missesOf(progress, key, active.id) : 0;
   // In a brief (F1.3) the answers are lines of its worked section, the last one its Source line.
   const worked = briefOf(task.id, s.n)?.sections.find((x) => x.given);
   const lines = worked ? givenLines(worked) : null;
@@ -1658,6 +1676,12 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
     // An empty cell found (F2.2: E-002 shows no timestamp) is named by its column.
     return cellValue(reg, progress, task.id, ri, ci) || `${reg.cols[ci].h}: empty`;
   };
+  // The question on screen, for the AI mentor: its text and hint, and the cell last clicked when that was a miss.
+  const missCell = active && miss ? valueAt(miss) : undefined;
+  useEffect(() => {
+    studyFocus.set(active ? { task: task.id, step: s.n, prompt: { id: active.id, ask: active.ask, hint: active.hint }, cell: missCell } : null);
+  }, [active, missCell, task.id, s.n]);
+  useEffect(() => () => studyFocus.set(null), []);
   return (
     <div data-guide="study" className="mt-3 grid gap-2">
       {/* A finding step whose register shows its note (`studyNote`, T8.1 step 1: the tabletop's scenario) says it first. */}
@@ -1684,6 +1708,11 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
                 </div>
               )}
               {on && miss && <p className="mt-1.5 pl-7 text-[12.5px] text-[#92400E]">Not that cell. {q.hint}</p>}
+              {on && miss && offerWhy(misses) && (
+                <button type="button" data-ask="why" onClick={() => askMentor({ text: studyWhy(q.ask, missCell ?? "", q.hint), task: task.id, step: s.n })} className="ml-7 mt-1.5 inline-flex h-8 items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF] focus-ring">
+                  <Icon name="chat" size={13} /> Ask the mentor why
+                </button>
+              )}
             </li>
           );
         })}
@@ -2272,18 +2301,13 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
     setAsked(false);
     setSure(false);
     setBusy(true);
-    // Sent and returned as lists: the API client case-converts object keys, which would mangle labels.
-    const picks: { label: string; pick: string }[] = [];
     // The rows this step decides: a step that works on some rows only (`only`, or the rows it added)
     // checks those. The label is read as filled, since a register built row by row has no given cells.
     const own = (r: string[], ri: number) => reg.mine(r, desk) && (!reg.only?.[s.n] || reg.only[s.n](r, progress)) && (reg.grow?.adds[s.n] === undefined || addedBy(reg, progress, task.id, ri) === s.n);
-    regRows(reg, progress, task.id).forEach((r, ri) => {
-      // A value the platform wrote itself (derived) is not the learner's answer, so it is not checked.
-      if (own(r, ri) && derivedAt(reg, progress, task.id, ri, chk.col) === null) picks.push({ label: cellValue(reg, progress, task.id, ri, chk.ask ?? chk.label), pick: [chk.col, ...withCols(chk)].map((ci) => cellValue(reg, progress, task.id, ri, ci)).join(" · ") });
-    });
-    // Looked up by another column (`ask`, T3.1 step 5: the policy of the row's Process): the answers come
-    // back in the order sent, each stored under the row's own label.
-    const shown = regRows(reg, progress, task.id).flatMap((r, ri) => (own(r, ri) && derivedAt(reg, progress, task.id, ri, chk.col) === null ? [cellValue(reg, progress, task.id, ri, chk.label)] : []));
+    // What is sent (lib/desk/row-picks.ts, which the round-trip test runs on every step). Looked up by another column
+    // (`ask`, T3.1 step 5: the policy of the row's Process): the answers come back in the order sent, each stored under
+    // the row's own label, `shown`.
+    const { picks, shown } = rowPicks(reg, chk, desk, progress, task.id, s.n);
     sent.current = { picks, shown };
     // The answer follows from the learner's own row by the step's rule: checked here, no key needed.
     if (chk.rule) {
@@ -2307,8 +2331,9 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
       update((p) => ({ ...p, rowChecks: { ...(p.rowChecks ?? {}), [id]: fb } }));
       setFailed(null);
     } catch (e) {
-      // The server's own words for a refusal (429: "Rate limit exceeded: ..."), else a plain failure.
-      setFailed((f) => ({ n: (f?.n ?? 0) + 1, why: e instanceof ApiError && e.status === 429 ? `${e.message}. Wait a little, then try again.` : "Could not check. Try again." }));
+      // What failed and what to do (lib/desk/check-error.ts); a failure on our side reaches the owner.
+      setFailed((f) => ({ n: (f?.n ?? 0) + 1, why: checkFailure(e) }));
+      reportCheckFailure(e, `Check my answers on ${task.id} step ${s.n}`);
     } finally {
       setBusy(false);
     }
@@ -2339,6 +2364,19 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
             task_scores leaves it out (backend desk_record.py): say so, or "8 of 10" beside a score of 100 looks wrong. */}
         {chk.rule && <p className="mt-1 text-[12px] text-[#5B6474]">A practice check: it shows how you did, but it is not part of the task score.</p>}
         {scored < all.length && fb.note && <p className="mt-1 text-[12px] text-[#78350F]">{fb.note}</p>}
+        {/* A check locks the rows, so there is no second miss: each row marked wrong offers the AI mentor at once (owner, 1 Dec 2026). */}
+        {all.some((x) => x.correct === false) && (
+          <ul data-ask="why-rows" className="mt-2 grid gap-1.5 border-t border-[#E3E6EC] pt-2">
+            {Object.entries(fb.rows).filter(([, x]) => x.correct === false).map(([label, x]) => (
+              <li key={label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#3F4757]">
+                <span className="min-w-0"><span className="font-mono font-semibold text-[#111827]">{label}</span> · you chose {x.pick || "nothing"}</span>
+                <button type="button" data-ask="why" onClick={() => askMentor({ text: rowWhy(label, x.pick), task: task.id, step: s.n })} className="ml-auto inline-flex h-7 items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2 text-[12px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF] focus-ring">
+                  <Icon name="chat" size={12} /> Ask the mentor why
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     );
   }

@@ -53,7 +53,7 @@ export function bestScore(p: Progress, id: string): number | null {
 
 /** What one line of the week panel or the test list says about a check. */
 export function kcStatus(desk: Desk, p: Progress, id: string, free = false): { label: string; tone: "closed" | "open" | "done"; why: string | null } {
-  // `free`: an account for whom the desk's order is lifted (flags.ts OPEN_DESK_FOR).
+  // `free`: an account for whom the desk's order is lifted (flags.ts deskOpenFor, from GET /me).
   const why = KC_ALL_OPEN || free ? null : whyClosed(desk, p, id);
   const best = bestScore(p, id);
   if (best === null && (p.kc ?? {})[id]?.live) return { label: "In progress", tone: "open", why };

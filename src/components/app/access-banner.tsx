@@ -11,7 +11,7 @@ import { COUNTS } from "@/lib/programme";
 /** The learner's access phase; null for admins and the open-desk accounts, who are exempt (backend desk_write_refusal). */
 export function useAccessPhase() {
   const { user } = useAuth();
-  if (!user || user.role === "admin" || deskOpenFor(user.email)) return null;
+  if (!user || user.role === "admin" || deskOpenFor(user)) return null;
   return accessPhase(user.startDate, user.accessExpiresOn);
 }
 

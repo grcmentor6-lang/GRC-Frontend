@@ -7,6 +7,7 @@ import { appZoom } from "@/lib/zoom";
 import { ACTION, Marked, sentences } from "@/components/desk/step-text";
 import { markSeen, seen, useProgress } from "@/lib/desk/progress";
 import { storeFor } from "@/lib/desk/progress-sync";
+import type { R } from "@/lib/desk/clear-spot";
 
 /** One numbered instruction on a guide card: a bold lead phrase ("Read the highlighted row first"), then one or two
  *  plain sentences. Every string is set by `Marked` (step-text.tsx): documents amber, buttons as buttons, paths tinted, codes as chips. */
@@ -418,17 +419,69 @@ function raiseOver(el: HTMLElement | null | undefined, z = "71"): () => void {
   return () => { layer.style.zIndex = prev; };
 }
 
-/** Whatever portalled layer sits on top of the target's centre (a window parked over the button the
- *  step points at) goes behind for the step, so the hole shows the target and not the window. */
-function sinkCovering(el: HTMLElement | null): () => void {
-  if (!el) return () => {};
-  const r = el.getBoundingClientRect();
-  // The topmost thing there that is not the tour's own dim and click-blockers.
-  const hit = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((n) => !n.closest("[data-guide-tour]"));
-  // Never the target's own window: mid-scroll the centre lands on a neighbouring row of the same list, and
-  // sinking that layer sent the window under the step's modal (T4.1 step 1, SITL-POL-006 in the Policy Library).
-  if (!hit || el.contains(hit) || topLayer(hit) === topLayer(el)) return () => {};
-  return raiseOver(hit as HTMLElement, "1");
+/** The desk's floating windows (float-window.tsx): parked sources and tools, which the learner opens and moves. */
+const FLOAT_WIN = ".float-win";
+
+/** A window over the step's target that the card did not ask for, put where it covers none of the target: the first spot
+ *  along the screen's edges, or beside the target, that is clear of it. None clear: hidden for the card and shown again
+ *  after it, so nothing in it is lost. The learner moved it there, so a move is kept; nothing is closed. */
+function moveAside(win: HTMLElement, avoid: HTMLElement[]): () => void {
+  const z = win.getBoundingClientRect().width / win.offsetWidth || 1;
+  const rs: R[] = avoid.map((n) => { const b = n.getBoundingClientRect(); return { l: b.left / z - 8, t: b.top / z - 8, r: b.right / z + 8, b: b.bottom / z + 8 }; });
+  const w = win.offsetWidth, h = win.offsetHeight, vw = window.innerWidth / z, vh = window.innerHeight / z;
+  const xs = [12, vw - w - 12, ...rs.flatMap((r) => [r.l - w, r.r])];
+  const ys = [win.offsetTop, 72, vh - h - 12, ...rs.flatMap((r) => [r.t - h, r.b])];
+  const fits = xs.flatMap((x) => ys.map((y) => ({ x, y }))).filter((c) => c.x >= 0 && c.y >= 0 && c.x + w <= vw && c.y + h <= vh);
+  const hits = (c: { x: number; y: number }, on: R[]) => on.some((r) => c.x < r.r && c.x + w > r.l && c.y < r.b && c.y + h > r.t);
+  // Clear of the step panel too where there is room (its instruction and buttons), as float-window.tsx places a new window.
+  const panel = document.querySelector('aside[aria-label^="Your work"]')?.getBoundingClientRect();
+  const also = panel ? [...rs, { l: panel.left / z, t: panel.top / z, r: panel.right / z, b: panel.bottom / z }] : rs;
+  const spot = fits.find((c) => !hits(c, also)) ?? fits.find((c) => !hits(c, rs));
+  if (spot) {
+    win.style.left = `${spot.x}px`;
+    win.style.top = `${spot.y}px`;
+    // A phone's layout pins the window's left edge with !important: there the move does not take, and it is hidden instead.
+    if (Math.abs(win.offsetLeft - spot.x) < 2 && Math.abs(win.offsetTop - spot.y) < 2) return () => {};
+  }
+  const layer = win.parentElement ?? win;
+  const prev = layer.style.visibility;
+  layer.style.visibility = "hidden";
+  return () => { layer.style.visibility = prev; };
+}
+
+/** Whatever sits on top of the step's target (its centre or a corner) and is not the tour's own overlay. A floating
+ *  window the card did not ask for (`alsoShow`, or the window the target is in) is moved aside (moveAside); any other
+ *  portalled layer goes behind for the step, so the hole shows the target and not the layer.
+ *  Corners as well as the centre (owner, 1 Dec 2026: T6.2 step 7, the LI-Q window opened two cards before sat over the
+ *  left of the A.5.37 row, clear of its centre, and the hole showed half a reference page). */
+function clearCovering(s: TourStep): () => void {
+  const targets = [s.getEl(), s.pointAt?.() ?? null].filter((n): n is HTMLElement => !!n);
+  const keep = new Set([s.alsoShow?.() ?? null, ...targets].map((n) => n?.closest(FLOAT_WIN)).filter(Boolean));
+  const done = new Set<Element>();
+  const undo: (() => void)[] = [];
+  for (const el of targets) {
+    const part = shownPart(el);
+    if (!part) continue;
+    const m = Math.min(6, part.width / 3, part.height / 3);
+    const [l, t, r, b] = [part.left + m, part.top + m, part.left + part.width - m, part.top + part.height - m];
+    for (const [x, y] of [[(l + r) / 2, (t + b) / 2], [l, t], [r, t], [l, b], [r, b]]) {
+      // The topmost thing there that is not the tour's own dim and click-blockers.
+      const hit = document.elementsFromPoint(x, y).find((n) => !n.closest("[data-guide-tour]"));
+      if (!hit || el.contains(hit) || hit.contains(el)) continue;
+      const win = hit.closest<HTMLElement>(FLOAT_WIN);
+      if (win) {
+        if (!keep.has(win) && !done.has(win)) { done.add(win); undo.push(moveAside(win, targets)); }
+        continue;
+      }
+      // Never the target's own layer: mid-scroll the centre lands on a neighbouring row of the same list, and
+      // sinking that layer sent the window under the step's modal (T4.1 step 1, SITL-POL-006 in the Policy Library).
+      const layer = topLayer(hit);
+      if (!layer || layer === topLayer(el) || done.has(layer)) continue;
+      done.add(layer);
+      undo.push(raiseOver(hit as HTMLElement, "1"));
+    }
+  }
+  return () => undo.forEach((u) => u());
 }
 
 /**
@@ -824,7 +877,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     // Both key off the target, so both are re-taken below if it only turns up later.
     let thaw = freezeScroll(s.getEl());
     let drop = liftTarget(s.getEl());
-    // Only when it sits clear of the target. On a phone the window covers the field; sinkCovering
+    // Only when it sits clear of the target. On a phone the window covers the field; clearCovering
     // below sends it behind for the step instead, since the field has to be reachable (the step
     // before has just shown them the value). It comes back on top when the step ends.
     const also = s.alsoShow?.();
@@ -834,10 +887,10 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const lower = clear ? raiseOver(also) : () => {};
     // Taken after the scroll below has had a frame to land, so the centre point is the real one.
     let unsink = () => {};
-    const sinkId = requestAnimationFrame(() => { unsink = sinkCovering(s.getEl()); });
+    const sinkId = requestAnimationFrame(() => { unsink = clearCovering(s); });
     // Again once a smooth scroll has settled: before it, the target may not be where it will end up
     // (or on screen at all), and the window over its final place would be missed.
-    const resinkId = setTimeout(() => { const prev = unsink; const next = sinkCovering(s.getEl()); unsink = () => { next(); prev(); }; }, 700);
+    const resinkId = setTimeout(() => { const prev = unsink; const next = clearCovering(s); unsink = () => { next(); prev(); }; }, 700);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Off screen, or on screen but partly hidden by its own pane (the last folder under the fold of

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import QRCode from "qrcode";
 
 import type { Certificate } from "@/lib/certificate";
+import { CERT_DISCLAIMER } from "@/lib/legal";
 
 const SERIF = "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif";
 const MONO = "var(--font-plex-mono), ui-monospace, monospace";
@@ -19,7 +20,7 @@ function Seal() {
         <div className="absolute rounded-full" style={{ inset: 7, border: "1.5px dashed rgba(255,255,255,0.6)" }} />
         <div className="absolute rounded-full flex flex-col items-center justify-center text-center" style={{ inset: 13, background: "radial-gradient(circle at 40% 30%, #fffdf7, #f6edd6)", boxShadow: "inset 0 1px 3px rgba(169,120,31,0.35)" }}>
           <span style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 40, lineHeight: 1, color: "#7c5a16", marginTop: 2 }}>G</span>
-          <span style={{ fontSize: 7.5, letterSpacing: "0.18em", color: "#9a7320", marginTop: 1, fontWeight: 600 }}>CERTIFIED</span>
+          <span style={{ fontSize: 7.5, letterSpacing: "0.18em", color: "#9a7320", marginTop: 1, fontWeight: 600 }}>COMPLETED</span>
           <span style={{ fontSize: 7, letterSpacing: "0.12em", color: "#b08a3a", marginTop: 1 }}>EST. 2026</span>
         </div>
       </div>
@@ -179,6 +180,8 @@ export function CertificateSheet({
           {cert.issueDate ? `Issued ${cert.issueDate}` : "Not issued"}
           {cert.expiryDate ? ` · ${cert.expired ? "Expired" : "Valid until"} ${cert.expiryDate}` : ""}
         </div>
+        {/* What the credential is not, on the document itself: a reader of a printed copy has no Terms to click. */}
+        <p style={{ maxWidth: 700, fontSize: 9.5, lineHeight: 1.5, color: "#6b6680", marginTop: 10 }}>{CERT_DISCLAIMER}</p>
       </div>
     </div>
   );

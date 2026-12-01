@@ -375,6 +375,17 @@ export default function GuidePage() {
             <div className="mt-3">
               <Note>Some options in a decision are reasonable and still not the best. Read why each option is right or wrong, not only whether you picked the best one.</Note>
             </div>
+            {/* The grading disclosure (Terms §5, Privacy §4): reachable from the user menu's User Guide and from My Submissions. */}
+            <div className="mt-3 rounded-xl bg-white ring-1 ring-slate-200 p-4 text-[13.5px] leading-relaxed text-slate-600">
+              <p className="font-semibold text-slate-800">How grading works</p>
+              <p className="mt-1">
+                Grading is fully automated. Software checks your answers against answer keys held on our server, and no person grades or reviews your
+                work. A score can be wrong: if you think one is, use Report a problem. The AI mentor (bottom right) is software too. To answer you, your
+                question and the step you have open are sent to our AI providers, with your first name and nothing else personal; check what it says
+                against the references. Details: <Link href="/terms#grading" className="font-medium text-indigo-600 underline underline-offset-2">Terms</Link> and{" "}
+                <Link href="/privacy#ai" className="font-medium text-indigo-600 underline underline-offset-2">Privacy Policy</Link>.
+              </p>
+            </div>
           </Sec>
 
           <Sec id="marking" title="How cells and picks are marked" icon="checkCircle" lead="Three kinds of answer, three rules. Only the first two carry points, and your score page shows every one.">
@@ -486,6 +497,7 @@ export default function GuidePage() {
                 "Learn on the desk holds the rule tables and reference pages the steps refer to.",
                 GLOSSARY_LINE,
                 REPORT_SENDS,
+                <>Email: <a href="mailto:info@grcmentor.ai" className="text-indigo-600">info@grcmentor.ai</a>. Legal: <Link href="/privacy" className="text-indigo-600">Privacy</Link>, <Link href="/terms" className="text-indigo-600">Terms</Link>, <Link href="/cookies" className="text-indigo-600">Cookies</Link>, <Link href="/refunds" className="text-indigo-600">Refunds</Link>.</>,
               ]}
             />
           </Sec>

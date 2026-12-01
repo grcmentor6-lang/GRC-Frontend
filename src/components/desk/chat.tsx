@@ -6,7 +6,8 @@ import { ReadFirst, messageSourceItems } from "./read-first";
 import { useDesk } from "./desk-context";
 import type { Task } from "@/lib/desk/model";
 import { holdStep, released, waitingAt } from "@/lib/desk/inbox";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
 import type { DecisionFeedback } from "@/lib/desk/progress";
 import { useDeskIdentity } from "@/lib/desk/identity";
 import { canonAt, optionOrder, relabel } from "@/lib/desk/option-order";
@@ -107,17 +108,25 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
   // A message with no key yet (404) stays answered without feedback, and says when its learning point comes.
   const fb = progress.decisions?.[id];
   const [nokey, setNokey] = useState(false);
+  // Any other failure (a dropped connection, a refused request) says why and can be tried again: it used to read as "no key".
+  const [failed, setFailed] = useState("");
+  const [tries, setTries] = useState(0);
   // Each learner sees the replies in their own order (option-order.ts); the reply stored and sent stays canonical.
   const order = optionOrder(useDeskIdentity().menteeId, id, m?.options?.length ?? 0);
   useEffect(() => {
-    if (!m || !picked || notice || fb || nokey) return;
+    if (!m || !picked || notice || fb || nokey || failed) return;
     let live = true;
     api
       .post<DecisionFeedback>("/me/desk/message", { id, pick: picked })
       .then((r) => { if (live) update((p) => ({ ...p, decisions: { ...p.decisions, [id]: r } })); })
-      .catch(() => { if (live) setNokey(true); });
+      .catch((e) => {
+        if (!live) return;
+        if (e instanceof ApiError && e.status === 404) return setNokey(true);
+        setFailed(checkFailure(e));
+        reportCheckFailure(e, `The Inbox reply to ${id}`);
+      });
     return () => { live = false; };
-  }, [m, picked, notice, fb, nokey, id, update]);
+  }, [m, picked, notice, fb, nokey, failed, id, update, tries]);
   if (!m) return null;
   // A drill is not named until it is answered: "Security drill" beside the message says what to do with it (U-01).
   const kind = !picked && m.type === "DRILL" ? { ...KIND.DRILL, label: "New message", hint: "Someone has written to you. Read it, then decide how to reply.", chip: "bg-slate-100 text-slate-700 ring-slate-200", icon: "inbox" as const } : (KIND[m.type] ?? KIND.DECISION);
@@ -221,7 +230,12 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
             </button>
           </div>
         )}
-        {picked && !fb && !notice && <p className="text-center text-[11.5px] text-slate-500">The learning point appears after you submit {task.id}.</p>}
+        {picked && !fb && !notice && (failed ? (
+          <p className="text-center text-[11.5px] text-[#92400E]">
+            Could not load the feedback. {failed}{" "}
+            <button type="button" onClick={() => { setFailed(""); setTries((t) => t + 1); }} className="font-semibold underline underline-offset-2 focus-ring">Try again</button>
+          </p>
+        ) : <p className="text-center text-[11.5px] text-slate-500">The learning point appears after you submit {task.id}.</p>)}
       </div>
 
       <footer className="text-[11.5px] text-slate-500">

@@ -20,7 +20,7 @@ export default function DeskLayout({ children }: { children: React.ReactNode }) 
   const [kept, setKept] = useState(false);
   const start = user?.startDate?.slice(0, 10);
   const notBegun = !!user && !!start && start < isoDay(new Date()) && status === "ready" && recordEmpty(progress)
-    && !kept && !startKept(user.email, start) && user.role !== "admin" && !deskOpenFor(user.email);
+    && !kept && !startKept(user.email, start) && user.role !== "admin" && !deskOpenFor(user);
   if (user && (!start || notBegun)) {
     return (
       <div className="h-desk overflow-y-auto">
