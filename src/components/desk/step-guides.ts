@@ -447,6 +447,8 @@ const BIA = '[data-guide="register"][data-reg="BIA-RTO"]';
 const OBLR = '[data-guide="register"][data-reg="OBL-REG"]';
 const OBL_COL = "Obligation, or the RoPA field's value";
 const biaCell = (col: string, row: number) => $(`${BIA} [aria-label="${col}, row ${row}"]`) as HTMLInputElement | HTMLSelectElement | null;
+// T8.2 step 3's worked row, OBL-01: each list and the value the guide has the learner choose in it.
+const OBL_01: [string, string][] = [[OBL_COL, "Notify the NPC of a breach within 72 hours"], ["Type", "Statutory"], ["Linked SITL policy (R10)", "SITL-POL-014"]];
 const oblCell = (col: string, row: number) => $(`${OBLR} [aria-label="${col}, row ${row}"]`) as HTMLSelectElement | null;
 const c82 = (col: string, control: string) => sprintCell(9, col, citRow("T8.2", 5, control));
 const ROPA_WINDOW = 'section[role="dialog"][aria-label^="Regulatory Watch › RoPA & Data Flows"]';
@@ -4166,12 +4168,19 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that obligation, **Statutory** and **SITL-POL-014** in row OBL-01. Next unlocks once all three are in.",
-      tips: [REOPEN],
-      onEnter: () => { shutDoc("SITL-ADD-16"); oblCell(OBL_COL, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
+      body: "Fill row **OBL-01** with the worked answer, one list at a time. The arrow moves to the next one. Next unlocks once all three are in.",
+      steps: [
+        { lead: "Obligation", text: "choose **Notify the NPC of a breach within 72 hours**." },
+        { lead: "Type", text: "choose **Statutory**." },
+        { lead: "Linked SITL policy", text: "choose **SITL-POL-014**. The table scrolls right to it." },
+      ],
+      tips: [{ kind: "note", text: "The document closes here so the whole row shows. Open it again from **Policies › Policy Library** when you need it." }],
+      // The window is closed at every width: left open it covers the row's first columns, and the row's answers are on the card.
+      onEnter: () => { $(`${docWindow("SITL-ADD-16")} button[aria-label^="Close"]`)?.click(); oblCell(OBL_COL, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => oblCell(OBL_COL, 1)?.closest("tr") ?? null,
-      pointAt: () => oblCell(OBL_COL, 1),
-      nextWhen: () => oblCell(OBL_COL, 1)?.value === "Notify the NPC of a breach within 72 hours" && oblCell("Type", 1)?.value === "Statutory" && oblCell("Linked SITL policy (R10)", 1)?.value === "SITL-POL-014",
+      // The next list still to choose, so the arrow (and the sideways scroll) follows the learner along the row.
+      pointAt: () => OBL_01.map(([col]) => oblCell(col, 1)).find((el, i) => el?.value !== OBL_01[i][1]) ?? oblCell(OBL_COL, 1),
+      nextWhen: () => !!oblCell(OBL_COL, 1) && OBL_01.every(([col, v]) => oblCell(col, 1)?.value === v),
       doIt: "Fill row OBL-01",
     },
     {

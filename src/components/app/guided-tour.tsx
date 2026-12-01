@@ -1025,9 +1025,11 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       const f = el?.matches("input, textarea, select") ? el : el?.querySelector("input, textarea, select");
       return !!f && ((f as HTMLInputElement).readOnly || (f as HTMLInputElement).disabled);
     };
-    const id = window.setInterval(() => setReady(when() || locked()), 150);
+    // Re-measured on the same tick: a `pointAt` that moves on as the learner fills a row (the next empty cell) changes
+    // on a value, not on a scroll, so nothing else would move the arrow or bring that cell into view.
+    const id = window.setInterval(() => { setReady(when() || locked()); reposition(); }, 150);
     return () => { clearInterval(id); setReady(false); };
-  }, [active, step, steps]);
+  }, [active, step, steps, reposition]);
 
   useEffect(() => {
     if (!active) return;
