@@ -13,6 +13,8 @@ export interface DeskCtx {
   desk: Desk;
   progress: Progress;
   update: (fn: (p: Progress) => Progress) => void;
+  /** Marks a step done, a task handed in or a Tech Lab complete, as the server records it (lib/desk/progress-sync.ts complete). */
+  complete: (kind: "step" | "task" | "lab", key: string) => void;
   start: Date;
   isOpen: (week: number) => boolean;
   openTask: (taskId: string, step?: number, tab?: Tab) => void;

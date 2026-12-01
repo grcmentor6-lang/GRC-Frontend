@@ -312,7 +312,7 @@ function FloatingChecklist({ task, focus, onFocus, open, shown, setOpen }: {
 
 /** Submitting seals the task. It opens once every activity is complete. */
 function Submit({ task, locked }: { task: Task; locked: boolean }) {
-  const { desk, progress, update, start } = useDesk();
+  const { desk, progress, complete, start } = useDesk();
   const submitted = progress.submitted[task.id];
   const open = task.steps.filter((s) => !progress.done[stepKey(task.id, s.n)]);
   const left = open.length;
@@ -363,7 +363,7 @@ function Submit({ task, locked }: { task: Task; locked: boolean }) {
           className="m-3 basis-full sm:max-w-[540px] sm:basis-auto sm:self-center"
           message={`Submit task ${task.id} seals it. You cannot change it afterwards. Continue?`}
           yes="Yes, submit and seal"
-          onYes={() => (setSure(false), update((p) => ({ ...p, submitted: { ...p.submitted, [task.id]: new Date().toISOString() } })))}
+          onYes={() => (setSure(false), complete("task", task.id))}
           onNo={() => setSure(false)}
         />
       )}

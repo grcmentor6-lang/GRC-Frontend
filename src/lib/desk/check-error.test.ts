@@ -15,6 +15,7 @@ async function main() {
   assert.match(checkFailure(new ApiError(0, "x")), /did not answer within 15 seconds/);
   assert.match(checkFailure(new ApiError(429, "Rate limit exceeded: 120 per 1 hour")), /^Rate limit exceeded: 120 per 1 hour\. Wait/);
   assert.match(checkFailure(new ApiError(401, "x")), /Sign in again/);
+  assert.equal(checkFailure(new ApiError(409, "Complete step 3 of T5.1 first")), "Complete step 3 of T5.1 first.");
   assert.match(checkFailure(new ApiError(422, "String should have at most 200 characters")), /refused \(error 422\).*reported/);
   for (const m of [checkFailure(new ApiError(500, "x")), checkFailure(new ApiError(0, "x"))]) assert.ok(!/^Could not check\. Try again\.$/.test(m));
 

@@ -611,7 +611,7 @@ function ReadConfirm({ task, s, readOnly }: { task: Task; s: Step; readOnly: boo
 
 /** The step in hand, worked inside its tool. Editable until the task is submitted. */
 function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step; toolKey: string; onClose: () => void; /** Replays the step's walk-through. */ onGuide?: () => void }) {
-  const { desk, progress, update, openTask, start } = useDesk();
+  const { desk, progress, complete, openTask, start } = useDesk();
   const n = s.n;
   const key = stepKey(task.id, n);
   const done = !!progress.done[key];
@@ -632,8 +632,8 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
     // answered in its row first; only then is its "Then" work opened.
     if (next.key !== toolKey || next.kind === "pick") onClose();
   };
-  const complete = () => {
-    update((p) => ({ ...p, done: { ...p.done, [key]: true } }));
+  const markDone = () => {
+    complete("step", key);
     goNext(); // a decision's feedback was read when its pick was checked
   };
 
@@ -809,7 +809,7 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
             type="button"
             data-guide="mark-complete"
             disabled={sealed || !stepAnswered(desk, progress, task, s, start)}
-            onClick={complete}
+            onClick={markDone}
             className="min-h-12 border-l border-[#DDE1E8] bg-[#4338CA] px-5 text-[14px] font-semibold text-white hover:brightness-90 focus-ring disabled:cursor-not-allowed disabled:bg-[#E3E6EC] disabled:text-[#6B7280] disabled:hover:brightness-100"
           >
             Mark step complete

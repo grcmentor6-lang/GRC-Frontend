@@ -324,7 +324,7 @@ function TypeChip({ each }: { each: boolean }) {
 }
 
 function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: boolean; onNext: () => void }) {
-  const { desk, progress, update, openTool, start } = useDesk();
+  const { desk, progress, complete, openTool, start } = useDesk();
   const key = stepKey(task.id, s.n);
   const done = !!progress.done[key];
   // Editable until the task is submitted, even once the step is marked complete.
@@ -355,7 +355,7 @@ function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: bo
   // A decision stays open once marked: completing it reveals why each option is right or wrong,
   // and moving on there and then would fold that away unread. The mentee moves on with Next step.
   const markDone = () => {
-    update((p) => ({ ...p, done: { ...p.done, [key]: true } }));
+    complete("step", key);
     onNext();
   };
 

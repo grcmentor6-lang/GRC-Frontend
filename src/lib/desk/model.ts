@@ -5,6 +5,7 @@
  * scripts/build-desk-sample.py. Phase 1 swaps the fetch for the backend's /me/desk, which runs the
  * engine per mentee and keeps answer keys server-side. Nothing else here changes.
  */
+import { api } from "../api";
 import { allEntries, setGlossaryDesk } from "./glossary";
 import { CANONICAL, CANONICAL_START, calDay, calWeekdayDmy, deepMap, deskIdentityNow, swapper, type DeskIdentity } from "./names";
 
@@ -154,12 +155,19 @@ let cached: Promise<Desk> | null = null;
 // The desk in the learner's names (lib/desk/names.ts), copied once per identity; the canonical one is the file itself.
 let shown: { who: DeskIdentity; desk: Promise<Desk> } | null = null;
 export function loadDesk(): Promise<Desk> {
-  // "no-cache": revalidate with the server on every load, so a rebuilt sample.json reaches testers at
-  // once instead of an old copy the browser kept (the file is not fingerprinted). Still a 304 when unchanged.
-  cached ??= fetch("/desk/sample.json", { cache: "no-cache" }).then((r) => {
-    if (!r.ok) throw new Error(`Desk content failed to load (${r.status})`);
-    return r.json();
-  });
+  // Course content is served to a signed-in, entitled learner only (src/proxy.ts), revalidated on every load (api.content).
+  // A failed load is not kept, so the next caller (Try again, or the page once signed in) asks again.
+  if (!cached) {
+    const p = (cached = api.content("/desk/sample.json").then((r) => {
+      if (!r.ok) throw new Error(`Desk content failed to load (${r.status})`);
+      return r.json();
+    }));
+    p.catch(() => {
+      if (cached !== p) return;
+      cached = null;
+      shown = null;
+    });
+  }
   const who = deskIdentityNow();
   if (who === CANONICAL) return cached.then(inGlossary);
   if (shown?.who !== who) shown = { who, desk: cached.then((d) => inGlossary(onCalendar(deepMap(d, swapper(CANONICAL, who)), who.start || CANONICAL_START))) };

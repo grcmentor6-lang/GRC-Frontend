@@ -28,7 +28,7 @@ import { calendarWeek, nextTask } from "@/lib/desk-plan";
 import { firstAction } from "@/lib/desk/first-week";
 import { CatchUpOffer } from "./catch-up";
 import { ResumeCard, Week0, markWeek0, week0Seen } from "./first-week";
-import { decisionChecked, stepKey, taskStatus, useDroppedSaves, useProgress, useSaveState, type Progress } from "@/lib/desk/progress";
+import { decisionChecked, stepKey, taskStatus, useDroppedSaves, useProgress, useRefusal, useSaveState, type Progress } from "@/lib/desk/progress";
 
 /** Midnight of the mentee's start date. They may start any day; until they choose, today. */
 
@@ -107,7 +107,17 @@ export function DeskApp() {
 function SaveNote({ who }: { who: string }) {
   const state = useSaveState(who);
   const { dropped, dismiss } = useDroppedSaves(who);
+  const { refusal, dismiss: dismissRefusal } = useRefusal(who);
   // Above any open window: the work is usually in a modal that covers this header.
+  // The server refused a completion: the mark was taken back, and this says what to finish first.
+  if (refusal)
+    return createPortal(
+      <div role="alert" data-save="refused" className="fixed left-1/2 top-2 z-[100] flex max-w-[min(560px,92vw)] -translate-x-1/2 items-start gap-3 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] text-[#78350F] shadow-sm">
+        <p>{refusal}</p>
+        <button type="button" onClick={dismissRefusal} className="shrink-0 font-semibold underline">OK</button>
+      </div>,
+      document.body,
+    );
   if (dropped.length)
     return createPortal(
       <div role="alert" data-save="dropped" className="fixed left-1/2 top-2 z-[100] flex max-w-[min(560px,92vw)] -translate-x-1/2 items-start gap-3 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] text-[#78350F] shadow-sm">
@@ -156,7 +166,7 @@ function DeskSkeleton() {
 }
 
 function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: { desk: Desk; who: string; /** The desk's order is lifted for this account (GET /me deskOpen). */ free: boolean; startIso: string | null; /** The last day of access (ISO), which a moved start date never changes. */ accessEnd: string | null; /** Admins see every week open, to test the programme ahead of the calendar. */ preview?: boolean; /** Saved work has not arrived: the shell shows, and nothing can be touched. */ locked: boolean }) {
-  const { progress, update } = useProgress(who);
+  const { progress, update, complete } = useProgress(who);
   const start = useMemo(() => startOf(startIso), [startIso]);
   // Where the learner is, by their own order, not the calendar's (UX101 W1): the desk opens on their next unfinished
   // task. A learner in calendar week 8 who has handed in only F1.1 lands on F1.2, not on week 8's incident work.
@@ -311,7 +321,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
   const openTest = (id: string) => { setLiveTest(id); storeLive(id); setTestFolded(false); setPanel(false); };
   const endTest = useCallback(() => { setLiveTest(null); storeLive(null); }, []);
   const docked = !!liveTest && !testFolded;
-  const ctx: DeskCtx = { desk, progress, update, start, isOpen, openTask, view, here, openTool, closeTool, free, taskLock, stepLock, liveTest, openTest, endTest };
+  const ctx: DeskCtx = { desk, progress, update, complete, start, isOpen, openTask, view, here, openTool, closeTool, free, taskLock, stepLock, liveTest, openTest, endTest };
   // A week opens on its overview; its first task still to submit becomes the task in hand.
   const openWeek = (n: number) => {
     leaveOrient();

@@ -8,6 +8,8 @@ import { api, ApiError, DESK_TIMEOUT_MS } from "../api";
 export function checkFailure(e: unknown): string {
   if (!(e instanceof ApiError)) return "Could not reach the checking service. Check your connection, then try again. Your answers are kept.";
   if (e.status === 0) return `The checking service did not answer within ${DESK_TIMEOUT_MS / 1000} seconds; it may be starting up. Wait a minute, then try again. Your answers are kept.`;
+  // The server's step order (services/step_results.check_refusal): "Complete step 3 of T5.1 first" says what to do.
+  if (e.status === 409) return `${e.message}.`;
   if (e.status === 429) return `${e.message}. Wait a little, then try again.`;
   if (e.status === 401 || e.status === 403) return "Your session has ended. Sign in again, then try again. Your answers are kept.";
   return `The check was refused (error ${e.status}). The fault is ours, not your answers', and it has been reported. Try again later.`;
@@ -20,7 +22,7 @@ const told = new Set<string>();
  * feedback route (admin › Issues), once per check and kind of failure per page load. Its own failure is ignored.
  */
 export function reportCheckFailure(e: unknown, what: string): void {
-  if (!(e instanceof ApiError) || [401, 403, 429].includes(e.status)) return;
+  if (!(e instanceof ApiError) || [401, 403, 409, 429].includes(e.status)) return;
   const key = `${what}|${e.status}`;
   if (told.has(key)) return;
   told.add(key);

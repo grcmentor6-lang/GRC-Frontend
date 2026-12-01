@@ -31,7 +31,7 @@ const partDone = (part: LabPart, s: LabState) => (part.kind === "capture" ? s.pa
  * A capture records the rows the filters left, so finding the defect IS the answer; the server compares them.
  */
 export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: number; onClose: () => void }) {
-  const { desk, progress, update } = useDesk();
+  const { desk, progress, update, complete } = useDesk();
   const { user } = useAuth();
   const [lab, setLab] = useState<Lab | null>(null);
   const [failed, setFailed] = useState(false);
@@ -47,7 +47,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   }, [ref.id]);
 
   useEffect(() => {
-    fetch(`/desk/labs/${ref.id}.json`, { cache: "no-cache" })
+    api.content(`/desk/labs/${ref.id}.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((raw: Lab) => {
         const l = deepMap(raw, toLearner); // in the learner's names (lib/desk/names.ts)
@@ -151,7 +151,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
                 ) : (
                   <>
                     <p className="text-[12.5px] font-medium text-[#78350F]">Not complete yet. {lab.related}&apos;s Submit task stays closed until you press Mark complete.</p>
-                    <button type="button" onClick={() => setState((s) => ({ ...s, done: new Date().toISOString() }))} className="h-9 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white hover:brightness-110">Mark complete</button>
+                    <button type="button" onClick={() => complete("lab", ref.id)} className="h-9 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white hover:brightness-110">Mark complete</button>
                   </>
                 )}
               </section>

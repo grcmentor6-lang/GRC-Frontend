@@ -3,6 +3,7 @@
  * as text: public/desk/docs/<ID>.md, taken verbatim from the v1.8.8 pack's .docx files. Only the
  * documents steps cite are here; anything else shows its headings from `desk.library`.
  */
+import { api } from "../api";
 import { onIdentityChange, toLearner } from "./names";
 
 export interface DocSection {
@@ -26,7 +27,8 @@ export function loadDoc(id: string): Promise<DocSection[]> {
   let p = cache.get(id);
   if (!p) {
     // In the learner's names (lib/desk/names.ts); rebuilt below if the identity changes.
-    p = fetch(`/desk/docs/${id}.md`, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).then((t) => parseDoc(toLearner(t))).then((d) => (ready.set(id, d), d));
+    // A refused or failed read is not kept: the next opening asks again (src/proxy.ts serves signed-in learners only).
+    p = api.content(`/desk/docs/${id}.md`).then((r) => (r.ok ? r.text() : (cache.delete(id), ""))).then((t) => parseDoc(toLearner(t))).then((d) => (ready.set(id, d), d));
     cache.set(id, p);
   }
   return p;

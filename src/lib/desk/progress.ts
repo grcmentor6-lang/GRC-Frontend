@@ -79,7 +79,7 @@ export function useProgress(who: string) {
   const s = storeFor(who);
   const progress = useSyncExternalStore(s.subscribe, () => s.progress, () => s.progress);
   const status = useSyncExternalStore(s.subscribe, () => s.status, () => s.status);
-  return { progress, update: s.update, status, retry: s.load };
+  return { progress, update: s.update, complete: s.complete, status, retry: s.load };
 }
 
 /** Saved, saving, or not saved yet. Separate from useProgress so the note redraws alone. */
@@ -93,6 +93,13 @@ export function useDroppedSaves(who: string) {
   const s = storeFor(who);
   const dropped = useSyncExternalStore(s.subscribe, () => s.dropped, () => s.dropped);
   return { dropped, dismiss: s.dismissDropped };
+}
+
+/** Why the server refused the last completion, or null (ProgressStore.complete). */
+export function useRefusal(who: string) {
+  const s = storeFor(who);
+  const refusal = useSyncExternalStore(s.subscribe, () => s.refusal, () => s.refusal);
+  return { refusal, dismiss: s.dismissRefusal };
 }
 
 /** "Already seen" flags kept with the learner's work (`guides`): a guide closed, Week 0 left, a badge celebrated. On the

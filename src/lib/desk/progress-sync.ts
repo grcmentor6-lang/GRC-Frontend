@@ -116,12 +116,68 @@ export const access = { readOnly: false };
 
 const localKey = (who: string) => `grc101.desk.v7.${who}`;
 
+/**
+ * What the server itself recorded complete (GET /me/record, built on its step_results rows, never on this document).
+ * `stepsCompleted` is the list of step ids the record is to carry; until the backend sends it, a task's steps are its
+ * first `stepsDone` steps this document marks done, which is the server's set wherever its step order held.
+ */
+export interface ServerRecord {
+  tasks: { taskId: string; submittedAt: string | null; stepsDone: number }[];
+  labs?: { id: string; complete: boolean; doneAt: string | null }[];
+  stepsCompleted?: string[];
+}
+
+const stepNo = (k: string) => Number(k.slice(k.lastIndexOf("-") + 1));
+
+/** The document with what grants anything (steps done, tasks submitted, Tech Labs complete) taken from the server's record. */
+export function withServerRecord(p: Progress, r: ServerRecord): Progress {
+  // ponytail: a body that is not a record (a mocked backend's catch-all) leaves the document as it is. Display only: what
+  // grants anything (certificate, CV, released scores) is built on the server from its own rows, whatever this shows.
+  if (!Array.isArray(r?.tasks)) return p;
+  let done: Record<string, boolean> = {};
+  if (r.stepsCompleted) done = Object.fromEntries(r.stepsCompleted.map((k) => [k, true]));
+  else {
+    // ponytail: count fallback for a backend without stepsCompleted; exact once the record lists the ids.
+    const left = new Map(r.tasks.map((t) => [t.taskId, t.stepsDone]));
+    for (const k of Object.keys(p.done).filter((k) => p.done[k]).sort((a, b) => stepNo(a) - stepNo(b))) {
+      const t = k.slice(0, k.lastIndexOf("-"));
+      const n = left.get(t) ?? 0;
+      if (n <= 0) continue;
+      done[k] = true;
+      left.set(t, n - 1);
+    }
+  }
+  const submitted = Object.fromEntries(r.tasks.filter((t) => t.submittedAt).map((t) => [t.taskId, t.submittedAt!]));
+  const labs = { ...p.labs };
+  for (const l of r.labs ?? []) {
+    const at = l.complete ? (l.doneAt ?? new Date(0).toISOString()) : undefined;
+    if (labs[l.id] || at) labs[l.id] = { ...(labs[l.id] ?? { parts: {} }), done: at };
+  }
+  return { ...p, done, submitted, labs };
+}
+
+type Claim = "step" | "task" | "lab";
+/** A claim set (`on`) or taken back in the document's own terms. */
+function claim(p: Progress, kind: Claim, key: string, on: boolean, at: string): Progress {
+  const put = <T,>(o: Record<string, T>, v: T) => {
+    const c = { ...o };
+    if (on) c[key] = v;
+    else delete c[key];
+    return c;
+  };
+  if (kind === "step") return { ...p, done: put(p.done, true) };
+  if (kind === "task") return { ...p, submitted: put(p.submitted, at) };
+  return { ...p, labs: { ...p.labs, [key]: { ...(p.labs?.[key] ?? { parts: {} }), done: on ? at : undefined } } };
+}
+
 export class ProgressStore {
   progress: Progress = EMPTY;
   status: LoadStatus = "loading";
   saveState: SaveState = "saved";
   /** Keys the server refused for good and the queue gave up on ("section\0key"), told to the learner once (useDroppedSaves). */
   dropped: string[] = [];
+  /** Why the server last refused a completion (POST /me/desk/complete 409), told to the learner once (useRefusal). */
+  refusal: string | null = null;
 
   private loading = false;
   private listeners = new Set<() => void>();
@@ -171,6 +227,8 @@ export class ProgressStore {
         const server = r?.data ? ({ ...EMPTY, ...readOldNames(JSON.parse(r.data)) } as Progress) : null;
         this.progress = await this.moveUp(server);
       }
+      // Done, submitted and complete are the server's word, not this document's (it is the draft of the inputs only).
+      this.progress = withServerRecord(this.progress, await api.get<ServerRecord>("/me/record"));
       this.status = "ready";
       // Work saved on the old content of F1.2 … T12.2 is put aside, and the work is marked as the rebuilt programme's
       // (li-reset.ts); the change goes up as an ordinary save.
@@ -289,6 +347,31 @@ export class ProgressStore {
     }
     return transient;
   }
+
+  /**
+   * The learner marks a step complete, hands a task in or finishes a Tech Lab: shown at once, then asked of the server
+   * (POST /me/desk/complete), which records it only where its own records allow. A refusal takes the mark back and says
+   * why. It leaves in order with the desk's checks (lib/api.ts inDeskOrder): after the check the learner just made, and
+   * before the next step's, which the server would otherwise refuse as out of order. A
+   * failure that is not a refusal (offline, 5xx, a backend without the endpoint) keeps the mark: the save carries the
+   * claim, and the server records it from there under the same rules (step_results.reconcile), or the next load drops it.
+   */
+  complete = (kind: Claim, key: string) => {
+    if (this.status !== "ready" || access.readOnly) return;
+    const at = new Date().toISOString();
+    this.update((p) => claim(p, kind, key, true, at));
+    void api.post("/me/desk/complete", { kind, key }).catch((e) => {
+      if (!(e instanceof ApiError) || (e.status !== 409 && e.status !== 422)) return;
+      this.update((p) => claim(p, kind, key, false, at));
+      this.refusal = `${kind === "task" ? `${key} was not handed in` : kind === "lab" ? "The Tech Lab was not marked complete" : `Step ${stepNo(key)} of ${key.slice(0, key.lastIndexOf("-"))} was not marked complete`}: ${e.message.replace(/\.?$/, ".")}`;
+      this.emit();
+    });
+  };
+
+  dismissRefusal = () => {
+    this.refusal = null;
+    this.emit();
+  };
 
   dismissDropped = () => {
     this.dropped = [];

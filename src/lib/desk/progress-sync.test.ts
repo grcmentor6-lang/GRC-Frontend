@@ -14,10 +14,25 @@ let refuseWhen = "";
 const patches: string[] = [];
 let inFlight = 0;
 let most = 0;
+// GET /me/record: what the server recorded. By default the stored document's own `done` (a backfilled learner).
+let record: object | null = null;
+let completeStatus = 200;
+const completes: string[] = [];
 g.fetch = async (url: string, init: RequestInit) => {
   if (init.method === "GET") {
     if (down) throw new Error("down");
+    if (String(url).includes("/me/record"))
+      return new Response(JSON.stringify(record ?? { tasks: [], steps_completed: Object.keys(JSON.parse(serverDoc ?? "{}").done ?? {}) }));
     return new Response(JSON.stringify({ data: serverDoc }));
+  }
+  if (String(url).includes("/me/desk/decision")) {
+    completes.push("decision");
+    return new Response(JSON.stringify({ pick: "A", best: "A", correct: true, why: null, options: null, reviewed: false }));
+  }
+  if (String(url).includes("/me/desk/complete")) {
+    await new Promise((r) => setTimeout(r, 20));
+    completes.push(init.body as string); // on arrival, after the delay: a check sent alongside would land first
+    return new Response(JSON.stringify(completeStatus === 200 ? { recorded: true } : { detail: "Complete step 2 of T5.1 first" }), { status: completeStatus });
   }
   inFlight++;
   most = Math.max(most, inFlight);
@@ -136,6 +151,49 @@ async function main() {
   const ms = (performance.now() - began) / 100;
   console.log(`update on a ${(serverDoc.length / 1e6).toFixed(1)} MB document: ${ms.toFixed(3)} ms`);
   assert.ok(ms < 16);
+  // What grants anything is the server's record, not the document: a claimed step, a submit and a lab the server has not
+  // recorded are not shown; what it has recorded is.
+  serverDoc = JSON.stringify({ answers: { "GRC101#v": "li1" }, done: { "T5.1-1": true, "T5.1-2": true, "T5.1-3": true }, submitted: { "T5.1": "2026-11-01" }, labs: { L1: { parts: {}, done: "2026-11-01" } } });
+  record = { tasks: [{ task_id: "T5.1", submitted_at: null, steps_done: 1 }, { task_id: "T4.1", submitted_at: "2026-10-20T00:00:00Z", steps_done: 9 }], labs: [{ id: "L1", complete: false, done_at: null }], steps_completed: ["T5.1-1"] };
+  const f = new ProgressStore("f");
+  await f.load();
+  assert.deepEqual(f.progress.done, { "T5.1-1": true });
+  assert.deepEqual(f.progress.submitted, { "T4.1": "2026-10-20T00:00:00Z" });
+  assert.equal(f.progress.labs?.L1.done, undefined);
+  // A backend without steps_completed: each task's first steps_done steps the document marks done.
+  record = { tasks: [{ task_id: "T5.1", submitted_at: null, steps_done: 2 }], labs: [] };
+  const h = new ProgressStore("h");
+  await h.load();
+  assert.deepEqual(h.progress.done, { "T5.1-1": true, "T5.1-2": true });
+
+  // Mark complete: shown at once, taken back with the server's reason when it refuses, kept when it records.
+  completeStatus = 409;
+  f.complete("step", "T5.1-3");
+  assert.equal((f.progress.done as Record<string, boolean>)["T5.1-3"], true, "optimistic");
+  await wait(100);
+  assert.equal((f.progress.done as Record<string, boolean>)["T5.1-3"], undefined, "rolled back");
+  assert.equal(f.refusal, "Step 3 of T5.1 was not marked complete: Complete step 2 of T5.1 first.");
+  f.dismissRefusal();
+  completeStatus = 200;
+  f.complete("task", "T5.1");
+  await wait(100);
+  assert.ok((f.progress.submitted as Record<string, string>)["T5.1"]);
+  assert.equal(f.refusal, null);
+  assert.deepEqual(JSON.parse(completes[completes.length - 1]), { kind: "task", key: "T5.1" });
+  // Not a refusal (the backend is down): the mark stays, and the save carries the claim for the server to record.
+  completeStatus = 503;
+  f.complete("lab", "L1");
+  await wait(100);
+  assert.ok(f.progress.labs?.L1.done);
+  completeStatus = 200;
+  // Order: the next step's check leaves only once the step marked before it is recorded (lib/api.ts inDeskOrder).
+  const { api } = await import("../api");
+  completes.length = 0;
+  f.complete("step", "T5.1-2");
+  await api.post("/me/desk/decision", { id: "D", pick: "A" });
+  assert.deepEqual(completes.map((x) => (x === "decision" ? x : JSON.parse(x).key)), ["T5.1-2", "decision"]);
+  record = null;
+
   console.log("PASS progress-sync");
   process.exit(0);
 }

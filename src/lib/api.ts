@@ -15,7 +15,7 @@ import { deepMap, toCanon, toLearner } from "./desk/names";
 /** A desk check (row, decision, message, lab, knowledge check) that has not answered in this long is given up on, so a stalled
  *  connection ends in a message and a way forward instead of a button that says "Checking…" for ever. */
 export const DESK_TIMEOUT_MS = 15_000;
-const DESK_CHECKS = /^\/me\/desk\/(decision|rows|message|lab|kc\/[A-Z0-9-]+(?:\/(?:start|picks))?)(\?|$)/;
+const DESK_CHECKS = /^\/me\/desk\/(decision|rows|message|lab|complete|kc\/[A-Z0-9-]+(?:\/(?:start|picks))?)(\?|$)/;
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8000";
@@ -144,6 +144,21 @@ async function request<T>(
   // (lib/desk/names.ts). Only the checking endpoints carry names: picks out in canonical, feedback back in theirs.
   const named = DESK_CHECKS.test(path);
   if (named) body = deepMap(body, toCanon);
+  // The server judges a check or a completion on the steps already recorded (409 "Complete step 3 of T5.1 first"), so
+  // they leave in the order the learner made them: a step marked complete lands before the next step's check is posted.
+  if (named && method === "POST") return inDeskOrder(() => timed<T>(method, path, body, opts, named));
+  return timed<T>(method, path, body, opts, named);
+}
+
+let deskOrder: Promise<unknown> = Promise.resolve();
+/** One desk check or completion at a time, in the order issued; each has its own time limit, so none holds the rest for ever. */
+function inDeskOrder<T>(fn: () => Promise<T>): Promise<T> {
+  const run = deskOrder.then(fn, fn);
+  deskOrder = run.catch(() => {});
+  return run;
+}
+
+async function timed<T>(method: string, path: string, body: unknown, opts: RequestOptions, named: boolean): Promise<T> {
   const timeout = named && !opts.init?.signal ? new AbortController() : null;
   const timer = timeout ? setTimeout(() => timeout.abort(), DESK_TIMEOUT_MS) : null;
   if (timeout) opts = { ...opts, init: { ...opts.init, signal: timeout.signal } };
@@ -209,4 +224,17 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, `The download failed (${res.status}). Please try again.`);
     return res.blob();
   },
+  /** Course content on this site (/desk/…): src/proxy.ts serves it only to a signed-in, entitled caller, so it goes with
+   *  the session's token and the same one silent refresh. "no-cache": revalidated on every load, so a rebuilt file reaches
+   *  testers at once (the files are not fingerprinted). */
+  content: async (path: string): Promise<Response> => {
+    const get = () => {
+      const token = getAccessToken();
+      return fetch(path, { cache: "no-cache", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    };
+    let res = await get();
+    if (res.status === 401 && refreshHandler && (await refreshOnce())) res = await get();
+    return res;
+  },
 };
+
