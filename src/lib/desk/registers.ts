@@ -1930,8 +1930,9 @@ export const REGISTERS: Record<string, Register> = {
       { h: "Compliant or Drift", opts: "step", w: 120, what: "Compliant where the configured value meets the baseline." },
       { h: "Fix", opts: (_d, r) => CFG.fix[r[0]], wrap: true, w: 250, what: "For a drift: the change that brings it back to the baseline." },
     ],
-    rows: CFG.cfg.map((r) => [...r, "", ""]),
-    mine: () => true,
+    // CFG-01 is the worked example (the grey row): decision and fix are the key's.
+    rows: CFG.cfg.map((r) => [...r, ...(r[0] === "CFG-01" ? ["Drift", CFG.fix["CFG-01"][0]] : ["", ""])]),
+    mine: (r) => r[0] !== "CFG-01",
     steps: { 1: [6, 7] },
     ident: [0, 1, 3],
     view: { 1: [2, 4, 5] },
@@ -2102,10 +2103,11 @@ export const REGISTERS: Record<string, Register> = {
       { h: "Owner role (R10)", w: 190, what: "The linked policy's owner (SITL-POL-000 Section 3)." },
     ],
     rows: [
-      ...OBL_READ.map(([id, read]) => ["OBL-REG", id, read, "", "", "", ""]),
+      // OBL-01 is the worked example (the grey row): its answer is the key's, so the key holds the other nine.
+      ...OBL_READ.map(([id, read]) => ["OBL-REG", id, read, ...(id === "OBL-01" ? ["Notify the NPC of a breach within 72 hours", "Statutory", "SITL-POL-014", polOf("SITL-POL-014")?.[1] ?? ""] : ["", "", "", ""])]),
       ...ROPA_FIELDS.map(([f, read]) => ["ROPA", f, read, "", "", "", ""]),
     ],
-    mine: () => true,
+    mine: (r) => r[1] !== "OBL-01",
     steps: { 3: [3, 4, 5] },
     ident: [0, 1, 2],
     derived: {
@@ -2233,8 +2235,9 @@ export const REGISTERS: Record<string, Register> = {
       { h: "Due date", date: true, w: 140, what: "First detected + the class's days." },
       { h: "Status at 30 November 2026", opts: VUL40.statuses, w: 250, what: "Within SLA, or a breach, and why." },
     ],
-    rows: VUL40.r.map((r) => [...r, "", "", ""]),
-    mine: () => true,
+    // VUL-0007 is the worked example (the grey row): class, due date and status are the key's.
+    rows: VUL40.r.map((r) => [...r, ...(r[0] === "VUL-0007" ? ["Class 2 (14 days)", "2026-11-11", "Within SLA — closed on time, verified by re-scan"] : ["", "", ""])]),
+    mine: (r) => r[0] !== "VUL-0007",
     steps: { 1: [11, 12, 13] },
     ident: [0],
     // Every fact the rule reads, beside the three columns the step fills.

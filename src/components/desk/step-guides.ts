@@ -4231,7 +4231,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Two parts, one sheet",
       icon: "table",
-      body: "This sheet holds **OBL-REG**, the ten obligations of the Manila office (OBL-01 to OBL-10), and under them the **ROPA** entry, four fields. Each row says where it is read.",
+      body: "This sheet holds **OBL-REG**, the ten obligations of the Manila office (OBL-01 to OBL-10), and under them the **ROPA** entry, four fields. Each row says where it is read. The first row, **OBL-01**, in grey, is already filled in as a worked example.",
       getEl: () => $(OBLR),
     },
     {
@@ -4244,32 +4244,32 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "One row, worked",
       icon: "help",
-      body: "Take **OBL-01**.",
+      body: "Take **OBL-02**. The grey row above it, OBL-01, is the first of the same two duties, already filled in.",
       steps: [
-        { lead: "Read", text: "Section 2, the Manila row, Breach notification: \"72h to NPC and data subjects\". Two duties joined by \"and\": two rows (R10). The first is **Notify the NPC of a breach within 72 hours**." },
-        { lead: "Type", text: "Section 2.2 gives its article: DPA 2012 Sec. 20(f), an Act's section: **Statutory**." },
+        { lead: "Read", text: "Section 2, the Manila row, Breach notification: \"72h to NPC and data subjects\". Two duties joined by \"and\": two rows (R10). OBL-01 took the first; the second is **Notify affected data subjects of a breach within 72 hours**." },
+        { lead: "Type", text: "Section 2.2 gives its article, DPA 2012 Sec. 20(f) again, an Act's section: **Statutory**." },
         { lead: "Policy", text: "Breach notification is met under **SITL-POL-014** (SITL-POL-000 Section 3). Its owner fills in." },
       ],
       onEnter: () => $(`${docWindow("SITL-ADD-16")} section[data-sec="2"]`)?.scrollIntoView({ block: "start" }),
-      getEl: () => (phone() ? $(docWindow("SITL-ADD-16")) : oblCell(OBL_COL, 1)?.closest("tr") ?? null),
+      getEl: () => (phone() ? $(docWindow("SITL-ADD-16")) : oblCell(OBL_COL, 2)?.closest("tr") ?? null),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
     },
     {
       title: "Fill it",
       icon: "edit",
-      ...fillRow("row **OBL-01** with the worked answer", [
-        [() => oblCell(OBL_COL, 1), "Obligation", "Notify the NPC of a breach within 72 hours"],
-        [() => oblCell("Type", 1), "Type", "Statutory"],
-        [() => oblCell("Linked SITL policy (R10)", 1), "Linked SITL policy (R10)", "SITL-POL-014"],
+      ...fillRow("row **OBL-02** with the worked answer", [
+        [() => oblCell(OBL_COL, 2), "Obligation", "Notify affected data subjects of a breach within 72 hours"],
+        [() => oblCell("Type", 2), "Type", "Statutory"],
+        [() => oblCell("Linked SITL policy (R10)", 2), "Linked SITL policy (R10)", "SITL-POL-014"],
       ]),
-      onEnter: () => oblCell(OBL_COL, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-      getEl: () => oblCell(OBL_COL, 1)?.closest("tr") ?? null,
-      doIt: "Fill row OBL-01",
+      onEnter: () => oblCell(OBL_COL, 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+      getEl: () => oblCell(OBL_COL, 2)?.closest("tr") ?? null,
+      doIt: "Fill row OBL-02",
     },
     {
-      title: "Now the other nine",
+      title: "Now the other eight",
       icon: "edit",
-      body: "Go on in the addendum's order: the rest of the breach cell, Section 2.1, then Section 6. Read each duty's article in Section 2.2 for its type.",
+      body: "Go on in the addendum's order: Section 2.1, then Section 6. Read each duty's article in Section 2.2 for its type.",
       tips: [
         { kind: "avoid", text: "an overlay whose Applies to does not include Manila, and a duty you have already recorded." },
         { kind: "note", text: "What each policy covers is on Ref-Policy portal (Learn › Reference pages)." },
@@ -4971,7 +4971,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The SLA test",
       icon: "table",
-      body: "This is **VUL-TEST**, template **T-VUL**: the 40 findings of dataset VUL-40, sampled from the Manila scanner. For each, record its **class**, its **due date** and its **status** on the test date, 30 November 2026.",
+      body: "This is **VUL-TEST**, template **T-VUL**: the 40 findings of dataset VUL-40, sampled from the Manila scanner. For each, record its **class**, its **due date** and its **status** on the test date, 30 November 2026. The first row, **VUL-0007**, in grey, is already filled in as a worked example.",
       getEl: () => $(VULR),
     },
     {
@@ -4990,28 +4990,28 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "One row, worked",
       icon: "help",
-      body: "Take **VUL-0007**, row 1: the call centre workstation image.",
+      body: "Take **VUL-0031**, row 2: the SIP border controller. The grey row above it, VUL-0007, is already filled in.",
       steps: [
-        { lead: "Class", text: "Internal, KEV-listed: **Class 2 (14 days)**. Its CVSS of 8.1 alone would be High, class 3, but a KEV listing moves it up." },
-        { lead: "Due date", text: "First detected 2026-10-28 + 14 days = 2026-11-11, which the field shows as **11-NOV-2026**." },
-        { lead: "Status", text: "Closed 2026-11-06, before its due date, and the scan of 2026-11-10 no longer finds it: **Within SLA — closed on time, verified by re-scan**." },
+        { lead: "Class", text: "Internet-facing and Critical (CVSS 9.0 or more): **Class 1 (7 days)**." },
+        { lead: "Due date", text: "First detected 2026-11-10 + 7 days = 2026-11-17, which the field shows as **17-NOV-2026**." },
+        { lead: "Status", text: "Closed 2026-11-14, but the scan of 2026-11-16 still finds it, so it is open again with its original due date. That date has passed and no exception covers it: **Breach — open past its due date**." },
       ],
-      onEnter: () => { shutPage("Ref-Test rules"); vulCell("Class (R24)", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
-      getEl: () => vulCell("Class (R24)", 1)?.closest("tr") ?? null,
+      onEnter: () => { shutPage("Ref-Test rules"); vulCell("Class (R24)", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
+      getEl: () => vulCell("Class (R24)", 2)?.closest("tr") ?? null,
     },
     {
       title: "Fill it",
       icon: "edit",
-      ...fillRow("row 1, **VUL-0007**", [
-        [() => vulCell("Class (R24)", 1), "Class (R24)", "Class 2 (14 days)"],
-        [() => vulCell("Due date", 1), "Due date", { date: "2026-11-11" }],
-        [() => vulCell("Status at 30 November 2026", 1), "Status at 30 November 2026", { starts: "Within SLA — closed on time" }],
+      ...fillRow("row 2, **VUL-0031**", [
+        [() => vulCell("Class (R24)", 2), "Class (R24)", "Class 1 (7 days)"],
+        [() => vulCell("Due date", 2), "Due date", { date: "2026-11-17" }],
+        [() => vulCell("Status at 30 November 2026", 2), "Status at 30 November 2026", { starts: "Breach — open past its due date" }],
       ]),
-      getEl: () => vulCell("Class (R24)", 1)?.closest("tr") ?? null,
-      doIt: "Fill row 1",
+      getEl: () => vulCell("Class (R24)", 2)?.closest("tr") ?? null,
+      doIt: "Fill row 2",
     },
     {
-      title: "Now the other 39",
+      title: "Now the other 38",
       icon: "edit",
       body: "The same for each finding: class, then due date, then status.",
       tips: [
@@ -5315,7 +5315,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Sheet CFG-BASE",
       icon: "table",
-      body: "This is **CFG-BASE**, template **T-LI-CFG**: the 12 settings of dataset CFG, each with its system, classification, baseline and the value configured on 30 November 2026. For each, decide **Compliant** or **Drift**; for a drift, choose the fix.",
+      body: "This is **CFG-BASE**, template **T-LI-CFG**: the 12 settings of dataset CFG, each with its system, classification, baseline and the value configured on 30 November 2026. For each, decide **Compliant** or **Drift**; for a drift, choose the fix. The first row, **CFG-01**, in grey, is already filled in as a worked example.",
       getEl: () => $(CFGR),
     },
     {
@@ -5349,9 +5349,9 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       doIt: "Fill the CFG-05 row",
     },
     {
-      title: "Now the other eleven",
+      title: "Now the other ten",
       icon: "edit",
-      body: "Do the same for each setting: its tier first, then the baseline part by part against the configured value.",
+      body: "Do the same for each setting after CFG-01 and CFG-05: its tier first, then the baseline part by part against the configured value.",
       tips: [
         { kind: "note", text: "A compliant setting needs no fix: None fills in by itself." },
         { kind: "avoid", text: "calling a setting Drift because a stronger one is possible. Drift means the baseline is not met." },
@@ -6697,7 +6697,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Choose the answer, then the reason rule L24 gives for it. Next unlocks once both are in.",
       onEnter: () => shutPage(REVIEW_PACK),
       getEl: () => readyCell("Ready for Stage 1?", 1)?.closest("tr") ?? null,
-      pointAt: () => readyCell("Ready for Stage 1?", 1),
+      pointAt: () => [readyCell("Ready for Stage 1?", 1), readyCell("Reason", 1)].find((el) => !cellIn(el)) ?? readyCell("Ready for Stage 1?", 1),
       nextWhen: () => cellIn(readyCell("Ready for Stage 1?", 1)) && cellIn(readyCell("Reason", 1)),
       doIt: "Choose the answer and the reason",
       tips: [{ kind: "avoid", text: "a reason rule L24 says does not by itself decide readiness." }],
@@ -7276,6 +7276,7 @@ function t52Guides(): Record<string, TourStep[]> {
   const citStudy = (col: string, control: string) => $(`${CIT} button[aria-label^="${col}, ${control}:"]`);
   const LI58 = "LI-A.5.8";
   const RISK_ROW = "Vulnerabilities: your LI-RTP";
+  const PLAN_COLS = ["What will be done", "Resources", "How results are evaluated", "Milestones (L15)"];
   return {
     // T5.2 step 1: the SoA opened; two cells of the worked row and one carried-over status found.
     "T5.2-1": [
@@ -7583,9 +7584,13 @@ function t52Guides(): Record<string, TourStep[]> {
         title: "Then write its plan",
         icon: "edit",
         body: "In the same row write what will be done, the resources, how results are evaluated, and two or more dated milestones. Each box says what it needs if it is short.",
-        tips: [{ kind: "note", text: "For example: done, \"Track every class 1–2 finding to its SLA date and escalate each one at risk of missing it\"; evaluated, \"Share of class 1–2 findings closed within SLA, counted by the Compliance Manager each quarter\"." }],
+        tips: [
+          { kind: "note", text: "What will be done, for example: Track every class 1–2 finding to its SLA date and escalate each one at risk of missing it." },
+          { kind: "note", text: "How results are evaluated, for example: Share of class 1–2 findings closed within SLA, counted by the Compliance Manager each quarter." },
+        ],
         getEl: () => rowOf(OBJ, RISK_ROW),
-        pointAt: () => cellOf(OBJ, RISK_ROW, "What will be done"),
+        // The cursor on the first box still empty or refused, so it walks along the row (it stayed on the first: sweep, 1 Dec 2026).
+        pointAt: () => PLAN_COLS.map((c) => cellOf(OBJ, RISK_ROW, c)).find((el) => !cellIn(el)) ?? null,
         nextWhen: () => ["What will be done", "Resources", "How results are evaluated", "Milestones (L15)"].every((c) => cellIn(cellOf(OBJ, RISK_ROW, c))),
         doIt: "Write the first row's plan",
       },
