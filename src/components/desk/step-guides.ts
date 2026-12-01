@@ -3236,6 +3236,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "The first worked row's role holder has the competence, but HR holds no proof of it. Read along the **Sanne Bakker** row and click the cell that shows the proof is missing.",
       onEnter: () => compStudy("Records on file (HR)", "Sanne Bakker")?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => compStudy("Records on file (HR)", "Sanne Bakker")?.closest("tr") ?? null,
+      pointAt: () => compStudy("Records on file (HR)", "Sanne Bakker"),
       nextWhen: () => !!$('[data-guide="study"] [data-found="proof"]'),
       doIt: "Click the cell that shows the proof is missing",
     },
