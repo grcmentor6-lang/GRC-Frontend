@@ -53,6 +53,11 @@ export const holdStep = (desk: Desk, id: string): number => {
 /** The messages that wait for the learner's reply at step `n`: the step cannot be completed until they have one. */
 export const waitingAt = (desk: Desk, p: Progress, taskId: string, n: number) => desk.tasks[taskId].inj.filter((id) => holdStep(desk, id) === n && !p.msgs[id]);
 
+/** Replied, but the reply never reached the server (its explanation did not come back): the server refuses the step
+ *  ("Reply to your message in the Inbox first") until the Inbox's Try again posts it. */
+export const unrecordedAt = (desk: Desk, p: Progress, taskId: string, n: number) =>
+  desk.tasks[taskId].inj.filter((id) => holdStep(desk, id) === n && !!p.msgs[id] && !!desk.inj[id]?.options?.length && !p.decisions?.[id]);
+
 /** A message has arrived: its task is reached and, if it belongs to a step, the learner has got to that step. */
 export function released(desk: Desk, p: Progress, here: Here | null | undefined, id: string): boolean {
   const m = desk.inj[id];

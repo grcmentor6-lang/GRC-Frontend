@@ -4,7 +4,7 @@ import { ATTEST, RMF, attestDone, fileExts, fileNameOk, openBefore, rmfAt, rmfEx
 import { LADDER, STUDY, briefOf, briefStatus, compareDone, derivedAt, handedIn, liveRow, regEmpty, regKey, regOf, regRows, regStatus, reportDone } from "./registers";
 import { stepKey, type Progress } from "./progress";
 import { labWhy } from "./labs";
-import { waitingAt } from "./inbox";
+import { unrecordedAt, waitingAt } from "./inbox";
 import { CANONICAL_ID, optionOrder, shown } from "./option-order";
 
 /** Where a task's register lives in progress: one per task and tool, shared by the task's steps. */
@@ -39,8 +39,11 @@ export function stepAnswered(desk: Desk, p: Progress, task: Task, s: Step, start
   const key = stepKey(task.id, s.n);
   const pick = p.picks[key];
   // A colleague's message placed at this step is answered before the step closes (owner, 31 Oct).
-  if (waitingAt(desk, p, task.id, s.n).length) return false;
+  if (waitingAt(desk, p, task.id, s.n).length || unrecordedAt(desk, p, task.id, s.n).length) return false;
   if (s.kind === "pick" && (typeof pick !== "string" || !(p.acks?.[key] ?? []).includes("checked"))) return false;
+  // The server records a decision when its explanation comes back (POST /me/desk/decision) and refuses the step before:
+  // the button waits for it rather than showing a mark the server takes back.
+  if (s.kind === "pick" && s.did && !p.decisions?.[s.did]) return false;
   const att = ATTEST[task.id]?.[s.n];
   if (att) return att.every((a) => attestDone(p, task.id, a.code));
   if (regOf(task.id, s.n)?.report?.step === s.n) return reportDone(desk, p, task);
@@ -95,9 +98,14 @@ function gapsWhy(desk: Desk, p: Progress, task: Task, n: number): string | null 
   return gaps.length ? `Fill ${gaps.map((g) => `the ${g.n} empty cell${g.n > 1 ? "s" : ""} in ${g.code}`).join(" and ")} first.` : null;
 }
 
+/** The server has not recorded the learner's answer yet, so it would refuse the step: said beside the disabled button. */
+export const DECISION_UNRECORDED = "Your decision is not recorded yet: wait for its explanation to load, or click Try again under it.";
+export const REPLY_UNRECORDED = "Your Inbox reply is not recorded yet: open the Inbox and click Try again under your reply.";
+
 /** Why Submit is not open yet, naming the next thing to do; null once it is. */
 export function submitWhy(desk: Desk, p: Progress, task: Task, s: Step): string | null {
   if (waitingAt(desk, p, task.id, s.n).length) return "Reply to your message in the Inbox first.";
+  if (unrecordedAt(desk, p, task.id, s.n).length) return REPLY_UNRECORDED;
   const before = openBefore(p, task, s);
   if (before.length) return `Finish step${before.length > 1 ? "s" : ""} ${before.join(", ")} first.`;
   // A Tech Lab of the task is required, but it holds back only the task's final hand-in, never an earlier step's own Submit
@@ -121,6 +129,8 @@ export function lockedWhy(desk: Desk, p: Progress, task: Task, s: Step, start?: 
   const key = stepKey(task.id, s.n);
   if (waitingAt(desk, p, task.id, s.n).length) return "Reply to your message in the Inbox first.";
   if (s.kind === "pick" && !(p.acks?.[key] ?? []).includes("checked")) return "Pick an option and click Check my answer first.";
+  if (s.kind === "pick" && s.did && !p.decisions?.[s.did]) return DECISION_UNRECORDED;
+  if (unrecordedAt(desk, p, task.id, s.n).length) return REPLY_UNRECORDED;
   const reg = regOf(task.id, s.n);
   if (reg?.checkRows?.[s.n] && !p.rowChecks?.[`${task.id}-${s.n}`]) return "Fill every row, then click Check my answers.";
   const files = submitCodes(task, s).filter((c) => fileExts(task, c).length).length;

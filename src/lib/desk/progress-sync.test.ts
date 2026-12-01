@@ -160,6 +160,15 @@ async function main() {
   assert.deepEqual(f.progress.done, { "T5.1-1": true });
   assert.deepEqual(f.progress.submitted, { "T4.1": "2026-10-20T00:00:00Z" });
   assert.equal(f.progress.labs?.L1.done, undefined);
+  // steps_completed is the source: a step recorded from another device shows though this document never marked it.
+  record = { tasks: [{ task_id: "T5.1", submitted_at: null, steps_done: 2 }], labs: [], steps_completed: ["T5.1-1", "T5.1-4"] };
+  const k = new ProgressStore("k");
+  await k.load();
+  assert.deepEqual(k.progress.done, { "T5.1-1": true, "T5.1-4": true });
+  record = { tasks: [{ task_id: "T5.1", submitted_at: null, steps_done: 0 }], labs: [], steps_completed: [] };
+  const k2 = new ProgressStore("k2");
+  await k2.load();
+  assert.deepEqual(k2.progress.done, {}, "an empty list means nothing recorded, not the fallback");
   // A backend without steps_completed: each task's first steps_done steps the document marks done.
   record = { tasks: [{ task_id: "T5.1", submitted_at: null, steps_done: 2 }], labs: [] };
   const h = new ProgressStore("h");

@@ -118,8 +118,9 @@ const localKey = (who: string) => `grc101.desk.v7.${who}`;
 
 /**
  * What the server itself recorded complete (GET /me/record, built on its step_results rows, never on this document).
- * `stepsCompleted` is the list of step ids the record is to carry; until the backend sends it, a task's steps are its
- * first `stepsDone` steps this document marks done, which is the server's set wherever its step order held.
+ * `stepsCompleted` (steps_completed) lists the step ids the server recorded and decides which steps are done. An older
+ * backend without it: a task's steps are its first `stepsDone` steps this document marks done, which is the server's set
+ * wherever its step order held.
  */
 export interface ServerRecord {
   tasks: { taskId: string; submittedAt: string | null; stepsDone: number }[];
@@ -137,7 +138,7 @@ export function withServerRecord(p: Progress, r: ServerRecord): Progress {
   let done: Record<string, boolean> = {};
   if (r.stepsCompleted) done = Object.fromEntries(r.stepsCompleted.map((k) => [k, true]));
   else {
-    // ponytail: count fallback for a backend without stepsCompleted; exact once the record lists the ids.
+    // ponytail: count fallback for a backend from before steps_completed; delete once every deploy sends it.
     const left = new Map(r.tasks.map((t) => [t.taskId, t.stepsDone]));
     for (const k of Object.keys(p.done).filter((k) => p.done[k]).sort((a, b) => stepNo(a) - stepNo(b))) {
       const t = k.slice(0, k.lastIndexOf("-"));
