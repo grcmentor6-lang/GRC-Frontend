@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { safeNext } from "@/lib/checkout-rules";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -28,7 +29,8 @@ export default function SignInPage() {
       const captchaToken = await getCaptchaToken("signin");
       const { accessToken } = await authApi.signin({ email, password, captchaToken, rememberMe });
       const me = await signIn(accessToken, rememberMe);
-      router.replace(me.isProfileComplete ? "/app" : "/complete-profile");
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+      router.replace(!me.isProfileComplete ? "/complete-profile" : (next ?? "/app"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed. Try again.");
       setBusy(false);

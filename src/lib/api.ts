@@ -9,6 +9,7 @@
  */
 import { camelToSnake, snakeToCamel } from "./case";
 import { getAccessToken } from "./token";
+import { shouldSendToCheckout } from "./checkout-rules";
 import { deepMap, toCanon, toLearner } from "./desk/names";
 
 /** A desk check (row, decision, message, lab, knowledge check) that has not answered in this long is given up on, so a stalled
@@ -177,7 +178,12 @@ async function send<T>(method: string, path: string, body: unknown, opts: Reques
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, extractErrorMessage(parsed, res), parsed);
+    const message = extractErrorMessage(parsed, res);
+    // Not enrolled (payments on): go and buy. The call still fails for its caller; the page is leaving anyway.
+    if (typeof window !== "undefined" && shouldSendToCheckout(res.status, res.headers.get("X-Enrollment-Required"), message, window.location.pathname)) {
+      window.location.assign("/checkout");
+    }
+    throw new ApiError(res.status, message, parsed);
   }
 
   return (named ? deepMap(parsed, toLearner) : parsed) as T;

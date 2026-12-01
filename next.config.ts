@@ -21,10 +21,54 @@ if (problems.length) {
   throw new Error(`NEXT_PUBLIC_APP_ENV=production refused to build:\n  - ${problems.join("\n  - ")}`);
 }
 
+// Content-Security-Policy, built from what the app loads: its own bundle and self-hosted fonts (next/font), the API
+// origin, reCAPTCHA (script, frame, XHR), the landing page's Unsplash photos, and data:/blob: images (QR code, exported
+// PNGs, screenshots). Stripe Checkout and LinkedIn are plain navigations/links, which CSP does not govern.
+// 'unsafe-inline' for scripts is the price of a static policy: Next's bootstrap scripts are inline, and a nonce would
+// force every page to render dynamically (see docs/01-app/02-guides/content-security-policy.md). 'unsafe-eval' and
+// the dev server's websocket are development only and never reach a production build.
+const isDev = process.env.NODE_ENV === "development";
+const apiOrigin = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").origin;
+  } catch {
+    return "";
+  }
+})();
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://images.unsplash.com https://www.gstatic.com https://www.google.com",
+  "font-src 'self' data:",
+  `connect-src 'self' ${apiOrigin} https://www.google.com/recaptcha/${isDev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const securityHeaders = [
+  // Report-Only until signed-in pages and a real reCAPTCHA key have been loaded under it (only public pages were
+  // checked, with no violations). To enforce, rename this key to "Content-Security-Policy".
+  { key: "Content-Security-Policy-Report-Only", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   // The new desk was briefly served at /desk; it is the Working Desk now. The #T5.1 fragment survives the redirect.
   async redirects() {
     return [
+      // Stripe's cancel_url (backend services/billing.checkout_params) is /checkout?cancelled=1.
+      { source: "/checkout", has: [{ type: "query", key: "cancelled" }], destination: "/checkout/cancel", permanent: false },
       { source: "/desk", destination: "/app/desk", permanent: false },
       // My Learnings gave way to My Submissions in the menu (2026-10-15).
       { source: "/app/learnings", destination: "/app/submissions", permanent: false },

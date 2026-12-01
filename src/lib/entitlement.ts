@@ -1,18 +1,16 @@
 /**
- * Course entitlement — whether this account may use GRC 101.
+ * Course entitlement: whether this account may use GRC 101. The server owns it and this is the only client-side read.
  *
- * The server owns it. `free_access` is a column stamped on the account at signup while free seats
- * remain (backend `FREE_ACCESS_LIMIT`: 0 on local and staging, 100 in production), so the client
- * only has to read what it is told. It replaced a localStorage flag that a fake checkout page set
- * — which meant anyone past the cap could grant themselves a seat by filling in a card form that
- * charged nothing.
+ * `enrolled` on GET /me is the backend's own answer (services/billing.is_entitled): always true while payments are not
+ * required, an active enrollment row (purchase, free beta, admin grant) once they are. `free_access` is the older
+ * free-seat column and is only the fallback for a backend that does not send `enrolled` yet.
  *
- * ponytail: still a UI gate — the API does not check entitlement per endpoint, so the content is
- * reachable with a token whatever this says. That only becomes a real hole when access is worth
- * money; wire it into `deps.require_active_access` before charging anyone.
+ * ponytail: still a UI gate; the course routes enforce it themselves with 402 (require_enrollment), which lib/api.ts
+ * turns into a trip to /checkout.
  */
 import type { User } from "./auth";
 
 export function isEntitled(user: User | null | undefined): boolean {
-  return !!user?.freeAccess;
+  if (!user) return false;
+  return typeof user.enrolled === "boolean" ? user.enrolled : !!user.freeAccess;
 }

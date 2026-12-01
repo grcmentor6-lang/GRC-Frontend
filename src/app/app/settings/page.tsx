@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authApi, passwordRules, type MePatchRequest } from "@/lib/auth";
@@ -10,6 +10,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { Field, TextInput, Select, PrimaryBtn } from "@/components/ui/forms";
 import { UniversitySelect } from "@/components/ui/university-select";
 import { COUNTRIES, DIAL_CODES, findCountry } from "@/lib/countries";
+import { billingApi, formatMoney, type BillingState } from "@/lib/checkout";
 import { CURRENT_PLAN, UPCOMING_PLANS } from "@/lib/billing";
 import { formatAccessDate } from "@/components/app/access-chip";
 import { ACCESS_WEEKS, COUNTS, SHARE_BONUS_WEEKS } from "@/lib/programme";
@@ -321,6 +322,14 @@ function DataPanel() {
 
 function BillingPanel() {
   const { user } = useAuth();
+  const [billing, setBilling] = useState<BillingState | null>(null);
+  useEffect(() => {
+    let off = false;
+    billingApi.get().then((b) => { if (!off) setBilling(b); }, () => { /* panel falls back to the plain plan card */ });
+    return () => { off = true; };
+  }, []);
+  const purchase = billing?.purchase ?? null;
+  const free = !billing || !billing.paymentsRequired || billing.enrollment?.source === "free_beta";
   const plan = CURRENT_PLAN;
   const accessLabel = formatAccessDate(user?.accessExpiresOn ?? null);
   const accessExpired = !!user?.accessExpiresOn && new Date(user.accessExpiresOn) < new Date();
@@ -339,7 +348,7 @@ function BillingPanel() {
               <p className="text-[12.5px] text-indigo-100 mt-0.5">{plan.blurb}</p>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-[20px] font-semibold tracking-tight">Free beta</div>
+              <div className="text-[20px] font-semibold tracking-tight">{free ? "Free beta" : purchase ? formatMoney(purchase.amount, purchase.currency) : "Enrolled"}</div>
               <div className="text-[11.5px] text-indigo-200">{ACCESS_WEEKS} weeks&apos; access from your start date{accessLabel ? ` · until ${accessLabel}` : ""}</div>
             </div>
           </div>
@@ -355,7 +364,7 @@ function BillingPanel() {
         <div className="bg-white px-6 py-3.5 space-y-2">
           <div className="flex items-center gap-2 text-[12px] text-slate-500">
             <Icon name="check" size={14} className="text-emerald-500 shrink-0" strokeWidth={2.5} />
-            Foundations course unlocked free for the beta — your certificate and completed work
+            {free ? "Foundations course unlocked free for the beta" : "Foundations course unlocked"}, your certificate and completed work
             stay yours after your access ends.
           </div>
           {accessLabel && (
@@ -370,6 +379,23 @@ function BillingPanel() {
           )}
         </div>
       </div>
+
+      {purchase && (
+        <SettingsCard title="Your purchase" desc="GRC 101, one-time payment.">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px]">
+            <dt className="text-slate-500">Date</dt>
+            <dd className="text-slate-800">{new Date(purchase.purchasedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</dd>
+            <dt className="text-slate-500">Amount</dt>
+            <dd className="text-slate-800">{formatMoney(purchase.amount, purchase.currency)}{purchase.amountTax > 0 ? ` (includes ${formatMoney(purchase.amountTax, purchase.currency)} tax)` : ""}</dd>
+            <dt className="text-slate-500">Status</dt>
+            <dd className="text-slate-800 capitalize">{purchase.status}{purchase.refundedAt ? " (refunded)" : ""}</dd>
+            {purchase.receiptUrl && (<>
+              <dt className="text-slate-500">Receipt</dt>
+              <dd><a href={purchase.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 no-underline hover:underline">View receipt</a></dd>
+            </>)}
+          </dl>
+        </SettingsCard>
+      )}
 
       {/* Upgrade preview */}
       <SettingsCard title="Plans & upgrades" desc="Higher tracks unlock as you progress. Pricing is announced before launch.">

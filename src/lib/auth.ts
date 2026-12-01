@@ -39,6 +39,8 @@ export interface User {
   /** Holds a free GRC 101 seat. Granted at signup while seats remain under the backend's
    *  FREE_ACCESS_LIMIT, and never withdrawn once given. */
   freeAccess: boolean;
+  /** The backend's entitlement answer for GRC 101 (always true while payments are off). Absent on an older backend. */
+  enrolled?: boolean;
   /** Reminder emails (weekly plan, last-day list, quiet nudge, access end). On by default. */
   emailReminders: boolean;
   /** The desk's order is lifted for this account (backend DESK_OPEN_FOR, a testing shortcut). Absent = false. */
