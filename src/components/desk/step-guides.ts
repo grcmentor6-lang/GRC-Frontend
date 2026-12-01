@@ -925,6 +925,8 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Click the reply you would send. Your choice is locked once you click, and you then see whether it was the best reply, and why.",
       onEnter: () => replyBox()?.scrollIntoView({ block: "center" }),
       getEl: () => $('[data-guide="message-result"]') ?? replyBox(),
+      // On the heading, never on an option: the cursor at the box's middle sat on reply C and read as "pick this one".
+      pointAt: () => (replyBox()?.querySelector("p") as HTMLElement | null) ?? null,
       nextWhen: () => !!$('[data-guide="message-result"]'),
       doIt: "Choose your reply",
     },
