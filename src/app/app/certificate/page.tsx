@@ -210,7 +210,7 @@ export default function CertificatePage() {
                 ))}
               </ul>
               <p className="border-t border-[#E9ECF1] px-4 py-2.5 text-[12.5px] leading-relaxed text-[#5B6474]">
-                The certificate records verified work, not a score. The weekly knowledge checks are practice and do not count; the two exams are the only pass marks. An exam not passed in two attempts opens again after 7 days. Both exams at 85 % or more at the first attempt earns it with distinction.
+                The certificate records completed work, not a score: decisions, row checks, Inbox replies and Tech Labs are checked against answer keys; the other steps are recorded as completed by you. The weekly knowledge checks are practice and do not count; the two exams are the only pass marks. An exam not passed in two attempts opens again after 7 days. Both exams at 85 % or more at the first attempt earns it with distinction.
               </p>
             </section>
           )}

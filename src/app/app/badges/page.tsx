@@ -14,7 +14,7 @@ import { BADGES, CAPSTONE, DIST_AVG, DIST_MIN, NO_BADGE, PASS, badgeOfTask, crit
 
 /**
  * Badges — the GRC 101 method badges (pack v1.9.0): one per family of GRC work methods the mentee
- * practises on graded deliverables, plus the capstone. Read from the Working Desk's progress and the
+ * practises on submitted deliverables, plus the capstone. Read from the Working Desk's progress and the
  * task scores the server releases at submission (GET /me/record: each pick re-checked against its key).
  */
 export default function BadgesPage() {
@@ -95,7 +95,7 @@ function BadgesBody({ desk, p, scores }: { desk: Desk; p: Progress; scores: Scor
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827]">Badges</h1>
           <p className="max-w-3xl text-[13.5px] text-[#5B6474]">
-            One badge for each family of GRC work methods you practise on graded deliverables, and a capstone for holding all of them. A badge is worked out from
+            One badge for each family of GRC work methods you practise on deliverables you submit (scored where an answer key exists), and a capstone for holding all of them. A badge is worked out from
             the tasks you submit on the Working Desk and their released scores; nothing here is awarded by hand.
           </p>
         </div>

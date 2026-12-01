@@ -48,7 +48,7 @@ export const CAPSTONE: MethodBadge = {
   name: "GRC 101 Method Portfolio",
   family: "All GRC 101 method families",
   methods: "",
-  can: "Holds every GRC 101 method badge: has practised assessment, risk, regulatory and audit work, documentation, control testing, communication, third-party risk and quality assurance on graded deliverables of an ISO/IEC 27001 implementation.",
+  can: "Holds every GRC 101 method badge: has practised assessment, risk, regulatory and audit work, documentation, control testing, communication, third-party risk and quality assurance on deliverables submitted for an ISO/IEC 27001 implementation, scored where an answer key exists.",
   colour: "1F3864",
   icon: "star",
   earn: [],
