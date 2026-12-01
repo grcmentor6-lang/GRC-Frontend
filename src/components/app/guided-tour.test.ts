@@ -1,6 +1,6 @@
 // Where a guide card goes on a phone (guided-tour.tsx phonePlace): never over what it points at. Run: npx tsx <this file>
 import assert from "node:assert/strict";
-import { phonePlace, place, sidewaysBy, tipX } from "./guided-tour";
+import { clearOfWindow, phonePlace, place, sidewaysBy, tipX } from "./guided-tour";
 
 const VW = 390, VH = 844, FULL = 420, SHORT = 100;
 const box = (top: number, height: number, left = 20, width = 350) => ({ top, left, width, height });
@@ -78,5 +78,15 @@ console.log("guided-tour placement: ok");
   const d = phonePlace([{ top: 60, left: 20, width: 350, height: 760 }], 390, 844, 420, 100, null, [{ top: 776, left: 220, width: 150, height: 48 }]);
   assert.equal(d.fit, "dock");
   assert.ok(d.pos.top + 100 <= 776, "docked card clear of the launcher");
+}
+// The lit box never runs under the step's second window (T8.2 step 3, "One row, worked": SITL-ADD-16 over the row's start).
+{
+  const row = { top: 462, left: 200, width: 1040, height: 86 };
+  const win = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
+  assert.deepEqual(clearOfWindow(row, win(14, 205, 476, 635)), { top: 462, left: 496, width: 744, height: 86 }, "window over the row's start");
+  assert.deepEqual(clearOfWindow(row, win(900, 205, 476, 635)), { top: 462, left: 200, width: 694, height: 86 }, "window over the row's end");
+  assert.equal(clearOfWindow(row, win(1300, 205, 300, 635)), row, "window beside the row");
+  assert.equal(clearOfWindow(row, win(500, 300, 200, 500)), row, "window in the middle: left as it is");
+  assert.equal(clearOfWindow(row, null), row);
 }
 console.log("guided-tour sideways and launcher: ok");

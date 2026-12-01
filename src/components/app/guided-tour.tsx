@@ -271,6 +271,25 @@ function stickyLeft(el: HTMLElement): number {
  * scroll the step starts. Owner, 30 Nov 2026: in a register that scrolls sideways the pointer and the hole drifted onto
  * another cell.
  */
+type Rect = { top: number; left: number; width: number; height: number };
+/** The target with the part under the step's second window (`alsoShow`, a document floating beside the table) cut off,
+ *  so the lit box never runs underneath that window: it lights what shows of the row, next to the window. Only an edge
+ *  the window covers from end to end is cut; a window sitting in the middle of the target leaves it as it is. */
+export function clearOfWindow<T extends Rect>(t: T | null, w: { top: number; left: number; right: number; bottom: number } | null): T | Rect | null {
+  if (!t || !w) return t;
+  const right = t.left + t.width, bottom = t.top + t.height, GAP = 6;
+  if (w.right <= t.left || w.left >= right || w.bottom <= t.top || w.top >= bottom) return t;
+  if (w.top <= t.top && w.bottom >= bottom) {
+    if (w.left <= t.left && w.right < right) return { top: t.top, left: w.right + GAP, width: right - w.right - GAP, height: t.height };
+    if (w.right >= right && w.left > t.left) return { top: t.top, left: t.left, width: w.left - GAP - t.left, height: t.height };
+  }
+  if (w.left <= t.left && w.right >= right) {
+    if (w.top <= t.top && w.bottom < bottom) return { top: w.bottom + GAP, left: t.left, width: t.width, height: bottom - w.bottom - GAP };
+    if (w.bottom >= bottom && w.top > t.top) return { top: t.top, left: t.left, width: t.width, height: w.top - GAP - t.top };
+  }
+  return t;
+}
+
 export function revealX(el: HTMLElement | null) {
   if (!el) return;
   for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
@@ -764,7 +783,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     // into view sideways once; scrolled away by the learner afterwards, it is not fought over.
     const pt = s.pointAt?.() ?? null;
     if (pt !== last.point) { last.point = pt; revealX(pt); }
-    const raw = visibleRect(s.getEl());
+    const raw = clearOfWindow(visibleRect(s.getEl()), s.alsoShow?.()?.getBoundingClientRect() ?? null);
     // A rect is measured in viewport pixels, the hole and the card are drawn in the page's zoomed
     // ones. Convert here, once, so everything downstream is already in the units it is written in.
     const z = appZoom();
