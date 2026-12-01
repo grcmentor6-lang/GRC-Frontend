@@ -418,16 +418,37 @@ const gapStudy = (col: string, clause: string) => [...document.querySelectorAll<
 const MM = "Ref-Maturity Model";
 /** A question in its row answered from a Learn › Reference page (F2.2 step 4), with no part 2: openPage's cards, the page
  *  read, then askFromQR's pick, feedback and Mark complete. */
-const askOnlyFromPage = (n: number, question: string, id: string, read: string): TourStep[] => {
+/** A window's table row by its first cell (a card that names a row scrolls the window to it: the rows are below the fold of a short window). */
+const rowIn = (win: string, first: string) => [...document.querySelectorAll<HTMLElement>(`${win} tr`)].find((tr) => tr.querySelector("td, th")?.textContent?.trim().startsWith(first)) ?? null;
+/** The row at the top of the window's scrolling pane, under its sticky heading row (scrollIntoView alone leaves it beneath the heading). */
+const showRow = (win: string, first: string) => {
+  const row = rowIn(win, first);
+  if (!row) return;
+  row.scrollIntoView({ block: "start" });
+  let pane = row.parentElement;
+  while (pane && !(pane.scrollHeight > pane.clientHeight && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement;
+  const head = row.closest("table")?.querySelector("thead");
+  if (pane && head && getComputedStyle(head).position === "sticky") pane.scrollTop -= head.getBoundingClientRect().height + 4;
+};
+const askOnlyFromPage = (n: number, question: string, id: string, read: string, focus?: string): TourStep[] => {
   const qr = askOnlyFromQR(n, question, "", read);
   const pick = qr.findIndex((c) => c.title === "Pick and check");
   return [
     { ...qr[0], tips: [{ kind: "unsure", text: `The answer is in **${id}**, in Learn › Reference pages. The next cards take you there.` }] },
     ...openPage(id, "It opens beside the step."),
-    { title: id.replace("Ref-", ""), icon: "book", body: read, getEl: () => $(pageWindow(id)) },
+    { title: id.replace("Ref-", ""), icon: "book", body: read, getEl: () => $(pageWindow(id)), onEnter: focus ? () => showRow(pageWindow(id), focus) : undefined },
     { ...qr[pick], onEnter: () => shutPage(id) },
     ...qr.slice(pick + 1),
   ];
+};
+/** A decision step's cards with a second source opened after the first one is read (the Read first list names both). */
+const withSecondSource = (cards: TourStep[], after: string, extra: TourStep[], shut: () => void): TourStep[] => {
+  const i = cards.findIndex((c) => c.title === after.replace("Ref-", ""));
+  const out = [...cards.slice(0, i + 1), ...extra, ...cards.slice(i + 1)];
+  const pick = out.findIndex((c) => c.title === "Pick and check");
+  const enter = out[pick].onEnter;
+  out[pick] = { ...out[pick], onEnter: () => { enter?.(); shut(); } };
+  return out;
 };
 /** A question in its row whose part 2 is worked in the step's screen (F2.2 step 5): the question, its feedback, then the
  *  button that opens the screen. No source to open: the situation and the step's work so far hold what it is decided on. */
@@ -450,14 +471,16 @@ const PORTAL = "Ref-Policy portal";
 const LEAD_COL = "Top management commitment (Clause 5.1)?";
 /** A question in its row answered from a section of a Policy Library document (T3.1 step 3), with no part 2: openDoc's
  *  cards, the section read, then askFromQR's pick, feedback and Mark complete. */
-const askOnlyFromDoc = (n: number, question: string, id: string, sec: string, read: string): TourStep[] => {
+const askOnlyFromDoc = (n: number, question: string, id: string, sec: string, read: string, focus?: string): TourStep[] => {
   const qr = askOnlyFromQR(n, question, "", read);
   const pick = qr.findIndex((c) => c.title === "Pick and check");
   const at = () => $(`${docWindow(id)} section[data-sec="${sec}"]`);
   return [
     { ...qr[0], tips: [{ kind: "unsure", text: `The answer is in **${id} Section ${sec}**, in Policies › Policy Library. The next cards take you there.` }] },
     ...openDoc(id, "It opens beside the step."),
-    { title: `Section ${sec}`, icon: "book", body: read, getEl: () => at() ?? $(docWindow(id)), onEnter: () => at()?.scrollIntoView({ block: "start" }) },
+    focus
+      ? { title: `Section ${sec}`, icon: "book", body: read, getEl: () => $(docWindow(id)), onEnter: () => { at()?.scrollIntoView({ block: "start" }); showRow(docWindow(id), focus); } }
+      : { title: `Section ${sec}`, icon: "book", body: read, getEl: () => at() ?? $(docWindow(id)), onEnter: () => at()?.scrollIntoView({ block: "start" }) },
     { ...qr[pick], onEnter: () => shutDoc(id) },
     ...qr.slice(pick + 1),
   ];
@@ -655,6 +678,9 @@ const rvCell = (col: string, row: number) => $(`${RVSET} [aria-label="${col}, ro
 const ncrCell = (col: string, row: number) => $(`${LINCR} [aria-label="${col}, row ${row}"]`) as HTMLSelectElement | HTMLTextAreaElement | null;
 const RVQ = "RV-Q fixed questions";
 
+/** The Inbox thread's reply options (chat.tsx: the block under the "Choose your reply" heading). */
+const replyBox = () => [...document.querySelectorAll<HTMLElement>('[id^="msg-"] p')].find((p) => p.textContent?.trim() === "Choose your reply")?.parentElement ?? null;
+
 export const STEP_GUIDES: Record<string, TourStep[]> = {
   "F1.1-1": [
     {
@@ -749,19 +775,42 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
         // waitFor, not nextWhen: Save is one click and final, so the walk moves on by itself once it lands. With nextWhen the
         // card stayed on "Tick all four rules and click Save" after the save (tester, 4 Nov).
         waitFor: () => !!$('#act-3 [data-guide="part-two"] [data-saved]'),
-        pointAt: () => $('#act-3 [data-guide="attest-save"]'),
+        // The first rule not yet ticked, then Save: the arrow follows what the card says to do.
+        pointAt: () => [...document.querySelectorAll<HTMLInputElement>('#act-3 [data-guide="part-two"] input[type="checkbox"]')].find((c) => !c.checked) ?? $('#act-3 [data-guide="attest-save"]'),
         doIt: "Tick all four rules and click Save",
       },
       {
         title: "Last, sign the undertaking",
         icon: "file",
-        body: "With the rules saved, you sign the undertaking.",
-        steps: [
-          { lead: "Click **Open and sign**", text: "The undertaking opens as a letter. Read it." },
-          { lead: "Type your full name and mentee ID", text: "Your mentee ID is in the letter's address." },
-          { lead: "Sign in the box, then click **Sign**", text: "From step 4 on, you work with data." },
-        ],
+        body: "With the rules saved, the undertaking is ready to sign. Click **Open and sign**: it opens as a letter. Read it.",
         getEl: () => $('#act-3 [data-guide="part-two"]'),
+        pointAt: () => [...document.querySelectorAll<HTMLElement>("#act-3 button")].find((x) => /^Open and sign/.test(x.innerText.trim())) ?? null,
+        waitFor: () => !!$('[aria-label="Mentee Undertaking"]'),
+        skip: () => !!$('[aria-label="Mentee Undertaking"]') || [...document.querySelectorAll<HTMLElement>("#act-3 button")].some((x) => /^View signed copy/.test(x.innerText.trim())),
+        doIt: "Click Open and sign",
+      },
+      {
+        title: "Sign the letter",
+        icon: "edit",
+        body: "Fill the letter's signature block, then sign.",
+        steps: [
+          { lead: "Type your full name", text: "First and last name." },
+          { lead: "Type your mentee ID", text: "Copy the one highlighted in the letter's address, at the top." },
+          { lead: "Sign in the box, then click **Sign**", text: "Draw with the mouse, or click **Type instead**. From step 4 on, you work with data." },
+        ],
+        getEl: () => $('[aria-label="Mentee Undertaking"] article'),
+        pointAt: () => {
+          const L = '[aria-label="Mentee Undertaking"]';
+          const name = $(`${L} input[placeholder="First and last name"]`) as HTMLInputElement | null;
+          const id = $(`${L} input[placeholder="As addressed above"]`) as HTMLInputElement | null;
+          const sign = [...document.querySelectorAll<HTMLButtonElement>(`${L} footer button`)].find((x) => x.innerText.trim() === "Sign");
+          if (name && name.value.trim().split(/\s+/).filter(Boolean).length < 2) return name;
+          if (id && !id.value.trim()) return id;
+          return sign && !sign.disabled ? sign : $(`${L} [aria-label="Signature"]`);
+        },
+        nextWhen: () => !!$('[aria-label="Mentee Undertaking"] [aria-label="Signed electronically"]'),
+        skip: () => !$('[aria-label="Mentee Undertaking"]') && [...document.querySelectorAll<HTMLElement>("#act-3 button")].some((x) => /^View signed copy/.test(x.innerText.trim())),
+        doIt: "Fill the name and the mentee ID, then sign",
       },
     ],
     "This button unlocks once the rules are saved and the undertaking is signed.",
@@ -853,6 +902,31 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
         { kind: "note", text: "The step cannot be completed until you have replied." },
       ],
       getEl: () => $('[data-guide="message-notice"]') ?? $('[data-guide-section="inbox"]'),
+    },
+    {
+      title: "Open the Inbox",
+      icon: "inbox",
+      body: "Click **Inbox** on the toolbar. The message from the notice is the one waiting for your reply.",
+      getEl: () => $('[data-guide-section="inbox"]'),
+      waitFor: () => !!$('[id^="msg-"]'),
+      skip: () => !!$('[id^="msg-"]'),
+      doIt: "Click Inbox",
+    },
+    {
+      title: "Read the message",
+      icon: "inbox",
+      body: "Read the message and the **Read first** line under it: it names what this decision tests. Scroll the Inbox window if the message is taller than it.",
+      getEl: () => [...document.querySelectorAll<HTMLElement>('[id^="msg-"]')].find((m) => /Choose your reply/.test(m.innerText)) ?? $('[id^="msg-"]'),
+      skip: () => !!$('[data-guide="message-result"]'),
+    },
+    {
+      title: "Choose your reply",
+      icon: "inbox",
+      body: "Click the reply you would send. Your choice is locked once you click, and you then see whether it was the best reply, and why.",
+      onEnter: () => replyBox()?.scrollIntoView({ block: "center" }),
+      getEl: () => $('[data-guide="message-result"]') ?? replyBox(),
+      nextWhen: () => !!$('[data-guide="message-result"]'),
+      doIt: "Choose your reply",
     },
     {
       title: "Finish here",
@@ -2528,7 +2602,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.5.1 Policies for information security**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for a register of the policies in force: your POL-SET of T3.1, **M2610-00001_T3.1_POL-SET_v1.xlsx**." },
-        { lead: "G", text: "Level 2, because the list is Manila's own and never reviewed: next, **move to the Group policy register, used in every office, reviewed yearly**; measure, **% of policies within review date, target 100%, each quarter**." },
+        { lead: "G", text: "Level 2, because the list is Manila's own and never reviewed. Choose the option that reads **Next: move to the Group policy register, used in every office, reviewed yearly. Level 4 measure: % of policies within review date, target 100%, each quarter.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); sprintCell(1, "F Evidence ref", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => sprintCell(1, "F Evidence ref", 2)?.closest("tr") ?? null,
@@ -2935,7 +3009,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.5.37 Documented operating procedures**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for an operating procedure with its document-control block: your LI-DOC of step 2, **M2610-00001_T6.2_LI-DOC_v1.xlsx**." },
-        { lead: "G", text: "Level 2, the wiki Manila's own way: next, **move them to the Group library under SITL-POL-000 Section 7.1, reviewed yearly**; measure, **% of procedures within review date, target 100%, quarterly**." },
+        { lead: "G", text: "Level 2, the wiki is Manila's own way. Choose the option that reads **Next: move them to the Group library under SITL-POL-000 Section 7.1, reviewed yearly. Level 4 measure: % of procedures within review date, target 100%, quarterly.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); sprintCell(5, "F Evidence ref", row62("A.5.37"))?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => sprintCell(5, "F Evidence ref", row62("A.5.37"))?.closest("tr") ?? null,
@@ -3284,7 +3358,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.5.14 Information transfer**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for a register of the external transfers, each with its agreement. Section 7 of your LI-SCOPE (F2.1) lists the interfaces where information crosses the boundary, with A.5.14 as their control: **M2610-00001_F2.1_LI-SCOPE_v1.docx**." },
-        { lead: "G", text: "Level 2, because the file transfer guide is Manila's own and never reviewed: next, **a Group transfer procedure under SITL-POL-011, every office, reviewed yearly**; measure, **% of client files sent encrypted, target 100%, monthly**." },
+        { lead: "G", text: "Level 2, because the file transfer guide is Manila's own and never reviewed. Choose the option that reads **Next: a Group transfer procedure under SITL-POL-011, every office, reviewed yearly. Level 4 measure: % of client files sent encrypted, target 100%, monthly.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); sprintCell(2, "F Evidence ref", 11)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => sprintCell(2, "F Evidence ref", 11)?.closest("tr") ?? null,
@@ -4523,7 +4597,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.5.29 Information security during disruption**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for the continuity plan's security arrangements. No file you handed in holds them, but Manila's plan does (SPR-09): its new item, **M2610-00001_T8.2_LI-A.5.29-01_v1.pdf**." },
-        { lead: "G", text: "Level 2, because the plan is Manila's own and never reviewed: next, **the Group continuity procedure for its security rules, every office, reviewed yearly**; measure, **% of security checks passed per DR test, target 100%**." },
+        { lead: "G", text: "Level 2, because the plan is Manila's own and never reviewed. Choose the option that reads **Next: Group continuity procedure for its security rules, every office, reviewed yearly. Level 4 measure: % of security checks passed per DR test, target 100%.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); c82("F Evidence ref", "A.5.29")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => c82("F Evidence ref", "A.5.29")?.closest("tr") ?? null,
@@ -4919,7 +4993,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.7.1 Physical security perimeters**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for the marked floor plan: your PHY-WALK, **M2610-00001_T9.1_PHY-WALK_v1.xlsx**." },
-        { lead: "G", text: "Already Level 3, the Group's way: next, close the gap the walkthrough found, **keep the fire exit shut and its alarm on, checked daily**; measure, **% of fire doors passing the monthly alarm test, target 100%, monthly**." },
+        { lead: "G", text: "Already Level 3, the Group's way, so the next action closes the gap the walkthrough found. Choose the option that reads **Next: keep the fire exit shut and its alarm on, checked daily. Level 4 measure: % of fire doors passing the monthly alarm test, target 100%, monthly.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); sprintCell(10, "F Evidence ref", row10("A.7.1"))?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => sprintCell(10, "F Evidence ref", row10("A.7.1"))?.closest("tr") ?? null,
@@ -5019,6 +5093,8 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
         { kind: "note", text: "An exception counts only if the system owner **and** the CISO approved it, it has a compensating control, and it has not expired on 30 November." },
       ],
       getEl: () => $(VULR),
+      // The first of the other rows, so the table brings its Class, Due date and Status columns into view and the card keeps off that row.
+      pointAt: () => vulCell("Class (R24)", 3),
     },
     checkRowsCard("Once every finding has its three values, click **Check my answers**. Class, due date and status are checked together; each row shows its answer and why. Your rows lock then, so look them over first."),
     finish("**Mark step complete** unlocks once your answers are checked."),
@@ -5255,7 +5331,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.8.3 Information access restriction**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for the access rules by system and role: your ACC-RULES of T7.1, **M2610-00001_T7.1_ACC-RULES_v1.xlsx**." },
-        { lead: "G", text: "Level 2, Manila's own role matrix: next, **the Group access rules matrix, in every office, reviewed yearly**; measure, **% of client folders open only to their roles, target 100%, quarterly**." },
+        { lead: "G", text: "Level 2, because the role matrix is Manila's own. Choose the option that reads **Next: the Group access rules matrix, in every office, reviewed yearly. Level 4 measure: % of client folders open only to their roles, target 100%, quarterly.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); c92("F Evidence ref", "A.8.3")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => c92("F Evidence ref", "A.8.3")?.closest("tr") ?? null,
@@ -5651,7 +5727,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.8.20 Networks security**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for the network devices' configurations checked against their baselines: your CFG-BASE of step 1 holds the core firewall's rows, **M2610-00001_T10.1_CFG-BASE_v1.xlsx**." },
-        { lead: "G", text: "Level 2, because SITL-POL-011's yearly review is overdue: next, **the Group reviews SITL-POL-011 and then yearly**; measure, **% of network devices matching their baseline, target 100%, quarterly**." },
+        { lead: "G", text: "Level 2, because SITL-POL-011's yearly review is overdue. Choose the option that reads **Next: the Group reviews SITL-POL-011 (overdue) and then yearly. Level 4 measure: % of network devices matching their baseline, target 100%, quarterly.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); s12Cell("F Evidence ref", "A.8.20")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => s12Cell("F Evidence ref", "A.8.20")?.closest("tr") ?? null,
@@ -5684,8 +5760,24 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
 
   // T10.1 steps 8–10: three questions answered from what the control requires; no part 2.
   "T10.1-8": askOnlyFromPage(8, "which control has the gap when the guest Wi-Fi can reach the internal file server.", "LI-A.8.22", "Read **What it requires** in the note, all three items: what A.8.22 asks of zones, of the traffic between them and of guest networks. Then hold each of the three options against it."),
-  "T10.1-9": askOnlyFromPage(9, "what you record when a database's encryption key sits in plain text on the same server as the database.", "LI-A.8.24", "Read **What it requires** in the note: what A.8.24 asks of keys through their life. Then hold each of the three options against it."),
-  "T10.1-10": askOnlyFromPage(10, "which controls apply when production customer data is copied to a test system without masking.", "LI-A.8.11", "Read **What it requires** in the note: where A.8.11 asks for data to be masked. Then open **LI-A.8.33** (Test information, in Learn › Reference pages) and read how it treats test data. Hold each of the three options against both."),
+  "T10.1-9": withSecondSource(
+    askOnlyFromPage(9, "what you record when a database's encryption key sits in plain text on the same server as the database.", "LI-A.8.24", "Read **What it requires** in the note: what A.8.24 asks of keys through their life. Its point 3 sends you to **SITL-STD-001 Section 6**; the next cards open it. Then hold each of the three options against both."),
+    "LI-A.8.24",
+    [
+      ...openDoc("SITL-STD-001", "It opens beside the step. Then click **Section 6**."),
+      { title: "Section 6", icon: "book", body: "Read **Section 6**, the handling matrix, in its **Storage** row: what each tier requires of how it is stored. Then hold each of the three options against it and the page.", getEl: () => $(docWindow("SITL-STD-001")), onEnter: () => { $(`${docWindow("SITL-STD-001")} section[data-sec="6"]`)?.scrollIntoView({ block: "start" }); showRow(docWindow("SITL-STD-001"), "Storage"); } },
+    ],
+    () => shutDoc("SITL-STD-001"),
+  ),
+  "T10.1-10": withSecondSource(
+    askOnlyFromPage(10, "which controls apply when production customer data is copied to a test system without masking.", "LI-A.8.11", "Read **What it requires** in the note: where A.8.11 asks for data to be masked. Then the next cards open **LI-A.8.33** (Test information) for how it treats test data. Hold each of the three options against both."),
+    "LI-A.8.11",
+    [
+      ...openPage("LI-A.8.33", "It opens beside the step."),
+      { title: "LI-A.8.33", icon: "book", body: "Read **What it requires**, points 1 and 2: when production data may be used for testing, and what is done to it first. Then hold each of the three options against it and the page before.", getEl: () => $(pageWindow("LI-A.8.33")) },
+    ],
+    () => shutPage("LI-A.8.33"),
+  ),
 
   // T10.1 step 11: CFG-BASE, CRY-REG and CIT-S12 named and handed in, in its row.
   "T10.1-11": [
@@ -6057,7 +6149,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **A.5.20 Addressing information security within supplier agreements**.",
       steps: [
         { lead: "F", text: "Sub-task 01 asks for each supplier's agreement held against the clause checklist: your VEN-CL of step 2, **M2610-00001_T7.2_VEN-CL_v1.xlsx**." },
-        { lead: "G", text: "Level 3 already (step 5): the Group checklist is in use, so the gap is the two older contracts. **At Level 3 already: bring the older contracts up to the checklist at renewal**; measure, **% of contracts fully covered, target 100%, quarterly**." },
+        { lead: "G", text: "Level 3 already (step 5): the Group checklist is in use, so the gap is the two older contracts. Choose the option that reads **At Level 3 already: bring the older contracts up to the checklist at renewal. Level 4 measure: % of contracts fully covered, target 100%, quarterly.**" },
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); s7Cell("F Evidence ref", "A.5.20")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => s7Cell("F Evidence ref", "A.5.20")?.closest("tr") ?? null,
@@ -6690,6 +6782,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       icon: "search",
       body: "Read the **LI-AUD** line: has an internal audit of the Manila ISMS been held? Then think back to your sheet Inputs (step 3): did every input have a file?",
       getEl: () => $(pageWindow(REVIEW_PACK)),
+      onEnter: () => showRow(pageWindow(REVIEW_PACK), "LI-AUD"),
     },
     {
       title: "Decide",
@@ -6806,7 +6899,7 @@ function t122Guides(): Record<string, TourStep[]> {
         : [c]);
   return {
     // T12.2 step 1: what Stage 1 reviews, from Ref-Certification card.
-    "T12.2-1": askOnlyFromPage(1, "what the Stage 1 audit mainly reviews.", CARD, "Read the **Stage 1 audit** row, then the **Stage 2 audit** and **Certification decision** rows: what each one covers. Then hold each of the three options against them."),
+    "T12.2-1": askOnlyFromPage(1, "what the Stage 1 audit mainly reviews.", CARD, "Read the **Stage 1 audit** row, then the **Stage 2 audit** and **Certification decision** rows: what each one covers. Then hold each of the three options against them.", "Stage 1 audit"),
 
     // T12.2 step 2, part 1: the certificate's cycle, from the same card. Part 2 opens from the row.
     "T12.2-2q": askThenCard(2, "how long a certification cycle lasts.", "Read the **Three-year cycle** and **Recertification** rows: how long the certificate is valid, and what happens each year. Then hold each of the three options against them.", "Part 2 is LI-CERT, sheet Facts: eight statements for your briefing, each placed at the audit that checks it."),
@@ -8029,7 +8122,7 @@ function t52Guides(): Record<string, TourStep[]> {
         body: "Take **A.5.26 Response to information security incidents**.",
         steps: [
           { lead: "F", text: "Sub-task 01 asks for an incident record with its timeline. No file you handed in holds one, but the incident tool logs every action of the 5 incidents: the new item **M2610-00001_T8.1_LI-A.5.26-01_v1.xlsx**." },
-          { lead: "G", text: "Level 2, Manila's own runbook: next, **Group playbooks replace the runbook, all offices, reviewed yearly**; measure, **% of incidents reviewed within 10 days, target 100%, monthly**." },
+          { lead: "G", text: "Level 2, because the runbook is Manila's own. Choose the option that reads **Next: Group playbooks replace the runbook, all offices, reviewed yearly. Level 4 measure: % of incidents reviewed within 10 days, target 100%, monthly.**" },
         ],
         onEnter: () => { shutPage("LI-Q fixed questions"); cit81("F Evidence ref", "A.5.26", 9)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => cit81("F Evidence ref", "A.5.26", 9)?.closest("tr") ?? null,
@@ -8523,7 +8616,7 @@ function t71Guides(): Record<string, TourStep[]> {
         body: "Take **A.5.15 Access control**.",
         steps: [
           { lead: "F", text: "Sub-task 01 asks for the access rules matrix by system and role: your **ACC-RULES**, M2610-00001_T7.1_ACC-RULES_v1.xlsx." },
-          { lead: "G", text: "Your step 4 put it at Level 3 already, so no step to Level 3: **Already Level 3. Gap: asset owners approve ACC-RULES**, the status gap; measure, **% of accounts matching ACC-RULES at review, target 100%, quarterly**." },
+          { lead: "G", text: "Your step 4 put it at Level 3 already, so there is no step to Level 3. Choose the option that reads **Already Level 3. Gap: asset owners approve ACC-RULES. Level 4 measure: % of accounts matching ACC-RULES at review, target 100%, quarterly.**" },
         ],
         onEnter: () => { shutPage("LI-Q fixed questions"); cit("F Evidence ref", "A.5.15")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => cit("F Evidence ref", "A.5.15")?.closest("tr") ?? null,
@@ -8994,7 +9087,7 @@ function t102Guides(): Record<string, TourStep[]> {
         body: "Take **A.8.25 Secure development life cycle**.",
         steps: [
           { lead: "F", text: "Sub-task 01 asks for a gate map of the life cycle: your SDLC-MAP of step 3, **M2610-00001_T10.2_SDLC-MAP_v1.xlsx**." },
-          { lead: "G", text: "Implemented at Level 3, the Group's way: next, **keep the Group life cycle and log each gate result**; measure, **% of releases passing every gate first time, target 90%, each quarter**." },
+          { lead: "G", text: "Implemented at Level 3, the Group's way. Choose the option that reads **Next: keep the Group life cycle and log each gate result. Level 4 measure: % of releases passing every gate first time, target 90%, each quarter.**" },
         ],
         onEnter: () => { shutPage("LI-Q fixed questions"); s13("F Evidence ref", "A.8.25")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => s13row("A.8.25"),
@@ -9024,7 +9117,7 @@ function t102Guides(): Record<string, TourStep[]> {
     ],
 
     // T10.2 steps 9 and 10: answered from the change procedure and from what the control requires; no part 2.
-    "T10.2-9": askOnlyFromDoc(9, "what change management expects of an emergency change applied at 02:00 without approval.", "SITL-POL-009", "6.1", "Read **Section 6.1**, the change procedure, and its emergency rows **E1** and **E2**: who authorises an emergency change, and what happens to it afterwards. Then hold each of the three options against it."),
+    "T10.2-9": askOnlyFromDoc(9, "what change management expects of an emergency change applied at 02:00 without approval.", "SITL-POL-009", "6.1", "Read **Section 6.1**, the change procedure, and its emergency rows **E1** and **E2**: who authorises an emergency change, and what happens to it afterwards. Then hold each of the three options against it.", "E1"),
     "T10.2-10": askOnlyFromPage(10, "which control has the gap when developers can write to the production database.", "LI-A.8.31", "Read **What it requires** in the note: what A.8.31 asks about how changes reach production and who may change it. Then hold each of the three options against it."),
 
     // T10.2 step 11: CHG-TEST, SDLC-MAP and CIT-S13 named and handed in, in its row.

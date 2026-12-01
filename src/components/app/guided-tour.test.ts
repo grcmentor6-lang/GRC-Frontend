@@ -118,6 +118,13 @@ console.log("guided-tour sideways and launcher: ok");
   const strip = { top: 520, left: 300, width: 500, height: 44 };
   const t = place({ top: 300, left: 300, width: 500, height: 270 }, 200, 1, { raised: null, also: null, focus: null, over: [strip] });
   assert.ok(t.top + 200 <= strip.top || t.top >= strip.top + strip.height || t.left + 360 <= strip.left || t.left >= strip.left + strip.width, "card on the lock strip");
+  // A target inside a floating window: the card goes beside the window, not on the entries under the target.
+  g.window = { innerWidth: 1280, innerHeight: 620 };
+  const win = { top: 55, left: 64, width: 547, height: 425 };
+  const clause = { top: 159, left: 78, width: 519, height: 241 };
+  const h = place(clause, 176, 1, { raised: null, also: null, focus: null, soft: [win], holder: win });
+  assert.ok(h.left >= win.left + win.width, "card on the window the target is in");
+  assert.equal(h.side, "right");
 }
 // A sideways scroll ends on a column's edge: the first column starting in the room is brought to its start.
 {

@@ -4,6 +4,7 @@
  * Run: npx tsx src/components/desk/guide-targets.test.ts
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { guideFor, STEP_GUIDES } from "./step-guides";
 import { STUDY, regOf } from "@/lib/desk/registers";
 
@@ -127,6 +128,21 @@ for (const [k, cards] of Object.entries(STEP_GUIDES)) {
     const cells = new Set(wait.replace(/\s+/g, " ").match(/\b\w*(?:Cell|cell|cellOf|cit|Cit|s|c)\d*\((?:[^()]|\([^()]*\))*\)/g) ?? []);
     if (cells.size > 1 && c.pointAt && !/fillRow|firstOpen|\?|find\(/.test(c.pointAt.toString())) unnamed.push(`${tag}: waits on ${cells.size} cells and its cursor stays on the first`);
   });
+}
+// A card that says "choose the option that reads **X**" quotes an option the list really holds, word for word (owner,
+// 1 Dec 2026: the six evidence steps paraphrased their G option).
+{
+  const opts = new Set<string>();
+  const walk = (v: unknown): void => { if (typeof v === "string") opts.add(v); else if (v && typeof v === "object") Object.values(v).forEach(walk); };
+  walk(JSON.parse(readFileSync(new URL("../../lib/desk/li-sprints.json", import.meta.url), "utf8")));
+  let quoted = 0;
+  for (const [k, cards] of Object.entries(STEP_GUIDES)) for (const c of cards) for (const st of c.steps ?? []) {
+    const m = st.text?.match(/option that reads \*\*(.+?)\*\*/);
+    if (!m) continue;
+    quoted++;
+    assert.ok(opts.has(m[1]), `${k} "${c.title}": the card quotes an option the list does not hold: ${m[1]}`);
+  }
+  assert.ok(quoted >= 10, `only ${quoted} quoted options found`);
 }
 assert.deepEqual(unnamed, [], unnamed.join("\n"));
 assert.ok(dictating > 60, `only ${dictating} cards with dictated values found: the pattern above has stopped matching`);

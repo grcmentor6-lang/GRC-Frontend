@@ -115,6 +115,9 @@ type Keep = {
    *  under one loses whatever sits there, its Next or Got it included (sweep, 30 Nov 2026: F1.1 step 3's last card had
    *  its Got it under Ask your mentor). Never covered, like `focus`. */
   over?: Box[];
+  /** The floating window the target is in: where it has no clear place beside the target, the card goes beside the window,
+   *  level with the target, its arrow across the window's edge. */
+  holder?: Box | null;
 };
 
 /** The page's own controls that float over the guide's layer (z 70), found by their data attributes. */
@@ -175,9 +178,17 @@ export function place(r: Box | null, th: number, zoom: number, keep: Keep = { ra
   const mx = r.left + r.width / 2, my = r.top + r.height / 2;
   const corners = [MARGIN, fitY(vh)].flatMap((top) => [MARGIN, fitX(vw)].map((left): Pos => ({ side: "float", top, left, arrow: 0 })))
     .sort((a, b) => Math.hypot(a.left + TIP_W / 2 - mx, a.top + th / 2 - my) - Math.hypot(b.left + TIP_W / 2 - mx, b.top + th / 2 - my));
+  const beside = keep.holder
+    ? (["right", "left"] as const).map((s): Pos => {
+        const top = fitY(r.top + r.height / 2 - th / 2);
+        const left = fitX(s === "right" ? keep.holder!.left + keep.holder!.width + GAP : keep.holder!.left - GAP - TIP_W);
+        return { side: s, top, left, arrow: clamp(r.top + r.height / 2 - top, 18, th - 18) };
+      })
+    : [];
   const tries: Pos[] = [
     ...sides.map((s) => at(r, s)),
     ...ends(r),
+    ...beside,
     ...(keep.focus ? [...all.map((s) => at(keep.focus!, s)), ...ends(keep.focus)] : []),
     float,
     ...corners,
@@ -285,6 +296,16 @@ export function clearOfWindow<T extends Rect>(t: T | null, w: { top: number; lef
     if (w.bottom >= bottom && w.top > t.top) return { top: t.top, left: t.left, width: t.width, height: w.top - GAP - t.top };
   }
   return t;
+}
+
+/** A target taller than the screen (the undertaking's letter) scrolls to the cell pointed at when that sits off screen,
+ *  or the Sign button at the letter's foot is never shown. Targets that fit are left to the tour's own scroll. */
+export function revealY(pt: HTMLElement | null, target: HTMLElement | null) {
+  if (!pt || !target || pt === target || !target.contains(pt)) return;
+  if (target.getBoundingClientRect().height <= window.innerHeight * 0.7) return;
+  const r = pt.getBoundingClientRect();
+  if (r.top >= 8 && r.bottom <= window.innerHeight - 8) return;
+  pt.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 export function revealX(el: HTMLElement | null) {
@@ -487,15 +508,26 @@ function moveAside(win: HTMLElement, avoid: HTMLElement[]): () => void {
   return () => { layer.style.visibility = prev; };
 }
 
-/** A window moved clear of one cell where a spot on screen allows it: below the cell's row, above it, or to either side. */
-function nudgeOff(win: HTMLElement, cell: HTMLElement) {
+/** A window moved clear of one cell where a spot on screen allows it: below the cell's row, above it, or to either side.
+ *  On a short screen no spot is clear because the window is too tall (1280x620, T8.2 step 3 "One row, worked": the
+ *  document covered the row's first columns): it is then made as tall as the room above or below the row allows
+ *  (at least 150px) and docked there. Returns what puts its size and place back when the card ends. */
+function nudgeOff(win: HTMLElement, cell: HTMLElement): () => void {
   const z = win.getBoundingClientRect().width / win.offsetWidth || 1;
   const c = cell.getBoundingClientRect();
   const [l, t, r, b] = [c.left / z - 12, c.top / z - 12, c.right / z + 12, c.bottom / z + 12];
   const w = win.offsetWidth, h = win.offsetHeight, vw = window.innerWidth / z, vh = window.innerHeight / z;
   const spots = [{ x: win.offsetLeft, y: b }, { x: win.offsetLeft, y: t - h }, { x: r, y: win.offsetTop }, { x: l - w, y: win.offsetTop }];
   const spot = spots.find((p) => p.x >= 0 && p.y >= 56 && p.x + w <= vw && p.y + h <= vh);
-  if (spot) { win.style.left = `${spot.x}px`; win.style.top = `${spot.y}px`; }
+  if (spot) { win.style.left = `${spot.x}px`; win.style.top = `${spot.y}px`; return () => {}; }
+  const below = vh - b - 12, above = t - 56;
+  const room = Math.max(below, above);
+  if (room < 150 || room >= h) return () => {};
+  const prev = { top: win.style.top, height: win.style.height, minHeight: win.style.minHeight };
+  win.style.height = `${Math.floor(room)}px`;
+  win.style.minHeight = "0px";
+  win.style.top = `${below >= above ? b : 56}px`;
+  return () => { win.style.top = prev.top; win.style.height = prev.height; win.style.minHeight = prev.minHeight; };
 }
 
 /** Whatever sits on top of the step's target (its centre or a corner) and is not the tour's own overlay. A floating
@@ -532,7 +564,7 @@ function clearCovering(s: TourStep): () => void {
         // that cell (F1.3 step 4 "Record yours" at 1280: SITL-ADD-16 sat on column A of the row), or off the row the card
         // lights (owner, 1 Dec 2026: T8.2 step 3 "One row, worked" at 1366, the document sat on the row's first columns).
         // It is never hidden: with no clear spot it stays, and the learner drags it.
-        else if (keep.has(win) && !win.contains(el) && !done.has(win)) { done.add(win); nudgeOff(win, el); }
+        else if (keep.has(win) && !win.contains(el) && !done.has(win)) { done.add(win); undo.push(nudgeOff(win, el)); }
         continue;
       }
       // Never the target's own layer: mid-scroll the centre lands on a neighbouring row of the same list, and
@@ -795,11 +827,14 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   const stepRef = useRef<TourStep | null>(null);
   /** Mirror of what's committed, so a tracking frame that measures no change costs nothing. Null
    *  forces the next measurement through (step change / reopen). */
-  const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string; tap?: string; point?: HTMLElement | null }>({ box: null, pos: null });
+  const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string; tap?: string; point?: HTMLElement | null; over?: boolean }>({ box: null, pos: null });
   // Undo for windows moved aside when the cell pointed at changed mid-card (reposition); run as the card ends.
   const recover = useRef<() => void>(() => {});
   // Where the do-it cursor's tip is, measured with the hole (tapAt).
   const [tap, setTap] = useState<{ left: number; top: number } | null>(null);
+  // The target is inside a modal that stacks above the tour (the undertaking's letter, z 75): the tour goes over it, or
+  // its card sits under the modal's backdrop, dimmed and unclickable (F1.1 step 3, "Last, sign the undertaking").
+  const [over, setOver] = useState(false);
 
   // Through a ref: a parent that passes fresh arrows on every render (the desk modal re-renders on
   // each keystroke) must not restart the step, which re-hid and re-showed the card per letter.
@@ -831,6 +866,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       const first = last.point === undefined;
       last.point = pt;
       revealX(pt);
+      revealY(pt, s.getEl());
       // The next cell along the row may sit under a window the first one was clear of: moved aside like the first.
       if (!first) { const prev = recover.current; const next = clearCovering(s); recover.current = () => { next(); prev(); }; }
     }
@@ -853,6 +889,12 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     }
     // The step's second window, when it is raised over the dim (it sits clear of the target): the
     // card keeps off it.
+    const modal = s.getEl()?.closest<HTMLElement>('[role="dialog"][aria-modal="true"]');
+    const above = !!modal && Number(getComputedStyle(modal).zIndex) >= 70;
+    if (last.over !== above) {
+      last.over = above;
+      setOver(above);
+    }
     const alsoEl = s.alsoShow?.() ?? null;
     const sameLayer = !!alsoEl && !!raw && topLayer(alsoEl) === topLayer(s.getEl());
     const av = sameLayer ? visibleRect(alsoEl) : null;
@@ -916,7 +958,12 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       // What the learner reads while filling the cell pointed at: its row, its table's column headings and the worked
       // example row (owner, 1 Dec 2026: T7.2 step 7, the card sat on the grey worked row and on the F and G headings).
       for (const n of readWith(focusEl)) { const b = inPage(shownPart(n)); if (b) soft.push(b); }
-      p = place(r, th, z, { raised, also: inPage(alsoEl && shownPart(alsoEl)), focus, soft, over });
+      // A target inside a floating window (a clause in the Quick Reference, a row of a reference page): the rest of that
+      // window is read with it, the entries above and below (T4.1 step 2, card 4: the card sat on the next clause).
+      const holder = tEl?.closest<HTMLElement>(FLOAT_WIN);
+      const hb = holder && holder !== tEl ? inPage(shownPart(holder)) : null;
+      if (hb) soft.push(hb);
+      p = place(r, th, z, { raised, also: inPage(alsoEl && shownPart(alsoEl)), focus, soft, over, holder: hb });
     }
     if (!last.pos || last.pos.side !== p.side || last.pos.top !== p.top || last.pos.left !== p.left || last.pos.arrow !== p.arrow) {
       last.pos = p;
@@ -984,9 +1031,10 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       revealX(n);
       revealX(stepRef.current?.pointAt?.() ?? null);
       const b = n.getBoundingClientRect();
-      if (!hidden(n)) return;
+      if (!hidden(n)) { revealY(stepRef.current?.pointAt?.() ?? null, n); return; }
       const tall = b.height > window.innerHeight * 0.7;
       n.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: tall ? "start" : inView(b) ? "nearest" : "center" });
+      if (tall) setTimeout(() => revealY(stepRef.current?.pointAt?.() ?? null, n), 450);
     };
 
     let raf = 0;
@@ -1211,7 +1259,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       : {};
 
   return createPortal(
-    <div data-guide-tour className="fixed inset-0 z-[70] pointer-events-none">
+    <div data-guide-tour className="fixed inset-0 z-[70] pointer-events-none" style={over ? { zIndex: 80 } : undefined}>
       {/* Targetless step (the welcome card) — nothing to cut a hole around, so dim the page flat.
           The cutout below can't do this: its shadow spreads from the off-screen sentinel box and
           never reaches the viewport. */}
