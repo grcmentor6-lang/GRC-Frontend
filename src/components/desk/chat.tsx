@@ -232,7 +232,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
         )}
         {picked && !fb && !notice && (failed ? (
           <p className="text-center text-[11.5px] text-[#92400E]">
-            Could not load the feedback. {failed}{" "}
+            Could not load the explanation. {failed}{" "}
             <button type="button" onClick={() => { setFailed(""); setTries((t) => t + 1); }} className="font-semibold underline underline-offset-2 focus-ring">Try again</button>
           </p>
         ) : <p className="text-center text-[11.5px] text-slate-500">The learning point appears after you submit {task.id}.</p>)}

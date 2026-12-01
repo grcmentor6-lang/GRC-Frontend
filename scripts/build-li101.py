@@ -1639,6 +1639,16 @@ def prune_old_programme(d: dict, wb) -> None:
             blob = json.dumps(d[k], ensure_ascii=False)
             d[k] = json.loads(blob.replace(old, new))
 
+    # ---- there is no weekly FAQ: the Help menu points at the AI mentor's Common questions tab (web lib/mentor-faq.ts), 1 Dec 2026
+    for old, new in (('Nobody answers live; the programme office answers "Report a problem" forms in the weekly FAQ.',
+                      "For a question about the programme, open Ask your mentor (bottom right): its Common questions tab answers the ones "
+                      "learners ask most, and Report a problem is in the same panel."),
+                     ("send the form; the programme office answers in the weekly FAQ",
+                      "send it from Ask your mentor (bottom right), where the Common questions tab also answers the questions learners ask most")):
+        for k in [k for k in d if k != "orgs"]:
+            blob = json.dumps(d[k], ensure_ascii=False)
+            if old.replace('"', '\\"') in blob:
+                d[k] = json.loads(blob.replace(old.replace('"', '\\"'), new))
     # ---- the pack's human checkpoints (HC1-HC6) are gone: nothing runs at them and no person reviews work (owner, 27 Nov 2026)
     d["tests"].pop("human", None)
     d["tests"].pop("hc", None)
