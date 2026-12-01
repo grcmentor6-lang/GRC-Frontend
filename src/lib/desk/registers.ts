@@ -3112,6 +3112,14 @@ const owns = (k: string, id: string) => k === id || k.startsWith(`${id} `);
 // Every column's description (col-what.ts), where the column does not carry its own.
 for (const [k, r] of Object.entries(REGISTERS)) for (const c of r.cols) if (!c.auto) c.what ??= COL_WHAT[k]?.[c.h] ?? COL_WHAT["*"][c.h];
 
+/** A working step keeps the table's first worked row in view when that row is an example of what the step fills: it is
+ *  not the learner's, and it holds a value in a column of the step. The others fold (work-kinds.tsx `pinWorked`). The
+ *  step panel's "grey row" sentence is written from the same test, so it never promises a row that is not shown. */
+export const pinsWorked = (reg: Register, desk: Desk, n: number): boolean => {
+  const r = reg.rows[0];
+  return !!r && !reg.mine(r, desk) && (reg.steps[n] ?? []).some((ci) => !!r[ci]);
+};
+
 export function regOf(taskId: string, n?: number): Register | undefined {
   if (n === undefined) return REGISTERS[taskId];
   return Object.entries(REGISTERS).find(([k, r]) => owns(k, taskId) && (r.on.includes(n) || r.handIn?.step === n))?.[1];

@@ -1,6 +1,6 @@
 // Where a guide card goes on a phone (guided-tour.tsx phonePlace): never over what it points at. Run: npx tsx <this file>
 import assert from "node:assert/strict";
-import { clearOfWindow, phonePlace, place, sidewaysBy, tipX } from "./guided-tour";
+import { clearOfWindow, colSnap, phonePlace, place, sidewaysBy, tipX } from "./guided-tour";
 
 const VW = 390, VH = 844, FULL = 420, SHORT = 100;
 const box = (top: number, height: number, left = 20, width = 350) => ({ top, left, width, height });
@@ -90,3 +90,39 @@ console.log("guided-tour placement: ok");
   assert.equal(clearOfWindow(row, null), row);
 }
 console.log("guided-tour sideways and launcher: ok");
+// The card keeps off what is read with the cell it has the learner fill (owner, 1 Dec 2026: T7.2 step 7, the card sat
+// above the lit row, on the grey worked row and the F and G column headings). With room beside the row it goes there.
+{
+  const g = globalThis as unknown as { window: { innerWidth: number; innerHeight: number } };
+  g.window = { innerWidth: 1366, innerHeight: 768 };
+  const row = { top: 330, left: 180, width: 704, height: 350 };
+  const cell = { top: 336, left: 620, width: 170, height: 30 };
+  const heads = { top: 110, left: 180, width: 704, height: 80 };
+  const worked = { top: 192, left: 180, width: 704, height: 130 };
+  const p = place(row, 175, 1, { raised: null, also: null, focus: cell, soft: [row, heads, worked] });
+  const card = { top: p.top, left: p.left, width: 360, height: 175 };
+  const hits = (b: { top: number; left: number; width: number; height: number }) => !(card.left + card.width <= b.left || card.left >= b.left + b.width || card.top + card.height <= b.top || card.top >= b.top + b.height);
+  assert.ok(!hits(row) && !hits(heads) && !hits(worked), `card ${JSON.stringify(card)} covers the row, its headings or the worked row`);
+  // Nowhere clear (a tall card on a short screen, the row across the whole width): the cell is never covered, and the
+  // place taken is the one that covers least, not the first with an arrow.
+  g.window = { innerWidth: 1280, innerHeight: 620 };
+  const wide = { top: 250, left: 0, width: 1280, height: 120 };
+  const c2 = { top: 260, left: 500, width: 200, height: 30 };
+  const q = place(wide, 420, 1, { raised: null, also: null, focus: c2, soft: [wide] });
+  const k2 = { top: q.top, left: q.left, width: 360, height: 420 };
+  assert.ok(k2.left + 360 <= c2.left || k2.left >= c2.left + c2.width || k2.top + 420 <= c2.top || k2.top >= c2.top + c2.height, "card on the cell pointed at");
+  const area = (k: { top: number; left: number }) => Math.max(0, Math.min(k.top + 420, wide.top + wide.height) - Math.max(k.top, wide.top)) * 360;
+  assert.ok(area(k2) <= area({ top: 14, left: 14 }), "a place that covers more of the row than a corner would");
+  // The "lock?" strip the card says to click is never under the card.
+  g.window = { innerWidth: 1366, innerHeight: 768 };
+  const strip = { top: 520, left: 300, width: 500, height: 44 };
+  const t = place({ top: 300, left: 300, width: 500, height: 270 }, 200, 1, { raised: null, also: null, focus: null, over: [strip] });
+  assert.ok(t.top + 200 <= strip.top || t.top >= strip.top + strip.height || t.left + 360 <= strip.left || t.left >= strip.left + strip.width, "card on the lock strip");
+}
+// A sideways scroll ends on a column's edge: the first column starting in the room is brought to its start.
+{
+  assert.equal(colSnap(200, [120, 260, 480, 700], 480), 60, "the column cut by the sticky row name goes; the next starts at the room's edge");
+  assert.equal(colSnap(200, [200, 420], 420), 0, "already on an edge");
+  assert.equal(colSnap(200, [120, 700], 480), 0, "no edge between the room's start and the cell: left as it is");
+}
+console.log("guided-tour reading room and column snap: ok");

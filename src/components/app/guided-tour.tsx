@@ -133,8 +133,7 @@ const overlap = (a: Box, b: Box | null) =>
  *
  * Where every place covers something (a tall card over a wide table row on a short screen: owner, 23 Nov 2026, T4.1
  * step 5, the card sat on the Redline cell it said to type in), the cell pointed at and a raised window are never
- * covered; a place beside the cell (off it, its arrow on it) is taken first, so the card stays by what it explains,
- * and failing that the place that covers least.
+ * covered, and of the rest the place that covers least is taken (the nearest, where two cover the same).
  *
  * With no target at all, dead-centre. Returns the arrow's cross-axis offset.
  */
@@ -186,11 +185,9 @@ export function place(r: Box | null, th: number, zoom: number, keep: Keep = { ra
   const costs = tries.map(cost);
   const least = Math.min(...costs);
   if (least === 0) return tries[costs.indexOf(0)];
-  // Nowhere is clear. A place with a side (its arrow on the cell or the target) that is off the cell and the raised
-  // window is taken before a corner that covers less: the card stays by what it explains.
-  const sided = costs.map((c, i) => (tries[i].side !== "float" && !hard(tries[i]) ? c : Infinity));
-  const best = Math.min(...sided);
-  return best < Infinity ? tries[sided.indexOf(best)] : tries[costs.indexOf(least)];
+  // Nowhere is clear: the place that covers least (owner, 1 Dec 2026: a card beside the cell sat on the row's other
+  // columns, the ones it described). `tries` runs nearest first, so of two that cover the same the nearer is taken.
+  return tries[costs.indexOf(least)];
 }
 
 /** How a phone card is drawn: whole, as a title line and its buttons, or that line docked to the bottom edge. */
@@ -303,6 +300,12 @@ export function revealX(el: HTMLElement | null) {
     const lo = Math.max(c.left, stickyLeft(el)), hi = c.left + n.clientWidth * k;
     const d = sidewaysBy(lo, hi, r.left, r.right);
     if (d) n.scrollLeft += d / k;
+    // Also where the cell showed already: a card's own scrollIntoView, or the row before, may have left a column cut.
+    // Stopped on a column's edge, not part-way through one: the tail of a column cut by the sticky row name read as stray
+    // text beside it ("tion" by OBL-REG, T8.2 step 3, 1 Dec 2026). The first column starting in the room moves to its start.
+    const heads = [...(el.closest("table")?.querySelectorAll<HTMLElement>("thead th") ?? [])].filter((h) => getComputedStyle(h).position !== "sticky").map((h) => h.getBoundingClientRect().left);
+    const snap = colSnap(lo, heads, el.getBoundingClientRect().left);
+    if (snap) n.scrollLeft += snap / k;
   }
 }
 
@@ -310,6 +313,13 @@ export function revealX(el: HTMLElement | null) {
  *  shows already; wider than the room, its start at the room's start; else centred in the room. */
 export const sidewaysBy = (lo: number, hi: number, left: number, right: number) =>
   left >= lo - 1 && right <= hi + 1 ? 0 : right - left > hi - lo ? left - lo : (left + right) / 2 - (lo + hi) / 2;
+
+/** How much further a pane scrolls so that a column starts at the room's start `lo`: the distance to the first column
+ *  edge at or after it, as long as that edge is not past the cell being shown (`cellLeft`). 0 when one is there already. */
+export const colSnap = (lo: number, heads: number[], cellLeft: number) => {
+  const next = heads.filter((x) => x >= lo - 1 && x <= cellLeft + 1).sort((a, b) => a - b)[0];
+  return next === undefined || next - lo < 1 ? 0 : next - lo;
+};
 
 /** The cursor tip's x on a cell's shown span [left, right], clear of a sticky column's edge: null when under 4px of it
  *  shows, since a tip there would sit on the next cell. */
@@ -404,6 +414,15 @@ function liftTarget(el: HTMLElement | null): () => void {
   return () => { el.style.zIndex = prevZ; el.style.position = prevPosition; };
 }
 
+/** What is read with a table cell being filled: its row, the column headings, and the worked example row where the
+ *  table shows one (work-kinds.tsx marks it `data-worked`). */
+export const readWith = (cell: HTMLElement | null): HTMLElement[] => {
+  const tr = cell?.closest("tr");
+  const table = tr?.closest("table");
+  if (!tr || !table) return [];
+  return [tr, table.querySelector<HTMLElement>("thead"), table.querySelector<HTMLElement>("tr[data-worked]")].filter((n): n is HTMLElement => !!n);
+};
+
 /** The cursor's tip, in the page's zoomed pixels: on the shown part of `pointAt` if the step names one (null while
  *  that is scrolled out of sight), else the middle of the lit box. Measured with the hole on every frame that moves,
  *  never at render: a register scrolled sideways moves the cell but not the hole, and nothing re-rendered, so the
@@ -468,13 +487,25 @@ function moveAside(win: HTMLElement, avoid: HTMLElement[]): () => void {
   return () => { layer.style.visibility = prev; };
 }
 
+/** A window moved clear of one cell where a spot on screen allows it: below the cell's row, above it, or to either side. */
+function nudgeOff(win: HTMLElement, cell: HTMLElement) {
+  const z = win.getBoundingClientRect().width / win.offsetWidth || 1;
+  const c = cell.getBoundingClientRect();
+  const [l, t, r, b] = [c.left / z - 12, c.top / z - 12, c.right / z + 12, c.bottom / z + 12];
+  const w = win.offsetWidth, h = win.offsetHeight, vw = window.innerWidth / z, vh = window.innerHeight / z;
+  const spots = [{ x: win.offsetLeft, y: b }, { x: win.offsetLeft, y: t - h }, { x: r, y: win.offsetTop }, { x: l - w, y: win.offsetTop }];
+  const spot = spots.find((p) => p.x >= 0 && p.y >= 56 && p.x + w <= vw && p.y + h <= vh);
+  if (spot) { win.style.left = `${spot.x}px`; win.style.top = `${spot.y}px`; }
+}
+
 /** Whatever sits on top of the step's target (its centre or a corner) and is not the tour's own overlay. A floating
  *  window the card did not ask for (`alsoShow`, or the window the target is in) is moved aside (moveAside); any other
  *  portalled layer goes behind for the step, so the hole shows the target and not the layer.
  *  Corners as well as the centre (owner, 1 Dec 2026: T6.2 step 7, the LI-Q window opened two cards before sat over the
  *  left of the A.5.37 row, clear of its centre, and the hole showed half a reference page). */
 function clearCovering(s: TourStep): () => void {
-  const targets = [s.getEl(), s.pointAt?.() ?? null].filter((n): n is HTMLElement => !!n);
+  const point = s.pointAt?.() ?? null;
+  const targets = [s.getEl(), point].filter((n): n is HTMLElement => !!n);
   const keep = new Set([s.alsoShow?.() ?? null, ...targets].map((n) => n?.closest(FLOAT_WIN)).filter(Boolean));
   const done = new Set<Element>();
   const undo: (() => void)[] = [];
@@ -485,11 +516,23 @@ function clearCovering(s: TourStep): () => void {
     const [l, t, r, b] = [part.left + m, part.top + m, part.left + part.width - m, part.top + part.height - m];
     for (const [x, y] of [[(l + r) / 2, (t + b) / 2], [l, t], [r, t], [l, b], [r, b]]) {
       // The topmost thing there that is not the tour's own dim and click-blockers.
-      const hit = document.elementsFromPoint(x, y).find((n) => !n.closest("[data-guide-tour]"));
+      const stack = document.elementsFromPoint(x, y).filter((n) => !n.closest("[data-guide-tour]"));
+      // A window under the target once it is lifted still shows through a target with no fill of its own (a decision's
+      // block drawn over an open reference page, its text behind the options: walk, 1 Dec 2026, eleven decision steps).
+      for (const n of stack) {
+        const under = n.closest<HTMLElement>(FLOAT_WIN);
+        if (under && !under.contains(el) && !keep.has(under) && !done.has(under)) { done.add(under); undo.push(moveAside(under, targets)); }
+      }
+      const hit = stack[0];
       if (!hit || el.contains(hit) || hit.contains(el)) continue;
       const win = hit.closest<HTMLElement>(FLOAT_WIN);
       if (win) {
         if (!keep.has(win) && !done.has(win)) { done.add(win); undo.push(moveAside(win, targets)); }
+        // The window the card keeps open to read from (`alsoShow`), over the very cell the learner types in: moved off
+        // that cell (F1.3 step 4 "Record yours" at 1280: SITL-ADD-16 sat on column A of the row), or off the row the card
+        // lights (owner, 1 Dec 2026: T8.2 step 3 "One row, worked" at 1366, the document sat on the row's first columns).
+        // It is never hidden: with no clear spot it stays, and the learner drags it.
+        else if (keep.has(win) && !win.contains(el) && !done.has(win)) { done.add(win); nudgeOff(win, el); }
         continue;
       }
       // Never the target's own layer: mid-scroll the centre lands on a neighbouring row of the same list, and
@@ -753,6 +796,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   /** Mirror of what's committed, so a tracking frame that measures no change costs nothing. Null
    *  forces the next measurement through (step change / reopen). */
   const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string; tap?: string; point?: HTMLElement | null }>({ box: null, pos: null });
+  // Undo for windows moved aside when the cell pointed at changed mid-card (reposition); run as the card ends.
+  const recover = useRef<() => void>(() => {});
   // Where the do-it cursor's tip is, measured with the hole (tapAt).
   const [tap, setTap] = useState<{ left: number; top: number } | null>(null);
 
@@ -782,7 +827,13 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     // A new cell pointed at (the step's first, or the next one to fill as the learner works down a row) is brought
     // into view sideways once; scrolled away by the learner afterwards, it is not fought over.
     const pt = s.pointAt?.() ?? null;
-    if (pt !== last.point) { last.point = pt; revealX(pt); }
+    if (pt !== last.point) {
+      const first = last.point === undefined;
+      last.point = pt;
+      revealX(pt);
+      // The next cell along the row may sit under a window the first one was clear of: moved aside like the first.
+      if (!first) { const prev = recover.current; const next = clearCovering(s); recover.current = () => { next(); prev(); }; }
+    }
     const raw = clearOfWindow(visibleRect(s.getEl()), s.alsoShow?.()?.getBoundingClientRect() ?? null);
     // A rect is measured in viewport pixels, the hole and the card are drawn in the page's zoomed
     // ones. Convert here, once, so everything downstream is already in the units it is written in.
@@ -821,7 +872,9 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const focusEl = s.pointAt?.() ?? null;
     const focus = inPage(focusEl?.getBoundingClientRect());
     const th = tipRef.current?.offsetHeight ?? 170;
-    const over = [...document.querySelectorAll<HTMLElement>(OVER_TOUR)].map((n) => inPage(n.getBoundingClientRect())).filter((b): b is Box => !!b && b.width > 0);
+    // With them, the "lock?" strip a check opens (confirm-lock.tsx): the card tells the learner to click its Yes, and sat on
+    // it (walk, 1 Dec 2026: F1.1 step 5, the click on "Yes, lock my answers" landed on the card).
+    const over = [...document.querySelectorAll<HTMLElement>(`${OVER_TOUR}, [data-guide="confirm-lock"]`)].map((n) => inPage(n.getBoundingClientRect())).filter((b): b is Box => !!b && b.width > 0);
     let p: Pos;
     if (r && window.innerWidth <= PHONE_W) {
       const vw = window.innerWidth / z, vh = window.innerHeight / z;
@@ -860,6 +913,9 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
         .filter((n) => !tEl?.contains(n) && !n.contains(tEl) && !n.closest("[data-guide-tour]") && n.dataset.guide !== "show-me-how")
         .map((n) => inPage(shownPart(n)))
         .filter((b): b is Box => !!b);
+      // What the learner reads while filling the cell pointed at: its row, its table's column headings and the worked
+      // example row (owner, 1 Dec 2026: T7.2 step 7, the card sat on the grey worked row and on the F and G headings).
+      for (const n of readWith(focusEl)) { const b = inPage(shownPart(n)); if (b) soft.push(b); }
       p = place(r, th, z, { raised, also: inPage(alsoEl && shownPart(alsoEl)), focus, soft, over });
     }
     if (!last.pos || last.pos.side !== p.side || last.pos.top !== p.top || last.pos.left !== p.left || last.pos.arrow !== p.arrow) {
@@ -999,13 +1055,32 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const ro = new ResizeObserver(() => { reposition(); fit(); });
     if (el) ro.observe(el);
 
+    // A target that turns into another element after the card opened: a document still loading gives its window first
+    // and the section the card is about a moment later, far down the window's pane. Nothing scrolled to it, so the hole
+    // sat below the screen and the card pointed at nothing (walk, 1 Dec 2026: T7.2 step 2 "Section 6.3", T5.1 step 6
+    // "Section 6.2"). Watched for the card's first seconds and treated as the target arriving late is.
+    let cur = el;
+    const until = performance.now() + 6000;
+    const late = window.setInterval(() => {
+      if (performance.now() > until) return clearInterval(late);
+      const now = s.getEl();
+      if (!cur || !now || now === cur) return;
+      cur = now;
+      thaw(); thaw = freezeScroll(now);
+      drop(); drop = liftTarget(now);
+      ro.observe(now);
+      s.onEnter?.();
+      scrollTo(now);
+      track(650);
+    }, 250);
+
     // A resize that reflows the page (a window narrowed past the stacked layout, a browser side panel opening) can
     // leave the target under the fold of a frozen scroller: nothing lit, no card, nothing to scroll. Brought back.
     const onResize = () => { const n = s.getEl(); if (n && hidden(n)) { scrollTo(n); track(650); } };
     window.addEventListener("resize", onResize);
 
     // Hidden as the step ends (the previous step's cleanup hides the card before the next one is placed).
-    return () => { window.removeEventListener("resize", onResize); setShown(false); ro.disconnect(); thaw(); drop(); lower(); cancelAnimationFrame(sinkId); clearTimeout(resinkId); clearTimeout(fitId); unsink(); cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(showId); };
+    return () => { clearInterval(late); recover.current(); recover.current = () => {}; window.removeEventListener("resize", onResize); setShown(false); ro.disconnect(); thaw(); drop(); lower(); cancelAnimationFrame(sinkId); clearTimeout(resinkId); clearTimeout(fitId); unsink(); cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(showId); };
   }, [step, active, reposition, steps.length]);
 
   // The card changed form (or the learner opened it up): placed again at its new height.

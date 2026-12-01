@@ -14,7 +14,7 @@ import { rowPicks } from "@/lib/desk/row-picks";
 import { gridKey, gridStatus, submitWhy } from "@/lib/desk/work";
 import { Toned } from "./ui";
 import { tierTone } from "@/lib/desk/cell-tone";
-import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
+import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, pinsWorked, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
 import { useDoc, useDocs } from "./doc-text";
 import { WalkCard, WalkStep } from "./walk-card";
 import { NoteList } from "./step-text";
@@ -614,7 +614,10 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   // A sprint's tracker keeps its worked example (row 0, the other organisation's A.8.13) in view on a working step: it is the
   // pattern every column copies and the guides point at it. Only the earlier sprints' rows fold (owner, 1 Dec 2026: on T6.2
   // step 7 the worked row was folded with the 14 earlier-sprint rows). docs/li101/check-hunt.md.
-  const pinWorked = tracker && working && !checking;
+  // Every other table the same (owner, 1 Dec 2026: "the first worked row is not shown"; F1.3 step 2, T5.1 step 6 and
+  // T5.2 step 2 said "the grey rows are worked examples" with all of them folded): the first worked row stays in view
+  // where it holds a value in a column this step fills (registers.ts `pinsWorked`), and only the others fold.
+  const pinWorked = working && !checking && (tracker || (!!s && pinsWorked(reg, desk, s.n)));
   const foldCount = workedCount - (pinWorked ? 1 : 0);
   // A consistency step (T3.2 step 12): the rows its last check flagged, fixed in place.
   const cons = s && !readOnly && reg.consistency?.step === s.n ? reg.consistency : undefined;
@@ -795,7 +798,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
             const lit = !!ladder && ladder.row(r.map(String));
             if (study)
               return (
-                <tr key={ri} data-guide={lit ? "ladder-row" : undefined} className={lit ? "bg-[#F7F8FF] shadow-[inset_3px_0_0_#4338CA]" : ""}>
+                <tr key={ri} data-worked={(!mine && ri === 0) || undefined} data-guide={lit ? "ladder-row" : undefined} className={lit ? "bg-[#F7F8FF] shadow-[inset_3px_0_0_#4338CA]" : ""}>
                   {reg.cols.map((c, ci) => {
                     if (studyHide(ci)) return null;
                     const cell = `${ri},${ci}`;
@@ -829,7 +832,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
             const rowFb = rcRow && mine && shown(rcRow.col) ? progress.rowChecks?.[`${task.id}-${s!.n}`]?.rows[cellValue(reg, progress, task.id, ri, rcRow.label)] : undefined;
             return (
               <Fragment key={ri}>
-              <tr data-row={ri} data-live={inHand === ri || undefined} className={mine ? (inHand === ri ? LIVE_ROW : "") : "bg-[#FAFAFB] text-[#6B7280]"}>
+              <tr data-row={ri} data-worked={(!mine && ri === 0) || undefined} data-live={inHand === ri || undefined} className={mine ? (inHand === ri ? LIVE_ROW : "") : "bg-[#FAFAFB] text-[#6B7280]"}>
                 {reg.cols.map((c, ci) => {
                   if (!shown(ci)) return null;
                   const v = cellValue(reg, progress, task.id, ri, ci);
@@ -1040,7 +1043,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       {(working || checking) && foldCount > 0 && (
         <button type="button" onClick={() => setShowWorked(!showWorked)} className="sticky left-0 flex w-full flex-wrap items-center gap-2 bg-white px-4 py-3.5 text-left text-[13.5px] font-medium text-[#4B5563] hover:bg-[#F8F9FB] focus-ring sm:px-5">
           <Icon name={showWorked ? "chevronDown" : "chevronRight"} size={14} className="text-[#9CA3AF]" />
-          {showWorked ? "Hide" : "Show"} the {pinWorked ? `${foldCount} rows of earlier sprints` : `${workedCount} worked row${workedCount > 1 ? "s" : ""}`}
+          {showWorked ? "Hide" : "Show"} the {pinWorked ? (tracker ? `${foldCount} rows of earlier sprints` : `${foldCount} other worked row${foldCount > 1 ? "s" : ""}`) : `${workedCount} worked row${workedCount > 1 ? "s" : ""}`}
           {!pinWorked && (sameFirst ? [rows[worked[0]]?.[0]] : worked.length > 4 ? [`${rows[worked[0]][0]} to ${rows[worked[worked.length - 1]][0]}`] : worked.map((ri) => rows[ri][0])).map((x) => (
             <span key={String(x)} className="whitespace-nowrap rounded-[5px] border border-[#E0E3EA] bg-white px-[7px] py-px text-[12.5px] font-semibold text-[#4B5563]">{x}</span>
           ))}
@@ -1195,7 +1198,7 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
             <>{reg.draft?.[s.n] ? "Check" : "Fill"} {names} on every row of the register.</>
           )}
           {auto.length > 0 && (auto.every((x) => /^[A-Z]$/.test(x)) ? ` Column ${auto.join(", ")} records the rule by itself as you fill it.` : ` ${autoCols.join(", ")} fills itself from your choice.`)}
-          {reg.rows.some((r) => !reg.mine(r, desk) && cols.some((ci) => r[ci])) && ` ${reg.worked ?? "The grey rows are worked examples to copy the pattern from."}`}
+          {(reg.code.startsWith("CIT-S") ? reg.rows.some((r) => !reg.mine(r, desk) && cols.some((ci) => r[ci])) : pinsWorked(reg, desk, s.n)) && ` ${reg.worked ?? "The grey row above yours is a worked example to copy the pattern from."}`}
           {/* UX101 W4 (C-08): the worked rows are the other organisation's and cite its addendum; a copied pattern must not copy the source. */}
           {(() => {
             const theirs = (desk.orgs.B as { addendum?: string }).addendum, ours = (desk.orgs.A as { addendum?: string }).addendum;

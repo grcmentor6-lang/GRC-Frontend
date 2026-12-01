@@ -86,5 +86,7 @@ assert.deepEqual(sentences("Not on weekends. 72 hours from discovery."), ["Not o
 assert.deepEqual(sentences("“Removed within 4 hours.” Role, action, time limit."), ["“Removed within 4 hours.”", "Role, action, time limit."]);
 // Bold runs split into sentences.
 assert.deepEqual(sentences("**law**: an act. **reg**: a rule."), ["**law**: an act.", "**reg**: a rule."]);
+// A full stop inside a bold value does not split it (each half showed its asterisks: T7.1 step 6).
+assert.deepEqual(sentences("No step to Level 3: **Already Level 3. Gap: owners approve**, the gap. Next one."), ["No step to Level 3: **Already Level 3. Gap: owners approve**, the gap.", "Next one."]);
 
 console.log("step-text highlighter: ok");

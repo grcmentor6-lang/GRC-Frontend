@@ -85,5 +85,50 @@ for (const [k, cards] of Object.entries(STEP_GUIDES)) {
     }
   });
 }
+// A card that waits for values says which (owner, 1 Dec 2026, many times over: "Choose that file in F and that next action
+// in G" named neither; the values were on the card before, already passed). Every value the card's Next test compares a
+// cell with is in the card's own words, as the learner sees it in the list; and the card never says "that" or "those" for
+// a value or a row. Read from the test's source: a literal compared with ===, startsWith, endsWith, includes, a regular
+// expression, or dateIs (shown as the date field shows it, DD-MMM-YYYY).
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const shownDate = (iso: string) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}-${iso.slice(0, 4)}`;
+const said = (c: { title: string; body: string; steps?: { lead: string; text?: string }[]; tips?: { text: string }[] }) =>
+  [c.body, ...(c.steps ?? []).flatMap((x) => [x.lead, x.text ?? ""]), ...(c.tips ?? []).map((x) => x.text)].join(" ").replace(/\*\*/g, "").replace(/\s+/g, " ");
+/** The values a Next test compares cells with, each as the card must show it. */
+export const dictated = (src: string): string[] => {
+  const w = src.replace(/\s+/g, " ");
+  const out: string[] = [];
+  for (const m of w.matchAll(/===\s*"((?:[^"\\]|\\.)*)"/g)) out.push(JSON.parse(`"${m[1]}"`));
+  for (const m of w.matchAll(/\.(?:startsWith|endsWith|includes)\("((?:[^"\\]|\\.)*)"\)/g)) out.push(JSON.parse(`"${m[1]}"`));
+  for (const m of w.matchAll(/dateIs\((?:[^()]|\([^()]*\))*,\s*"(\d{4}-\d{2}-\d{2})"\)/g)) out.push(shownDate(m[1]));
+  for (const m of w.matchAll(/\/\^?((?:[^\/\\]|\\.)+?)\$?\/\.test\(/g)) out.push(...m[1].split(".*").map((x) => x.replace(/\\(.)/g, "$1")));
+  // A file is named by what follows the learner's own mentee ID; a long option by its words before a dash.
+  return out.map((v) => v.replace(/^_/, "").split(" — ")[0].trim()).filter((v) => v && v !== "true");
+};
+let dictating = 0;
+const unnamed: string[] = [];
+for (const [k, cards] of Object.entries(STEP_GUIDES)) {
+  cards.forEach((c, i) => {
+    const wait = c.nextWhen?.toString() ?? "";
+    if (!/\b\w*(Cell|cell|cellOf|cit|Cit)\d*\(|\bs\d+\(|\bc\d+\(/.test(wait) || /file-name|\bok\(/.test(wait)) return;
+    const text = said(c), tag = `${k} card ${i + 1} "${c.title}"`;
+    const vague = text.match(/\b(that|those) (file|issue|statement|source|status|action|next action|line|response|objective|fix|obligation|path|rows?|values?|options?|one|two|three|four|five|six|cells?|level|date|reason|route|answer|class|owner|role)\b/i);
+    if (vague) unnamed.push(`${tag}: says "${vague[0]}" where it must name it`);
+    const vals = dictated(wait);
+    // Built by fillRow (step-guides.ts), which writes the text and the test from one list: one named step per cell.
+    if (wait.startsWith("fillRow:")) {
+      dictating++;
+      assert.equal(c.steps?.length, wait.split(" && ").length, `${tag}: a step for every cell it waits on`);
+      for (const st of c.steps ?? []) assert.ok(st.lead.trim() && st.text?.trim(), `${tag}: a cell with no column name or no value`);
+    }
+    // Any other card that compares a cell with a value must be moved to fillRow, or say the value itself.
+    for (const v of vals) if (!text.includes(v)) unnamed.push(`${tag}: waits for "${v}" and does not say so`);
+    // The cursor follows the row: more than one cell waited on, so the cell pointed at depends on what is filled.
+    const cells = new Set(wait.replace(/\s+/g, " ").match(/\b\w*(?:Cell|cell|cellOf|cit|Cit|s|c)\d*\((?:[^()]|\([^()]*\))*\)/g) ?? []);
+    if (cells.size > 1 && c.pointAt && !/fillRow|firstOpen|\?|find\(/.test(c.pointAt.toString())) unnamed.push(`${tag}: waits on ${cells.size} cells and its cursor stays on the first`);
+  });
+}
+assert.deepEqual(unnamed, [], unnamed.join("\n"));
+assert.ok(dictating > 60, `only ${dictating} cards with dictated values found: the pattern above has stopped matching`);
 assert.ok(cellCards > 100, `only ${cellCards} cell cards found: the pattern above has stopped matching`);
 console.log(`guide targets ok: ${Object.keys(STEP_GUIDES).length} guides, ${n} wait-for-a-value cards, ${cellCards} pointing at a cell`);

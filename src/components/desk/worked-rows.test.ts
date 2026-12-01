@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Desk } from "../../lib/desk/model";
-import { regOf } from "../../lib/desk/registers";
+import { pinsWorked, regOf } from "../../lib/desk/registers";
 import { STEP_GUIDES } from "./step-guides";
 
 const web = join(import.meta.dirname, "../../..");
@@ -23,7 +23,7 @@ const plain = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").trim().
 const ONE_ROW = new Set(["F1.3-4", "F2.1-4", "T12.1-4", "T4.2-10", "T5.2-7", "T5.2-8", "T6.1-7", "T6.1-8", "T8.1-4"]);
 
 const bad: string[] = [];
-let steps = 0;
+let steps = 0, pinned = 0;
 for (const t of desk.order)
   for (const s of desk.tasks[t].steps) {
     const reg = regOf(t, s.n);
@@ -34,6 +34,14 @@ for (const t of desk.order)
     const worked = reg.rows.filter((r) => !reg.mine(r, desk)).length;
     const tracker = reg.code.startsWith("CIT-S");
     if (tracker && !(reg.rows[0] && !reg.mine(reg.rows[0], desk) && reg.rows[0][0] === desk.orgs.B.name)) bad.push(`${id}: the tracker's row 0 is not the worked example`);
+    // The first worked row is on screen when the step opens, with no click (owner, 1 Dec 2026: F1.3 step 2, T5.1 step 6,
+    // T5.2 step 2 and T8.2 step 1 opened with every worked row folded while the panel said "the grey rows are worked
+    // examples"). work-kinds.tsx pins row 0 and writes the panel's sentence from the same `pinsWorked`, so: wherever a
+    // worked row holds a value in a column the step fills, row 0 is such a row; and no guide says it is folded.
+    const example = reg.rows.some((r) => !reg.mine(r, desk) && reg.steps[s.n].some((ci) => !!r[ci]));
+    if (!tracker && example && !pinsWorked(reg, desk, s.n)) bad.push(`${id}: ${reg.code} has a worked row for this step's columns and its first row is not one, so none is shown`);
+    if (!tracker && pinsWorked(reg, desk, s.n)) pinned++;
+    for (const c of guide) if (!tracker && pinsWorked(reg, desk, s.n) && /folded|Show the \d+ worked rows?\b/.test(text(c))) bad.push(`${id}: "${c.title}" says the worked row is folded; it is shown`);
     // A card that says the worked example is there must say how to open it where it folds (a sheet that is not a tracker).
     for (const c of guide) {
       const tx = text(c);
@@ -52,6 +60,10 @@ for (const t of desk.order)
     if (!bolds.some((b) => answers.some((a) => a === b || (b.length > 3 && a.includes(b)) || a.startsWith(b.split(",")[0])) || dates.includes(b)))
       bad.push(`${id}: the worked card "${card.title}" names no answer the key holds (${bolds.slice(0, 3).join(" / ")})`);
   }
+// The step panel's "grey row" sentence and the pin are written from the same test (read from the source: no DOM here).
+const wk = readFileSync(join(web, "src/components/desk/work-kinds.tsx"), "utf8");
+assert.ok(wk.includes("pinsWorked(reg, desk, s.n)) && ` ${reg.worked ??") && /const pinWorked = working && !checking && \(tracker \|\| \(!!s && pinsWorked\(reg, desk, s\.n\)\)\);/.test(wk), "work-kinds.tsx no longer pins and words the worked row from pinsWorked");
 assert.ok(steps > 100, "the table steps were not read");
+assert.ok(pinned >= 20, `only ${pinned} steps with a pinned worked row: pinsWorked has stopped matching`);
 assert.deepEqual(bad, [], bad.join("\n"));
-console.log(`worked rows ok: ${steps} table steps`);
+console.log(`worked rows ok: ${steps} table steps, ${pinned} with the first worked row pinned`);

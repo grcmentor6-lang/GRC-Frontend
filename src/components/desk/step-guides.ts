@@ -16,10 +16,8 @@ import { parseDate } from "@/lib/dates";
  * toolbar section, its open menu, the complete button), so a guide never depends on class names.
  */
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel);
-/** A date cell holds `iso`. The cell is a DateField: its box shows the programme's DD-MMM-YYYY ("11-NOV-2026") whatever was
- *  typed, so a card comparing its value with "2026-11-11" could never open Next (guide sweep, 30 Nov 2026: T9.2 step 1,
- *  T10.1 step 2, T5.1 step 6). Read through the same parser the field uses. */
-const dateIs = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null | undefined, iso: string) => parseDate(el?.value ?? "") === iso;
+// A date cell is a DateField: its box shows DD-MMM-YYYY whatever was typed, so a card never compares its value with an ISO
+// date (guide sweep, 30 Nov 2026). fillRow reads it through the same parser the field uses (`{ date }`).
 const ORG_WINDOW = 'section[role="dialog"][aria-label="Home › My Organisation"]';
 const TASKS_WINDOW = 'section[role="dialog"][aria-label="Home › My Tasks"]';
 const PLAN_WINDOW = 'section[role="dialog"][aria-label^="Home › My plan"]';
@@ -227,6 +225,64 @@ const firstOpen = (...els: (HTMLElement | null)[]) => {
     return !!hit && (el.contains(hit) || hit.contains(el));
   };
   return open.find(seen) ?? open[0] ?? els[0];
+};
+type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/** What one cell of a row must hold for the card to move on: the exact option; an option known by how it starts, what it
+ *  has in it, or how it ends (a long line, or a file that begins with the learner's own mentee ID); a date; a typed
+ *  duration; an exact value the card words itself (`is`, `say`: a date and time picked in two parts); or the learner's own value (`own` says what to put, `words` the fewest words of a sentence). */
+type Want = string | { starts?: string; has?: string[]; ends?: string } | { date: string } | { dur: string } | { is: string; say: string } | { own: string; words?: number };
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const wantSay = (w: Want): string => {
+  if (typeof w === "string") return `choose **${w}**.`;
+  if ("own" in w) return w.own;
+  if ("is" in w) return w.say;
+  if ("date" in w) return `set **${w.date.slice(8, 10)}-${MONTHS[Number(w.date.slice(5, 7)) - 1]}-${w.date.slice(0, 4)}**.`;
+  if ("dur" in w) return `type **${w.dur}**.`;
+  const has = (w.has ?? []).map((x) => `**${x}**`).join(" and ");
+  if (w.ends) return `choose your file that ends **${w.ends.replace(/^_/, "")}**. It starts with your mentee ID.`;
+  return w.starts ? `choose the one that starts **${w.starts.trim()}**${has ? `, with ${has} in it` : ""}.` : `choose the one with ${has} in it.`;
+};
+const wantOk = (w: Want, el: Field | null): boolean => {
+  const v = el?.value ?? "";
+  if (typeof w === "string") return v === w;
+  if ("own" in w) return cellIn(el) && (!w.words || sentence(el, w.words));
+  if ("is" in w) return v === w.is;
+  if ("date" in w) return parseDate(v) === w.date;
+  if ("dur" in w) return duration(v) === w.dur;
+  return (!w.starts || v.startsWith(w.starts)) && (!w.ends || v.endsWith(w.ends)) && (w.has ?? []).every((x) => v.includes(x));
+};
+/** A list that does not hold the value the card asks for (its options come from an earlier step the learner has not
+ *  done, or the cell is locked): nothing the learner does here can satisfy the card, so it does not wait on that cell.
+ *  A guide never dead-ends (F1.3 step 6 opened before step 5: the list was empty and Next could not open). */
+const cannotHold = (w: Want, el: Field | null): boolean => {
+  if (!el) return false;
+  if (el.disabled || (el as HTMLInputElement).readOnly) return true;
+  if (!(el instanceof HTMLSelectElement) || (typeof w !== "string" && ("own" in w || "date" in w || "dur" in w))) return false;
+  return ![...el.options].some((o) => wantOk(w, { value: o.value } as Field));
+};
+/**
+ * A card that has the learner fill a row with given values (owner, 1 Dec 2026: "Choose that file in F and that next
+ * action in G" named neither, the arrow stayed on F, and Next never opened for a learner who could not guess). The card
+ * lists each cell by its column heading with the value to put in it, the cursor is on the first cell not yet right and
+ * moves along the row as it is filled, and Next opens once every cell is right. The text and the test are written from
+ * the same `Want`, so the card cannot ask for one thing and wait for another.
+ * `row` names the row as the learner sees it ("the **A.5.20** row").
+ */
+const fillRow = (row: string, cells: [get: () => Field | null, col: string, want: Want][]): Pick<TourStep, "body" | "steps" | "pointAt" | "nextWhen"> => {
+  const n = cells.length;
+  const src = cells.map(([get]) => get.toString()).join(" && ");
+  const done = ([get, , w]: (typeof cells)[number]) => { const el = get(); return wantOk(w, el) || cannotHold(w, el); };
+  const pointAt = () => (cells.find((c) => !done(c)) ?? cells[0])[0]();
+  const nextWhen = () => cells.every(done);
+  // The guide tests read a card's functions as source (guide-targets.test.ts): these two show the cells they read.
+  pointAt.toString = () => `fillRow: ${src}`;
+  nextWhen.toString = () => `fillRow: ${src}`;
+  return {
+    body: n === 1 ? `Fill ${row}. Next unlocks once it is in.` : `Fill ${row}, one cell at a time. The arrow moves to the next one. Next unlocks once ${n === 2 ? "both" : `all ${["three", "four", "five", "six"][n - 3] ?? n}`} are in.`,
+    steps: cells.map(([, col, w]) => ({ lead: col, text: wantSay(w) })),
+    pointAt,
+    nextWhen,
+  };
 };
 /** Part 1's Quick Reference has been read: it closes as part 2 starts, so it never sits over the table. */
 const closeQR = () => $(`${QR_WINDOW} button[aria-label^="Close"]`)?.click();
@@ -447,8 +503,6 @@ const BIA = '[data-guide="register"][data-reg="BIA-RTO"]';
 const OBLR = '[data-guide="register"][data-reg="OBL-REG"]';
 const OBL_COL = "Obligation, or the RoPA field's value";
 const biaCell = (col: string, row: number) => $(`${BIA} [aria-label="${col}, row ${row}"]`) as HTMLInputElement | HTMLSelectElement | null;
-// T8.2 step 3's worked row, OBL-01: each list and the value the guide has the learner choose in it.
-const OBL_01: [string, string][] = [[OBL_COL, "Notify the NPC of a breach within 72 hours"], ["Type", "Statutory"], ["Linked SITL policy (R10)", "SITL-POL-014"]];
 const oblCell = (col: string, row: number) => $(`${OBLR} [aria-label="${col}, row ${row}"]`) as HTMLSelectElement | null;
 const c82 = (col: string, control: string) => sprintCell(9, col, citRow("T8.2", 5, control));
 const ROPA_WINDOW = 'section[role="dialog"][aria-label^="Regulatory Watch › RoPA & Data Flows"]';
@@ -714,6 +768,16 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     false,
   ),
 
+  // F1.1 step 4's question, in its row: it had no guide, so the row had no Show me how (walk, 1 Dec 2026).
+  "F1.1-4q": decideInRow(4, "where you may keep a working copy of data you are given.", [
+    {
+      title: "Then the Folders table",
+      icon: "table",
+      body: "Part 2 is the **Folders** table of your Onboarding record. Click **Open Onboarding record** to fill it.",
+      getEl: () => [...document.querySelectorAll<HTMLElement>("#act-4 button")].find((b) => /^Open /.test(b.innerText.trim())) ?? null,
+    },
+  ], ""),
+
   // The question was answered in the step's row (the file opens only then); here, the Folders table.
   "F1.1-4": [
     {
@@ -732,7 +796,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill the first row",
       icon: "edit",
-      body: "Find the line **00_Admin — signed forms** in My Tasks. Its path is your mentee ID and then the folder: **/your mentee ID/00_Admin**, with no week and no task in it. Choose that path in the first row.",
+      body: "Find the line **00_Admin — signed forms** in My Tasks. Its path is your mentee ID and then the folder: **/your mentee ID/00_Admin**, with no week and no task in it. In the first row, **00_Admin**, choose the path made of your mentee ID and 00_Admin, with nothing between them.",
       tips: [{ kind: "note", text: "The other three paths are longer: they carry the week and the task, such as /W01/F1.1/." }],
       getEl: () => firstCell()?.closest("td") ?? null,
       pointAt: () => firstCell(),
@@ -854,7 +918,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "These are GlobalConnect Customer Solutions' ten documents. For each one you choose its type in **column B**.",
       steps: [
         { lead: "Read columns C and D", text: "They say what the document is for and who uses it. That is what you decide from." },
-        { lead: "The worked rows are folded away", text: "Show them with the line under the table if you want to look again." },
+        { lead: "The first worked row stays above yours, in grey", text: "Show the other with the line under the table if you want to look again." },
       ],
       getEl: () => $(FAM),
     },
@@ -879,11 +943,9 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Choose it",
       icon: "edit",
-      body: "Choose **Requirements standard (certifiable)** in column B of that row. Next unlocks once it is chosen.",
+      ...fillRow("the **ISO/IEC 27001:2022 + Amd 1:2024** row", [[() => famCell("B Type (L01)", 4) as HTMLSelectElement | null, "B Type (L01)", "Requirements standard (certifiable)"]]),
       onEnter: () => famCell("B Type (L01)", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => famCell("B Type (L01)", 4)?.closest("td") ?? null,
-      pointAt: () => famCell("B Type (L01)", 4),
-      nextWhen: () => (famCell("B Type (L01)", 4) as HTMLSelectElement | null)?.value === "Requirements standard (certifiable)",
       doIt: "Choose the type for ISO/IEC 27001",
     },
     {
@@ -1152,13 +1214,15 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that issue in column A, write its effect in column D and choose **SITL-ADD-16 Section 2** in column E. Next unlocks once all three are in.",
+      ...fillRow("the **Legal** row", [
+        [() => issCell("A Issue", 4), "A Issue", { starts: "The Data Privacy Act 2012" }],
+        [() => issCell(EFFECT, 4), EFFECT, { own: "write what the issue does to the ISMS in one sentence, six words or more. For example: \"Client data at Manila must be handled as both Acts require, so the ISMS must protect it and show that it does.\"", words: 6 }],
+        [() => issCell("E Source", 4), "E Source", "SITL-ADD-16 Section 2"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); issCell("A Issue", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => issCell("A Issue", 4)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(issCell("A Issue", 4), issCell(EFFECT, 4), issCell("E Source", 4)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
-      nextWhen: () => (issCell("A Issue", 4)?.value ?? "").startsWith("The Data Privacy Act 2012") && issCell("E Source", 4)?.value === "SITL-ADD-16 Section 2" && sentence(issCell(EFFECT, 4)),
       doIt: "Fill columns A, D and E of the Legal row",
     },
     {
@@ -1204,11 +1268,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Choose it",
       icon: "edit",
-      body: "Choose **Internal** in column B of that row. Next unlocks once it is chosen.",
+      ...fillRow("the row **Security awareness training for new agents is given once, at induction, with no refresher**", [
+        [() => issCell("B Internal/External", 11), "B Internal/External", "Internal"],
+      ]),
       onEnter: () => issCell("B Internal/External", 11)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => issCell("B Internal/External", 11)?.closest("td") ?? null,
-      pointAt: () => issCell("B Internal/External", 11),
-      nextWhen: () => issCell("B Internal/External", 11)?.value === "Internal",
       doIt: "Choose Internal for the induction training",
     },
     {
@@ -1314,13 +1378,16 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Type and choose those four values in row 1. A cell that differs from the table is flagged with where to read it. Next unlocks once all four match.",
-      tips: [REOPEN],
+      // Each cell is checked against the table by its own check (cellIn), so the test holds under any organisation's names.
+      ...fillRow("row **1** from the table's first row", [
+        [() => ipCell("Party", 1), "Party", { own: "enter **Stakeholders / customers**." }],
+        [() => ipCell("Internal/External", 1), "Internal/External", { own: "choose **External**." }],
+        [() => ipCell("Requirement", 1), "Requirement", { own: "enter its three bullets, separated by semicolons: **Quality scores (CSAT, NPS); Data security for client customer data; Operational uptime and staffing**." }],
+        [() => ipCell("Standard/law", 1), "Standard/law", { own: "enter **Client contracts (MSA and data-protection agreement)**." }],
+      ]),
+      tips: [REOPEN, { kind: "note", text: "A cell that differs from the table is flagged with where to read it." }],
       onEnter: () => { shutDoc("SITL-ADD-16"); ipCell("Party", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => ipCell("Party", 1)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(...["Party", "Internal/External", "Requirement", "Standard/law"].map((c) => ipCell(c, 1))),
-      alsoShow: () => $(docWindow("SITL-ADD-16")),
-      nextWhen: () => ["Party", "Internal/External", "Requirement", "Standard/law"].every((c) => cellIn(ipCell(c, 1))),
       doIt: "Fill row 1 from the table's first row",
     },
     {
@@ -1367,11 +1434,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Choose it",
       icon: "edit",
-      body: "Choose **Yes: Privacy of their personal data** for that row. Next unlocks once it is chosen.",
+      ...fillRow("the **End-customers of clients** row", [
+        [() => ipCell("Addressed through the ISMS?", 5), "Addressed through the ISMS?", "Yes: Privacy of their personal data"],
+      ]),
       onEnter: () => ipCell("Addressed through the ISMS?", 5)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => ipCell("Addressed through the ISMS?", 5)?.closest("td") ?? null,
-      pointAt: () => ipCell("Addressed through the ISMS?", 5),
-      nextWhen: () => ipCell("Addressed through the ISMS?", 5)?.value === "Yes: Privacy of their personal data",
       doIt: "Choose for the end-customers of clients",
     },
     {
@@ -1478,13 +1545,14 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that statement and that source in the 2 Location row. Next unlocks once both are chosen.",
+      ...fillRow("the **2 Location** row", [
+        [() => scopeCell("Statement", 9), "Statement", "Manila, Philippines (head office)"],
+        [() => scopeCell("Source", 9), "Source", "SITL-ADD-16 Section 2"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); scopeCell("Statement", 9)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => scopeCell("Statement", 9)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(scopeCell("Statement", 9), scopeCell("Source", 9)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
-      nextWhen: () => scopeCell("Statement", 9)?.value === "Manila, Philippines (head office)" && scopeCell("Source", 9)?.value === "SITL-ADD-16 Section 2",
       doIt: "Choose the statement and source of the location",
     },
     {
@@ -1579,13 +1647,14 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Cyber Risk Manager** and the inputs → outputs that start \"Risk method\" in that row. Next unlocks once both are chosen.",
+      ...fillRow("the **Risk assessment and treatment** row", [
+        [() => procCell("Owner (L04)", 2), "Owner (L04)", "Cyber Risk Manager"],
+        [() => procCell("Inputs → outputs", 2), "Inputs → outputs", { starts: "Risk method" }],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("Charter"); shutPage("Ref-ISMS processes"); procCell("Owner (L04)", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => procCell("Owner (L04)", 2)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(procCell("Owner (L04)", 2), procCell("Inputs → outputs", 2)),
       alsoShow: () => $(docWindow("Charter")),
-      nextWhen: () => procCell("Owner (L04)", 2)?.value === "Cyber Risk Manager" && (procCell("Inputs → outputs", 2)?.value ?? "").startsWith("Risk method"),
       doIt: "Choose the owner and the inputs → outputs of risk assessment",
     },
     {
@@ -1639,13 +1708,14 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose those two in the telecom carriers row. Next unlocks once both are chosen.",
+      ...fillRow("the telecom carriers row", [
+        [() => ifCell("What crosses the boundary", 4), "What crosses the boundary", "Information and a service"],
+        [() => ifCell("Annex A control", 4), "Annex A control", { starts: "A.5.20" }],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ADD-16"); ifCell("What crosses the boundary", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => ifCell("What crosses the boundary", 4)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(ifCell("What crosses the boundary", 4), ifCell("Annex A control", 4)),
       alsoShow: () => $(docWindow("SITL-ADD-16")),
-      nextWhen: () => ifCell("What crosses the boundary", 4)?.value === "Information and a service" && (ifCell("Annex A control", 4)?.value ?? "").startsWith("A.5.20"),
       doIt: "Choose what crosses and the control for the telecom carriers",
     },
     {
@@ -1742,10 +1812,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially met** in the 7.3 row. Next unlocks once it is chosen.",
+      ...fillRow("the **7.3** row", [
+        [() => gapCell("C Status (L13)", 15), "C Status (L13)", "Partially met"],
+      ]),
       getEl: () => gapCell("C Status (L13)", 15)?.closest("tr") ?? null,
-      pointAt: () => gapCell("C Status (L13)", 15),
-      nextWhen: () => gapCell("C Status (L13)", 15)?.value === "Partially met",
       doIt: "Choose the status of 7.3",
     },
     {
@@ -1795,10 +1865,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 2 Managed** in the 7.3 row. Next unlocks once it is chosen.",
+      ...fillRow("the **7.3** row", [
+        [() => gapCell("D Maturity level", 15), "D Maturity level", "Level 2 Managed"],
+      ]),
       getEl: () => gapCell("D Maturity level", 15)?.closest("tr") ?? null,
-      pointAt: () => gapCell("D Maturity level", 15),
-      nextWhen: () => gapCell("D Maturity level", 15)?.value === "Level 2 Managed",
       doIt: "Choose the level of 7.3",
     },
     {
@@ -1850,11 +1920,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose 9.2 Internal audit and the Information Security Auditor in the Priority 1 row, and pick a target date. Next unlocks once all three are in.",
+      ...fillRow("the **Priority 1** row", [
+        [() => planCell("Gap (clause)", 1), "Gap (clause)", { starts: "9.2 " }],
+        [() => planCell("Owner role", 1), "Owner role", "Information Security Auditor"],
+        [() => planCell("Target date", 1), "Target date", { own: "pick a target date." }],
+      ]),
       onEnter: () => { shutPage("Ref-ISMS processes"); planCell("Gap (clause)", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => planCell("Gap (clause)", 1)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(planCell("Gap (clause)", 1), planCell("Owner role", 1), planCell("Target date", 1)),
-      nextWhen: () => (planCell("Gap (clause)", 1)?.value ?? "").startsWith("9.2 ") && planCell("Owner role", 1)?.value === "Information Security Auditor" && !!planCell("Target date", 1)?.value,
       doIt: "Fill the Priority 1 row",
     },
     {
@@ -1953,12 +2025,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Found** and **Section 3.1** in the c) row. Next unlocks once both are in.",
+      ...fillRow("the **c)** row", [
+        [() => polCell("Found/Gap (L08)", 3), "Found/Gap (L08)", "Found"],
+        [() => polCell("Section", 3), "Section", "Section 3.1"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-001"); polCell("Found/Gap (L08)", 3)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => polCell("Found/Gap (L08)", 3)?.closest("tr") ?? null,
-      pointAt: () => polCell("Found/Gap (L08)", 3),
-      nextWhen: () => polCell("Found/Gap (L08)", 3)?.value === "Found" && polCell("Section", 3)?.value === "Section 3.1",
       doIt: "Fill the c) row",
     },
     {
@@ -2016,12 +2089,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Yes** and **SITL-POL-001 Section 6.2** in that row. Next unlocks once both are in.",
+      ...fillRow("the row **The Org CEO approves the security objectives, with their targets, owners and dates**", [
+        [() => leadCell(LEAD_COL, 5), LEAD_COL, "Yes"],
+        [() => leadCell("Source", 5), "Source", "SITL-POL-001 Section 6.2"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-001"); leadCell(LEAD_COL, 5)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => leadCell(LEAD_COL, 5)?.closest("tr") ?? null,
-      pointAt: () => leadCell(LEAD_COL, 5),
-      nextWhen: () => leadCell(LEAD_COL, 5)?.value === "Yes" && leadCell("Source", 5)?.value === "SITL-POL-001 Section 6.2",
       doIt: "Fill the objectives row",
     },
     {
@@ -2066,11 +2140,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **SITL-POL-009** and **Current** in the Backup row. Next unlocks once both are in.",
+      ...fillRow("the **Backup** row", [
+        [() => setCell("SITL policy", 8), "SITL policy", "SITL-POL-009"],
+        [() => setCell("Status", 8), "Status", "Current"],
+      ]),
       onEnter: () => { shutPage(PORTAL); setCell("SITL policy", 8)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => setCell("SITL policy", 8)?.closest("tr") ?? null,
-      pointAt: () => setCell("SITL policy", 8),
-      nextWhen: () => setCell("SITL policy", 8)?.value === "SITL-POL-009" && setCell("Status", 8)?.value === "Current",
       doIt: "Fill the Backup row",
     },
     {
@@ -2148,12 +2223,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose the Policy & Governance Analyst as R and the CISO as A in the Policy management row. Next unlocks once both are in.",
+      ...fillRow("the **Policy management** row", [
+        [() => raciCell("R Responsible", 3), "R Responsible", "Policy & Governance Analyst"],
+        [() => raciCell("A Accountable", 3), "A Accountable", { starts: "Chief Information Security Officer" }],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("Charter"); shutPage("Ref-ISMS processes"); raciCell("R Responsible", 3)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => raciCell("R Responsible", 3)?.closest("tr") ?? null,
-      pointAt: () => raciCell("R Responsible", 3),
-      nextWhen: () => raciCell("R Responsible", 3)?.value === "Policy & Governance Analyst" && (raciCell("A Accountable", 3)?.value ?? "").startsWith("Chief Information Security Officer"),
       doIt: "Fill the Policy management row",
     },
     {
@@ -2205,12 +2281,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose the CISO and SITL-POL-001 Section 5 in row a). Next unlocks once both are in.",
+      ...fillRow("row **a)**", [
+        [() => headCell("Role assigned", 1), "Role assigned", { starts: "Chief Information Security Officer" }],
+        [() => headCell("Source", 1), "Source", "SITL-POL-001 Section 5"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-001"); headCell("Role assigned", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => headCell("Role assigned", 1)?.closest("tr") ?? null,
-      pointAt: () => headCell("Role assigned", 1),
-      nextWhen: () => (headCell("Role assigned", 1)?.value ?? "").startsWith("Chief Information Security Officer") && headCell("Source", 1)?.value === "SITL-POL-001 Section 5",
       doIt: "Fill row a)",
     },
     {
@@ -2296,10 +2373,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.5.2 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.2** row", [
+        [() => sprintCell(1, "D Status", 3), "D Status", "Partially implemented"],
+      ]),
       getEl: () => sprintCell(1, "D Status", 3)?.closest("tr") ?? null,
-      pointAt: () => sprintCell(1, "D Status", 3),
-      nextWhen: () => sprintCell(1, "D Status", 3)?.value === "Partially implemented",
       doIt: "Choose the status of A.5.2",
     },
     {
@@ -2351,10 +2428,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 1 Initial** in the A.5.3 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.3** row", [
+        [() => sprintCell(1, "E Maturity level", 4), "E Maturity level", "Level 1 Initial"],
+      ]),
       getEl: () => sprintCell(1, "E Maturity level", 4)?.closest("tr") ?? null,
-      pointAt: () => sprintCell(1, "E Maturity level", 4),
-      nextWhen: () => sprintCell(1, "E Maturity level", 4)?.value === "Level 1 Initial",
       doIt: "Choose the level of A.5.3",
     },
     {
@@ -2398,10 +2475,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your LI-RACI file in row LI-A.5.2-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.5.2-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T3.2_LI-RACI_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T3.2_LI-RACI_v1.xlsx"),
       doIt: "Fill row LI-A.5.2-01",
     },
     {
@@ -2459,10 +2536,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.5.1 row. Next unlocks once both are in.",
+      ...fillRow("the **A.5.1** row", [
+        [() => sprintCell(1, "F Evidence ref", 2), "F Evidence ref", { ends: "_T3.1_POL-SET_v1.xlsx" }],
+        [() => sprintCell(1, "G Gap / next action", 2), "G Gap / next action", { has: ["% of policies within review date", "Group policy register"] }],
+      ]),
       getEl: () => sprintCell(1, "F Evidence ref", 2)?.closest("tr") ?? null,
-      pointAt: () => sprintCell(1, "F Evidence ref", 2),
-      nextWhen: () => (sprintCell(1, "F Evidence ref", 2)?.value ?? "").endsWith("_T3.1_POL-SET_v1.xlsx") && (sprintCell(1, "G Gap / next action", 2)?.value ?? "").includes("% of policies within review date") && (sprintCell(1, "G Gap / next action", 2)?.value ?? "").includes("Group policy register"),
       doIt: "Fill the A.5.1 row",
     },
     {
@@ -2536,10 +2614,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Retained (a record)** in the Monitoring and measurement results row. Next unlocks once it is chosen.",
+      ...fillRow("the **Monitoring and measurement results** row", [
+        [() => docCell(KIND, 7), KIND, "Retained (a record)"],
+      ]),
       getEl: () => docCell(KIND, 7)?.closest("tr") ?? null,
-      pointAt: () => docCell(KIND, 7),
-      nextWhen: () => docCell(KIND, 7)?.value === "Retained (a record)",
       doIt: "Choose the kind of row 7",
     },
     {
@@ -2595,12 +2673,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **SITL-POL-009-PR-6.2** in the Document ID row. Next unlocks once it is chosen.",
+      ...fillRow("the **Document ID** row", [
+        [() => blockCell(1), "Value", "SITL-POL-009-PR-6.2"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-000"); blockCell(1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => blockCell(1)?.closest("tr") ?? null,
-      pointAt: () => blockCell(1),
-      nextWhen: () => blockCell(1)?.value === "SITL-POL-009-PR-6.2",
       doIt: "Fill the Document ID row",
     },
     {
@@ -2689,10 +2767,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.6.7 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.6.7** row", [
+        [() => sprintCell(5, "D Status", row62("A.6.7")), "D Status", "Partially implemented"],
+      ]),
       getEl: () => sprintCell(5, "D Status", row62("A.6.7"))?.closest("tr") ?? null,
-      pointAt: () => sprintCell(5, "D Status", row62("A.6.7")),
-      nextWhen: () => sprintCell(5, "D Status", row62("A.6.7"))?.value === "Partially implemented",
       doIt: "Choose the status of A.6.7",
     },
     {
@@ -2745,10 +2823,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 2 Managed** in the A.5.37 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.37** row", [
+        [() => sprintCell(5, "E Maturity level", row62("A.5.37")), "E Maturity level", "Level 2 Managed"],
+      ]),
       getEl: () => sprintCell(5, "E Maturity level", row62("A.5.37"))?.closest("tr") ?? null,
-      pointAt: () => sprintCell(5, "E Maturity level", row62("A.5.37")),
-      nextWhen: () => sprintCell(5, "E Maturity level", row62("A.5.37"))?.value === "Level 2 Managed",
       doIt: "Choose the level of A.5.37",
     },
     {
@@ -2792,10 +2870,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your LI-RTP file in row LI-A.6.7-03. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.6.7-03**", [
+        [() => packCell(EVREF, 6), EVREF, { ends: "_T5.1_LI-RTP_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 6)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 6),
-      nextWhen: () => (packCell(EVREF, 6)?.value ?? "").endsWith("_T5.1_LI-RTP_v1.xlsx"),
       doIt: "Fill row LI-A.6.7-03",
     },
     {
@@ -2865,10 +2943,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.5.37 row. Next unlocks once both are in.",
+      ...fillRow("the **A.5.37** row", [
+        [() => sprintCell(5, "F Evidence ref", row62("A.5.37")), "F Evidence ref", { ends: "_T6.2_LI-DOC_v1.xlsx" }],
+        [() => sprintCell(5, "G Gap / next action", row62("A.5.37")), "G Gap / next action", { has: ["% of procedures within review date", "Group library"] }],
+      ]),
       getEl: () => sprintCell(5, "F Evidence ref", row62("A.5.37"))?.closest("tr") ?? null,
-      pointAt: () => sprintCell(5, "F Evidence ref", row62("A.5.37")),
-      nextWhen: () => (sprintCell(5, "F Evidence ref", row62("A.5.37"))?.value ?? "").endsWith("_T6.2_LI-DOC_v1.xlsx") && (sprintCell(5, "G Gap / next action", row62("A.5.37"))?.value ?? "").includes("% of procedures within review date") && (sprintCell(5, "G Gap / next action", row62("A.5.37"))?.value ?? "").includes("Group library"),
       doIt: "Fill the A.5.37 row",
     },
     {
@@ -2941,13 +3020,14 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that statement and that source in the 4 Risk appetite row. Next unlocks once both are chosen.",
+      ...fillRow("the **4 Risk appetite** row", [
+        [() => ramCell("Statement", 4), "Statement", "Maximum residual score 11 (upper Medium): balanced"],
+        [() => ramCell("Source", 4), "Source", "SITL-ERM-001 Section 4"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-ERM-001"); ramCell("Statement", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => ramCell("Statement", 4)?.closest("tr") ?? null,
-      pointAt: () => firstOpen(ramCell("Statement", 4), ramCell("Source", 4)),
       alsoShow: () => $(docWindow("SITL-ERM-001")),
-      nextWhen: () => ramCell("Statement", 4)?.value === "Maximum residual score 11 (upper Medium): balanced" && ramCell("Source", 4)?.value === "SITL-ERM-001 Section 4",
       doIt: "Choose the statement and source of the appetite",
     },
     {
@@ -3044,10 +3124,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Implemented** in the A.5.11 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.11** row", [
+        [() => sprintCell(2, "D Status", 8), "D Status", "Implemented"],
+      ]),
       getEl: () => sprintCell(2, "D Status", 8)?.closest("tr") ?? null,
-      pointAt: () => sprintCell(2, "D Status", 8),
-      nextWhen: () => sprintCell(2, "D Status", 8)?.value === "Implemented",
       doIt: "Choose the status of A.5.11",
     },
     {
@@ -3100,10 +3180,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 3 Defined** in the A.5.12 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.12** row", [
+        [() => sprintCell(2, "E Maturity level", 9), "E Maturity level", "Level 3 Defined"],
+      ]),
       getEl: () => sprintCell(2, "E Maturity level", 9)?.closest("tr") ?? null,
-      pointAt: () => sprintCell(2, "E Maturity level", 9),
-      nextWhen: () => sprintCell(2, "E Maturity level", 9)?.value === "Level 3 Defined",
       doIt: "Choose the level of A.5.12",
     },
     {
@@ -3151,10 +3231,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in row LI-A.5.9-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.5.9-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T4.1_LI-A.5.9-01_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T4.1_LI-A.5.9-01_v1.xlsx"),
       doIt: "Fill row LI-A.5.9-01",
     },
     {
@@ -3212,10 +3292,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.5.14 row. Next unlocks once both are in.",
+      ...fillRow("the **A.5.14** row", [
+        [() => sprintCell(2, "F Evidence ref", 11), "F Evidence ref", { ends: "_F2.1_LI-SCOPE_v1.docx" }],
+        [() => sprintCell(2, "G Gap / next action", 11), "G Gap / next action", { has: ["Group transfer procedure", "% of client files"] }],
+      ]),
       getEl: () => sprintCell(2, "F Evidence ref", 11)?.closest("tr") ?? null,
-      pointAt: () => sprintCell(2, "F Evidence ref", 11),
-      nextWhen: () => (sprintCell(2, "F Evidence ref", 11)?.value ?? "").endsWith("_F2.1_LI-SCOPE_v1.docx") && (sprintCell(2, "G Gap / next action", 11)?.value ?? "").includes("Group transfer procedure") && (sprintCell(2, "G Gap / next action", 11)?.value ?? "").includes("% of client files"),
       doIt: "Fill the A.5.14 row",
     },
     {
@@ -3322,10 +3403,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that status and that action in the Jose Reyes row. Next unlocks once both are in.",
+      ...fillRow("the **Jose Reyes** row", [
+        [() => compCell(STATUS72, 4), STATUS72, "Competent, but no documented evidence"],
+        [() => compCell("Action", 4), "Action", { starts: "Obtain a copy of his ISO/IEC 27005" }],
+      ]),
       getEl: () => compCell(STATUS72, 4)?.closest("tr") ?? null,
-      pointAt: () => compCell(STATUS72, 4),
-      nextWhen: () => compCell(STATUS72, 4)?.value === "Competent, but no documented evidence" && (compCell("Action", 4)?.value ?? "").startsWith("Obtain a copy of his ISO/IEC 27005"),
       doIt: "Fill the Jose Reyes row",
     },
     {
@@ -3383,10 +3465,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose those three in the first row. Next unlocks once all three are in.",
+      ...fillRow("the first row, **SITL-POL-020**", [
+        [() => commCell("B When", 1), "B When", "On approval, and at each yearly re-issue"],
+        [() => commCell("C With whom", 1), "C With whom", "All staff"],
+        [() => commCell("D How", 1), "D How", { starts: "All-staff e-mail" }],
+      ]),
       getEl: () => commCell("B When", 1)?.closest("tr") ?? null,
-      pointAt: () => commCell("B When", 1),
-      nextWhen: () => commCell("B When", 1)?.value === "On approval, and at each yearly re-issue" && commCell("C With whom", 1)?.value === "All staff" && (commCell("D How", 1)?.value ?? "").startsWith("All-staff e-mail"),
       doIt: "Fill the first row",
     },
     {
@@ -3566,10 +3650,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your AWR-PLAN file in row LI-A.6.3-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.6.3-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T6.1_AWR-PLAN_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T6.1_AWR-PLAN_v1.xlsx"),
       doIt: "Fill row LI-A.6.3-01",
     },
     {
@@ -3684,11 +3768,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Draft 1** in the Call-centre workstations row. Next unlocks once it is chosen.",
+      ...fillRow("the **Call-centre workstations** row", [
+        [() => draftCell(3), "Risk statement (R06)", "Draft 1"],
+      ]),
       tips: [REOPEN],
       getEl: () => draftCell(3)?.closest("tr") ?? null,
-      pointAt: () => draftCell(3),
-      nextWhen: () => draftCell(3)?.value === "Draft 1",
       doIt: "Choose the workstations' statement",
     },
     {
@@ -3738,11 +3822,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **4 Likely** and **4 Major** in the Client transaction data row. Next unlocks once both are in.",
+      ...fillRow("the **Client transaction data** row", [
+        [() => chainCell("Likelihood (R07)", 3), "Likelihood (R07)", "4 Likely"],
+        [() => chainCell("Impact (R07)", 3), "Impact (R07)", "4 Major"],
+      ]),
       tips: [REOPEN],
       getEl: () => chainCell("Likelihood (R07)", 3)?.closest("tr") ?? null,
-      pointAt: () => chainCell("Likelihood (R07)", 3),
-      nextWhen: () => chainCell("Likelihood (R07)", 3)?.value === "4 Likely" && chainCell("Impact (R07)", 3)?.value === "4 Major",
       doIt: "Rate the client data chain",
     },
     {
@@ -3793,10 +3878,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose those three in the R-16-HQ-17 row. Next unlocks once all three are in.",
+      ...fillRow("the **R-16-HQ-17** row", [
+        [() => rrCell("Existing controls that work", 2), "Existing controls that work", "IP allow-list on the FTP server"],
+        [() => rrCell("Risk owner", 2), "Risk owner", "Chief Delivery Officer"],
+        [() => rrCell("Acceptance authority (R36)", 2), "Acceptance authority (R36)", "Org CEO + Group CISO"],
+      ]),
       getEl: () => rrCell("Existing controls that work", 2)?.closest("tr") ?? null,
-      pointAt: () => rrCell("Existing controls that work", 2),
-      nextWhen: () => rrCell("Existing controls that work", 2)?.value === "IP allow-list on the FTP server" && rrCell("Risk owner", 2)?.value === "Chief Delivery Officer" && rrCell("Acceptance authority (R36)", 2)?.value === "Org CEO + Group CISO",
       doIt: "Fill the R-16-HQ-17 row",
     },
     {
@@ -3882,10 +3969,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.5.7 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.7** row", [
+        [() => cit42("D Status", "A.5.7", 7), "D Status", "Partially implemented"],
+      ]),
       getEl: () => cit42("D Status", "A.5.7", 7)?.closest("tr") ?? null,
-      pointAt: () => cit42("D Status", "A.5.7", 7),
-      nextWhen: () => cit42("D Status", "A.5.7", 7)?.value === "Partially implemented",
       doIt: "Choose the status of A.5.7",
     },
     {
@@ -3935,10 +4022,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 2 Managed** in the A.5.6 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.6** row", [
+        [() => cit42("E Maturity level", "A.5.6", 8), "E Maturity level", "Level 2 Managed"],
+      ]),
       getEl: () => cit42("E Maturity level", "A.5.6", 8)?.closest("tr") ?? null,
-      pointAt: () => cit42("E Maturity level", "A.5.6", 8),
-      nextWhen: () => cit42("E Maturity level", "A.5.6", 8)?.value === "Level 2 Managed",
       doIt: "Choose the level of A.5.6",
     },
     {
@@ -3982,10 +4069,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your RR-UPD file in row LI-A.5.7-03. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.5.7-03**", [
+        [() => packCell(EVREF, 3), EVREF, { ends: "_T4.2_RR-UPD_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 3)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 3),
-      nextWhen: () => (packCell(EVREF, 3)?.value ?? "").endsWith("_T4.2_RR-UPD_v1.xlsx"),
       doIt: "Fill row LI-A.5.7-03",
     },
     {
@@ -4054,7 +4141,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       onEnter: () => { shutPage("LI-A.5.6"); cit42("F Evidence ref", "A.5.6", 10)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       tips: [{ kind: "avoid", text: "doing the office's own way more often. Level 3 is the Group's way, in every office, reviewed yearly." }],
       getEl: () => cit42("F Evidence ref", "A.5.6", 10)?.closest("tr") ?? null,
-      pointAt: () => cit42("F Evidence ref", "A.5.6", 10),
+      pointAt: () => firstOpen(cit42("F Evidence ref", "A.5.6", 10), cit42("G Gap / next action", "A.5.6", 10)),
       nextWhen: () => !!cit42("F Evidence ref", "A.5.6", 10)?.value && !!cit42("G Gap / next action", "A.5.6", 10)?.value,
       doIt: "Fill the A.5.6 row",
     },
@@ -4090,7 +4177,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The business impact extract",
       icon: "table",
-      body: "This is **BIA-RTO**, template **T-LI-BIA**: the five Manila services of dataset BIA-5, each with its RTO and RPO and the times the DR test of 13 June 2026 logged. You fill the last three columns. The first row is a LearnTech Educational Solutions worked example, folded under your rows: click **Show the 1 worked row** to read it.",
+      body: "This is **BIA-RTO**, template **T-LI-BIA**: the five Manila services of dataset BIA-5, each with its RTO and RPO and the times the DR test of 13 June 2026 logged. You fill the last three columns. The first row, in grey, is a LearnTech Educational Solutions worked example.",
       getEl: () => $(BIA),
     },
     {
@@ -4114,10 +4201,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Type **9 h** and **30 min**, and choose **Not met**, in the Customer service row. Next unlocks once all three are in.",
+      ...fillRow("the **Customer service** row", [
+        [() => biaCell("Time to recover", 2), "Time to recover", { dur: "9 h" }],
+        [() => biaCell("Data lost", 2), "Data lost", { dur: "30 min" }],
+        [() => biaCell("Met / Not met", 2), "Met / Not met", "Not met"],
+      ]),
       getEl: () => biaCell("Time to recover", 2)?.closest("tr") ?? null,
-      pointAt: () => biaCell("Time to recover", 2),
-      nextWhen: () => duration(biaCell("Time to recover", 2)?.value ?? "") === "9 h" && duration(biaCell("Data lost", 2)?.value ?? "") === "30 min" && biaCell("Met / Not met", 2)?.value === "Not met",
       doIt: "Fill the Customer service row",
     },
     {
@@ -4168,19 +4257,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Fill row **OBL-01** with the worked answer, one list at a time. The arrow moves to the next one. Next unlocks once all three are in.",
-      steps: [
-        { lead: "Obligation", text: "choose **Notify the NPC of a breach within 72 hours**." },
-        { lead: "Type", text: "choose **Statutory**." },
-        { lead: "Linked SITL policy", text: "choose **SITL-POL-014**. The table scrolls right to it." },
-      ],
-      tips: [{ kind: "note", text: "The document closes here so the whole row shows. Open it again from **Policies › Policy Library** when you need it." }],
-      // The window is closed at every width: left open it covers the row's first columns, and the row's answers are on the card.
-      onEnter: () => { $(`${docWindow("SITL-ADD-16")} button[aria-label^="Close"]`)?.click(); oblCell(OBL_COL, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
+      ...fillRow("row **OBL-01** with the worked answer", [
+        [() => oblCell(OBL_COL, 1), "Obligation", "Notify the NPC of a breach within 72 hours"],
+        [() => oblCell("Type", 1), "Type", "Statutory"],
+        [() => oblCell("Linked SITL policy (R10)", 1), "Linked SITL policy (R10)", "SITL-POL-014"],
+      ]),
+      onEnter: () => oblCell(OBL_COL, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => oblCell(OBL_COL, 1)?.closest("tr") ?? null,
-      // The next list still to choose, so the arrow (and the sideways scroll) follows the learner along the row.
-      pointAt: () => OBL_01.map(([col]) => oblCell(col, 1)).find((el, i) => el?.value !== OBL_01[i][1]) ?? oblCell(OBL_COL, 1),
-      nextWhen: () => !!oblCell(OBL_COL, 1) && OBL_01.every(([col, v]) => oblCell(col, 1)?.value === v),
       doIt: "Fill row OBL-01",
     },
     {
@@ -4284,10 +4367,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.5.29 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.29** row", [
+        [() => c82("D Status", "A.5.29"), "D Status", "Partially implemented"],
+      ]),
       getEl: () => c82("D Status", "A.5.29")?.closest("tr") ?? null,
-      pointAt: () => c82("D Status", "A.5.29"),
-      nextWhen: () => c82("D Status", "A.5.29")?.value === "Partially implemented",
       doIt: "Choose the status of A.5.29",
     },
     {
@@ -4340,10 +4423,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 3 Defined** in the A.5.33 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.33** row", [
+        [() => c82("E Maturity level", "A.5.33"), "E Maturity level", "Level 3 Defined"],
+      ]),
       getEl: () => c82("E Maturity level", "A.5.33")?.closest("tr") ?? null,
-      pointAt: () => c82("E Maturity level", "A.5.33"),
-      nextWhen: () => c82("E Maturity level", "A.5.33")?.value === "Level 3 Defined",
       doIt: "Choose the level of A.5.33",
     },
     {
@@ -4387,10 +4470,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your BIA-RTO file in row LI-A.5.30-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.5.30-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T8.2_BIA-RTO_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T8.2_BIA-RTO_v1.xlsx"),
       doIt: "Fill row LI-A.5.30-01",
     },
     {
@@ -4444,14 +4527,17 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); c82("F Evidence ref", "A.5.29")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => c82("F Evidence ref", "A.5.29")?.closest("tr") ?? null,
+      // The card reads column G out: brought into view with the row (it sat cut at the window's edge, T6.2 step 7).
+      pointAt: () => c82("G Gap / next action", "A.5.29"),
     },
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.5.29 row. Next unlocks once both are in.",
+      ...fillRow("the **A.5.29** row", [
+        [() => c82("F Evidence ref", "A.5.29"), "F Evidence ref", { ends: "_T8.2_LI-A.5.29-01_v1.pdf" }],
+        [() => c82("G Gap / next action", "A.5.29"), "G Gap / next action", { has: ["% of security checks passed", "Group continuity procedure"] }],
+      ]),
       getEl: () => c82("F Evidence ref", "A.5.29")?.closest("tr") ?? null,
-      pointAt: () => c82("F Evidence ref", "A.5.29"),
-      nextWhen: () => (c82("F Evidence ref", "A.5.29")?.value ?? "").endsWith("_T8.2_LI-A.5.29-01_v1.pdf") && (c82("G Gap / next action", "A.5.29")?.value ?? "").includes("% of security checks passed") && (c82("G Gap / next action", "A.5.29")?.value ?? "").includes("Group continuity procedure"),
       doIt: "Fill the A.5.29 row",
     },
     {
@@ -4524,10 +4610,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Secure area** in the Z7 row. Next unlocks once it is chosen.",
+      ...fillRow("the **Z7** row", [
+        [() => planCell9("Marking", 8), "Marking", "Secure area"],
+      ]),
       getEl: () => planCell9("Marking", 8)?.closest("tr") ?? null,
-      pointAt: () => planCell9("Marking", 8),
-      nextWhen: () => planCell9("Marking", 8)?.value === "Secure area",
       doIt: "Mark Z7",
     },
     {
@@ -4577,10 +4663,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "In the P05 row choose A.7.1 and Gap, then write the action. Next unlocks once all three are in.",
+      ...fillRow("the **P05** row", [
+        [() => walkCell("Control", 5), "Control", { starts: "A.7.1 " }],
+        [() => walkCell("Good practice or gap", 5), "Good practice or gap", "Gap"],
+        [() => walkCell("Action", 5), "Action", { own: "write the action and its owner in one sentence, six words or more. For example: \"Close the fire exit and reset its alarm, checked daily, owner the Manila facilities manager.\"", words: 6 }],
+      ]),
       getEl: () => walkCell("Control", 5)?.closest("tr") ?? null,
-      pointAt: () => walkCell("Control", 5),
-      nextWhen: () => (walkCell("Control", 5)?.value ?? "").startsWith("A.7.1 ") && walkCell("Good practice or gap", 5)?.value === "Gap" && sentence(walkCell("Action", 5)),
       doIt: "Fill the P05 row",
     },
     {
@@ -4675,10 +4763,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.7.1 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.7.1** row", [
+        [() => sprintCell(10, "D Status", row10("A.7.1")), "D Status", "Partially implemented"],
+      ]),
       getEl: () => sprintCell(10, "D Status", row10("A.7.1"))?.closest("tr") ?? null,
-      pointAt: () => sprintCell(10, "D Status", row10("A.7.1")),
-      nextWhen: () => sprintCell(10, "D Status", row10("A.7.1"))?.value === "Partially implemented",
       doIt: "Choose the status of A.7.1",
     },
     {
@@ -4731,10 +4819,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 2 Managed** in the A.7.4 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.7.4** row", [
+        [() => sprintCell(10, "E Maturity level", row10("A.7.4")), "E Maturity level", "Level 2 Managed"],
+      ]),
       getEl: () => sprintCell(10, "E Maturity level", row10("A.7.4"))?.closest("tr") ?? null,
-      pointAt: () => sprintCell(10, "E Maturity level", row10("A.7.4")),
-      nextWhen: () => sprintCell(10, "E Maturity level", row10("A.7.4"))?.value === "Level 2 Managed",
       doIt: "Choose the level of A.7.4",
     },
     {
@@ -4778,10 +4866,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your PHY-WALK file in row LI-A.7.2-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.7.2-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T9.1_PHY-WALK_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T9.1_PHY-WALK_v1.xlsx"),
       doIt: "Fill row LI-A.7.2-01",
     },
     {
@@ -4839,10 +4927,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.7.1 row. Next unlocks once both are in.",
+      ...fillRow("the **A.7.1** row", [
+        [() => sprintCell(10, "F Evidence ref", row10("A.7.1")), "F Evidence ref", { ends: "_T9.1_PHY-WALK_v1.xlsx" }],
+        [() => sprintCell(10, "G Gap / next action", row10("A.7.1")), "G Gap / next action", { has: ["keep the fire exit", "target"] }],
+      ]),
       getEl: () => sprintCell(10, "F Evidence ref", row10("A.7.1"))?.closest("tr") ?? null,
-      pointAt: () => sprintCell(10, "F Evidence ref", row10("A.7.1")),
-      nextWhen: () => (sprintCell(10, "F Evidence ref", row10("A.7.1"))?.value ?? "").endsWith("_T9.1_PHY-WALK_v1.xlsx") && (sprintCell(10, "G Gap / next action", row10("A.7.1"))?.value ?? "").includes("keep the fire exit") && (sprintCell(10, "G Gap / next action", row10("A.7.1"))?.value ?? "").includes("target"),
       doIt: "Fill the A.7.1 row",
     },
     {
@@ -4913,10 +5002,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Record those three in row 1. Next unlocks once all three are in.",
+      ...fillRow("row 1, **VUL-0007**", [
+        [() => vulCell("Class (R24)", 1), "Class (R24)", "Class 2 (14 days)"],
+        [() => vulCell("Due date", 1), "Due date", { date: "2026-11-11" }],
+        [() => vulCell("Status at 30 November 2026", 1), "Status at 30 November 2026", { starts: "Within SLA — closed on time" }],
+      ]),
       getEl: () => vulCell("Class (R24)", 1)?.closest("tr") ?? null,
-      pointAt: () => vulCell("Class (R24)", 1),
-      nextWhen: () => vulCell("Class (R24)", 1)?.value === "Class 2 (14 days)" && dateIs(vulCell("Due date", 1), "2026-11-11") && (vulCell("Status at 30 November 2026", 1)?.value ?? "").startsWith("Within SLA — closed on time"),
       doIt: "Fill row 1",
     },
     {
@@ -5008,10 +5099,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.8.6 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.8.6** row", [
+        [() => c92("D Status", "A.8.6"), "D Status", "Partially implemented"],
+      ]),
       getEl: () => c92("D Status", "A.8.6")?.closest("tr") ?? null,
-      pointAt: () => c92("D Status", "A.8.6"),
-      nextWhen: () => c92("D Status", "A.8.6")?.value === "Partially implemented",
       doIt: "Choose the status of A.8.6",
     },
     {
@@ -5064,10 +5155,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 3 Defined** in the A.8.17 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.8.17** row", [
+        [() => c92("E Maturity level", "A.8.17"), "E Maturity level", "Level 3 Defined"],
+      ]),
       getEl: () => c92("E Maturity level", "A.8.17")?.closest("tr") ?? null,
-      pointAt: () => c92("E Maturity level", "A.8.17"),
-      nextWhen: () => c92("E Maturity level", "A.8.17")?.value === "Level 3 Defined",
       doIt: "Choose the level of A.8.17",
     },
     {
@@ -5111,10 +5202,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your VUL-TEST file in row LI-A.8.8-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.8.8-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T9.2_VUL-TEST_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T9.2_VUL-TEST_v1.xlsx"),
       doIt: "Fill row LI-A.8.8-01",
     },
     {
@@ -5168,14 +5259,17 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); c92("F Evidence ref", "A.8.3")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => c92("F Evidence ref", "A.8.3")?.closest("tr") ?? null,
+      // The card reads column G out: brought into view with the row (it sat cut at the window's edge, T6.2 step 7).
+      pointAt: () => c92("G Gap / next action", "A.8.3"),
     },
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.8.3 row. Next unlocks once both are in.",
+      ...fillRow("the **A.8.3** row", [
+        [() => c92("F Evidence ref", "A.8.3"), "F Evidence ref", { ends: "_T7.1_ACC-RULES_v1.xlsx" }],
+        [() => c92("G Gap / next action", "A.8.3"), "G Gap / next action", { starts: "Next: the Group access rules matrix", has: ["target 100%"] }],
+      ]),
       getEl: () => c92("F Evidence ref", "A.8.3")?.closest("tr") ?? null,
-      pointAt: () => c92("F Evidence ref", "A.8.3"),
-      nextWhen: () => (c92("F Evidence ref", "A.8.3")?.value ?? "").endsWith("_T7.1_ACC-RULES_v1.xlsx") && (c92("G Gap / next action", "A.8.3")?.value ?? "").startsWith("Next: the Group access rules matrix") && (c92("G Gap / next action", "A.8.3")?.value ?? "").includes("target 100%"),
       doIt: "Fill the A.8.3 row",
     },
     {
@@ -5247,10 +5341,11 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Drift** in the CFG-05 row, then that fix. Next unlocks once both are in.",
+      ...fillRow("the **CFG-05** row", [
+        [() => cfgCell("Compliant or Drift", 5), "Compliant or Drift", "Drift"],
+        [() => cfgCell("Fix", 5), "Fix", { starts: "Enrol every administrator" }],
+      ]),
       getEl: () => cfgCell("Compliant or Drift", 5)?.closest("tr") ?? null,
-      pointAt: () => (cfgCell("Compliant or Drift", 5)?.value === "Drift" ? cfgCell("Fix", 5) : cfgCell("Compliant or Drift", 5)),
-      nextWhen: () => cfgCell("Compliant or Drift", 5)?.value === "Drift" && (cfgCell("Fix", 5)?.value ?? "").startsWith("Enrol every administrator"),
       doIt: "Fill the CFG-05 row",
     },
     {
@@ -5303,10 +5398,14 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "In row K-01 choose RSA 2048, The system's own certificate store, the CIO and 12 months, and set the next rotation to **02-MAR-2027**. Next unlocks once all five are in.",
+      ...fillRow("row **K-01**", [
+        [() => cryCell("Algorithm and key length", 1), "Algorithm and key length", "RSA 2048"],
+        [() => cryCell("Where the key is stored", 1), "Where the key is stored", "The system's own certificate store"],
+        [() => cryCell("Owner", 1), "Owner", { starts: "Chief Information Officer" }],
+        [() => cryCell("Rotation period", 1), "Rotation period", "12 months"],
+        [() => cryCell("Next rotation", 1), "Next rotation", { date: "2027-03-02" }],
+      ]),
       getEl: () => cryCell("Algorithm and key length", 1)?.closest("tr") ?? null,
-      pointAt: () => cryCell("Algorithm and key length", 1),
-      nextWhen: () => cryCell("Algorithm and key length", 1)?.value === "RSA 2048" && cryCell("Where the key is stored", 1)?.value === "The system's own certificate store" && (cryCell("Owner", 1)?.value ?? "").startsWith("Chief Information Officer") && cryCell("Rotation period", 1)?.value === "12 months" && dateIs(cryCell("Next rotation", 1), "2027-03-02"),
       doIt: "Fill the K-01 row",
     },
     {
@@ -5396,10 +5495,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Implemented** in the A.8.19 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.8.19** row", [
+        [() => s12Cell("D Status", "A.8.19"), "D Status", "Implemented"],
+      ]),
       getEl: () => s12Cell("D Status", "A.8.19")?.closest("tr") ?? null,
-      pointAt: () => s12Cell("D Status", "A.8.19"),
-      nextWhen: () => s12Cell("D Status", "A.8.19")?.value === "Implemented",
       doIt: "Choose the status of A.8.19",
     },
     {
@@ -5452,10 +5551,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 2 Managed** in the A.8.20 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.8.20** row", [
+        [() => s12Cell("E Maturity level", "A.8.20"), "E Maturity level", "Level 2 Managed"],
+      ]),
       getEl: () => s12Cell("E Maturity level", "A.8.20")?.closest("tr") ?? null,
-      pointAt: () => s12Cell("E Maturity level", "A.8.20"),
-      nextWhen: () => s12Cell("E Maturity level", "A.8.20")?.value === "Level 2 Managed",
       doIt: "Choose the level of A.8.20",
     },
     {
@@ -5499,10 +5598,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your CFG-BASE file in row LI-A.8.9-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.8.9-01**", [
+        [() => packCell(EVREF, 1), EVREF, { ends: "_T10.1_CFG-BASE_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 1),
-      nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T10.1_CFG-BASE_v1.xlsx"),
       doIt: "Fill row LI-A.8.9-01",
     },
     {
@@ -5556,14 +5655,17 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); s12Cell("F Evidence ref", "A.8.20")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => s12Cell("F Evidence ref", "A.8.20")?.closest("tr") ?? null,
+      // The card reads column G out: brought into view with the row (it sat cut at the window's edge, T6.2 step 7).
+      pointAt: () => s12Cell("G Gap / next action", "A.8.20"),
     },
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.8.20 row. Next unlocks once both are in.",
+      ...fillRow("the **A.8.20** row", [
+        [() => s12Cell("F Evidence ref", "A.8.20"), "F Evidence ref", { ends: "_T10.1_CFG-BASE_v1.xlsx" }],
+        [() => s12Cell("G Gap / next action", "A.8.20"), "G Gap / next action", { has: ["Group reviews SITL-POL-011", "network devices matching"] }],
+      ]),
       getEl: () => s12Cell("F Evidence ref", "A.8.20")?.closest("tr") ?? null,
-      pointAt: () => s12Cell("F Evidence ref", "A.8.20"),
-      nextWhen: () => (s12Cell("F Evidence ref", "A.8.20")?.value ?? "").endsWith("_T10.1_CFG-BASE_v1.xlsx") && (s12Cell("G Gap / next action", "A.8.20")?.value ?? "").includes("Group reviews SITL-POL-011") && (s12Cell("G Gap / next action", "A.8.20")?.value ?? "").includes("network devices matching"),
       doIt: "Fill the A.8.20 row",
     },
     {
@@ -5644,12 +5746,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Critical** and **Tier 4 data** in the VeriPass row. Next unlocks once both are in.",
+      ...fillRow("the **VeriPass** row", [
+        [() => ventCell("Tier (R35)", 2), "Tier (R35)", "Critical"],
+        [() => ventCell("Deciding term (R35)", 2), "Deciding term (R35)", "Tier 4 data"],
+      ]),
       tips: [REOPEN],
       onEnter: () => ventCell("Tier (R35)", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => ventCell("Tier (R35)", 2)?.closest("tr") ?? null,
-      pointAt: () => ventCell("Tier (R35)", 2),
-      nextWhen: () => ventCell("Tier (R35)", 2)?.value === "Critical" && ventCell("Deciding term (R35)", 2)?.value === "Tier 4 data",
       doIt: "Fill the VeriPass row",
     },
     {
@@ -5703,12 +5806,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Falls short** in that row. Next unlocks once it is chosen.",
+      ...fillRow("the **Deskline Cloud: Incident notification** row", [
+        [() => venclCell("In the contract", 3), "In the contract", "Falls short"],
+      ]),
       tips: [REOPEN],
       onEnter: () => venclCell("In the contract", 3)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => venclCell("In the contract", 3)?.closest("tr") ?? null,
-      pointAt: () => venclCell("In the contract", 3),
-      nextWhen: () => venclCell("In the contract", 3)?.value === "Falls short",
       doIt: "Choose Falls short for Deskline's incident notification",
     },
     {
@@ -5798,10 +5901,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Partially implemented** in the A.5.21 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.21** row", [
+        [() => s7Cell("D Status", "A.5.21"), "D Status", "Partially implemented"],
+      ]),
       getEl: () => s7Cell("D Status", "A.5.21")?.closest("tr") ?? null,
-      pointAt: () => s7Cell("D Status", "A.5.21"),
-      nextWhen: () => s7Cell("D Status", "A.5.21")?.value === "Partially implemented",
       doIt: "Choose the status of A.5.21",
     },
     {
@@ -5853,10 +5956,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Level 1 Initial** in the A.5.22 row. Next unlocks once it is chosen.",
+      ...fillRow("the **A.5.22** row", [
+        [() => s7Cell("E Maturity level", "A.5.22"), "E Maturity level", "Level 1 Initial"],
+      ]),
       getEl: () => s7Cell("E Maturity level", "A.5.22")?.closest("tr") ?? null,
-      pointAt: () => s7Cell("E Maturity level", "A.5.22"),
-      nextWhen: () => s7Cell("E Maturity level", "A.5.22")?.value === "Level 1 Initial",
       doIt: "Choose the level of A.5.22",
     },
     {
@@ -5901,10 +6004,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose your LI-CLD file in row LI-A.5.23-01. Next unlocks once it is chosen.",
+      ...fillRow("row **LI-A.5.23-01**", [
+        [() => packCell(EVREF, 4), EVREF, { ends: "_T7.2_LI-CLD_v1.xlsx" }],
+      ]),
       getEl: () => packCell(EVREF, 4)?.closest("tr") ?? null,
-      pointAt: () => packCell(EVREF, 4),
-      nextWhen: () => (packCell(EVREF, 4)?.value ?? "").endsWith("_T7.2_LI-CLD_v1.xlsx"),
       doIt: "Fill row LI-A.5.23-01",
     },
     {
@@ -5958,14 +6061,17 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       onEnter: () => { shutPage("LI-Q fixed questions"); s7Cell("F Evidence ref", "A.5.20")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => s7Cell("F Evidence ref", "A.5.20")?.closest("tr") ?? null,
+      // The card reads column G out: brought into view with the row (it sat cut at the window's edge, T6.2 step 7).
+      pointAt: () => s7Cell("G Gap / next action", "A.5.20"),
     },
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose that file in F and that next action in G, in the A.5.20 row. Next unlocks once both are in.",
+      ...fillRow("the **A.5.20** row", [
+        [() => s7Cell("F Evidence ref", "A.5.20"), "F Evidence ref", { ends: "_T7.2_VEN-CL_v1.xlsx" }],
+        [() => s7Cell("G Gap / next action", "A.5.20"), "G Gap / next action", { starts: "At Level 3 already", has: ["% of contracts fully covered"] }],
+      ]),
       getEl: () => s7Cell("F Evidence ref", "A.5.20")?.closest("tr") ?? null,
-      pointAt: () => s7Cell("F Evidence ref", "A.5.20"),
-      nextWhen: () => (s7Cell("F Evidence ref", "A.5.20")?.value ?? "").endsWith("_T7.2_VEN-CL_v1.xlsx") && (s7Cell("G Gap / next action", "A.5.20")?.value ?? "").includes("% of contracts fully covered") && (s7Cell("G Gap / next action", "A.5.20")?.value ?? "").startsWith("At Level 3 already"),
       doIt: "Fill the A.5.20 row",
     },
     {
@@ -6024,10 +6130,10 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **SaaS** in the Service model row. Next unlocks once it is chosen.",
+      ...fillRow("the **Service model** row", [
+        [() => cldCell("Who secures it", 1), "Who secures it", "SaaS"],
+      ]),
       getEl: () => cldCell("Who secures it", 1)?.closest("tr") ?? null,
-      pointAt: () => cldCell("Who secures it", 1),
-      nextWhen: () => cldCell("Who secures it", 1)?.value === "SaaS",
       doIt: "Choose the service model",
     },
     ...openPage("Ref-Cloud", "It opens beside the matrix."),
@@ -6139,12 +6245,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Retain (accept)** in the R-16-HQ-18 row. Next unlocks once it is in.",
+      ...fillRow("the **R-16-HQ-18** row", [
+        [() => rtpCell("Option (L12)", 5), "Option (L12)", "Retain (accept)"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-002"); rtpCell("Option (L12)", 5)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => rtpCell("Option (L12)", 5)?.closest("tr") ?? null,
-      pointAt: () => rtpCell("Option (L12)", 5),
-      nextWhen: () => rtpCell("Option (L12)", 5)?.value === "Retain (accept)",
       doIt: "Fill the R-16-HQ-18 row",
     },
     {
@@ -6194,11 +6300,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Yes** and **A.8.8 Management of technical vulnerabilities** in that row. Next unlocks once both are in.",
+      ...fillRow("the first row, **Apply the vendor's fix for the exploited flaw to the VPN gateway**", [
+        [() => ctrlCell("Needed for this risk?", 1), "Needed for this risk?", "Yes"],
+        [() => ctrlCell("Annex A ID", 1), "Annex A ID", "A.8.8 Management of technical vulnerabilities"],
+      ]),
       onEnter: () => ctrlCell("Needed for this risk?", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => ctrlCell("Needed for this risk?", 1)?.closest("tr") ?? null,
-      pointAt: () => ctrlCell("Needed for this risk?", 1),
-      nextWhen: () => ctrlCell("Needed for this risk?", 1)?.value === "Yes" && ctrlCell("Annex A ID", 1)?.value === "A.8.8 Management of technical vulnerabilities",
       doIt: "Fill the first control's row",
     },
     {
@@ -6244,7 +6351,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **R-16-HQ-17**, the legacy FTP feed.",
       steps: [
         { lead: "Residual", text: "12 High." },
-        { lead: "Due date", text: "High: 90 days from the plan's date, 2 November 2026: 2027-01-31, which the field shows as **31-JAN-2027**." },
+        { lead: "Due date", text: "High: 90 days from the plan's date, 2 November 2026: **2027-01-31**, as the list gives it." },
         { lead: "RSK-ACC", text: "It is not retained, so its RSK-ACC columns show —." },
       ],
       onEnter: () => rtpCell("Due date (R08)", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
@@ -6254,12 +6361,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **31-JAN-2027** as R-16-HQ-17's due date. Next unlocks once it is in.",
+      ...fillRow("the **R-16-HQ-17** row", [
+        // A list of dates, not a date field: its options read as ISO dates (walk, 1 Dec 2026: the card said 31-JAN-2027).
+        [() => rtpCell("Due date (R08)", 4), "Due date (R08)", "2027-01-31"],
+      ]),
       tips: [REOPEN],
       onEnter: () => { shutDoc("SITL-POL-002"); rtpCell("Due date (R08)", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => rtpCell("Due date (R08)", 4)?.closest("tr") ?? null,
-      pointAt: () => rtpCell("Due date (R08)", 4),
-      nextWhen: () => dateIs(rtpCell("Due date (R08)", 4), "2027-01-31"),
       doIt: "Fill R-16-HQ-17's due date",
     },
     {
@@ -6352,11 +6460,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **A.5.2** in Card 1's Control, then **Target 100%, threshold below 90%**. Next unlocks once both are in.",
+      ...fillRow("the **Card 1** row", [
+        [() => kpiCell("Control", 2), "Control", { starts: "A.5.2 " }],
+        [() => kpiCell("Target and threshold", 2), "Target and threshold", "Target 100%, threshold below 90%"],
+      ]),
       onEnter: () => kpiCell("Control", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => kpiCell("Control", 2)?.closest("tr") ?? null,
-      pointAt: () => kpiCell("Control", 2),
-      nextWhen: () => (kpiCell("Control", 2)?.value ?? "").startsWith("A.5.2 ") && kpiCell("Target and threshold", 2)?.value === "Target 100%, threshold below 90%",
       doIt: "Fill Card 1",
     },
     {
@@ -6405,11 +6514,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **40.0%** and that line in Card 1's row. Next unlocks once both are in.",
+      ...fillRow("the **Card 1** row", [
+        [() => dashCell("Current value", 2), "Current value", "40.0%"],
+        [() => dashCell("What management should do", 2), "What management should do", { starts: "Have every ISMS role holder" }],
+      ]),
       onEnter: () => dashCell("Current value", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => dashCell("Current value", 2)?.closest("tr") ?? null,
-      pointAt: () => dashCell("Current value", 2),
-      nextWhen: () => dashCell("Current value", 2)?.value === "40.0%" && (dashCell("What management should do", 2)?.value ?? "").startsWith("Have every ISMS role holder"),
       doIt: "Fill Card 1's row",
     },
     {
@@ -6476,11 +6586,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose the status and the reason in the ACT-01 row, and a next check date after 21 December 2026: for a closed action, when you will look at it again, for example at the next audit. Next unlocks once all three are in.",
+      ...fillRow("the **ACT-01** row", [
+        [() => actCell("Status (verified)", 1), "Status (verified)", "Closed — verified effective"],
+        [() => actCell("Reason", 1), "Reason", { starts: "The record shows the fix" }],
+        [() => actCell("Next check date", 1), "Next check date", { own: "pick a date after 21 December 2026: when you will look at the closed action again, for example at the next audit." }],
+      ]),
       onEnter: () => actCell("Status (verified)", 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => actCell("Status (verified)", 1)?.closest("tr") ?? null,
-      pointAt: () => actCell("Status (verified)", 1),
-      nextWhen: () => actCell("Status (verified)", 1)?.value === "Closed — verified effective" && (actCell("Reason", 1)?.value ?? "").startsWith("The record shows the fix") && cellIn(actCell("Next check date", 1)),
       doIt: "Fill the ACT-01 row",
     },
     {
@@ -6505,7 +6617,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The review's inputs",
       icon: "table",
-      body: "This is sheet **Inputs** of **LI-MR**: what Clause 9.3.2 says the management review must consider. For each, decide whether a file of the pack holds it, and name the file. Row a) is worked, folded under your rows: click **Show the 1 worked row** to read it.",
+      body: "This is sheet **Inputs** of **LI-MR**: what Clause 9.3.2 says the management review must consider. For each, decide whether a file of the pack holds it, and name the file. Row a), in grey, is worked.",
       getEl: () => $(MRI),
     },
     {
@@ -6531,11 +6643,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Available** and **CTX-ISS (F1.3)** in row b). Next unlocks once both are in.",
+      ...fillRow("row **b)**", [
+        [() => mrCell("Available/Missing", 2), "Available/Missing", "Available"],
+        [() => mrCell("Source file", 2), "Source file", "CTX-ISS (F1.3)"],
+      ]),
       onEnter: () => { shutPage(REVIEW_PACK); mrCell("Available/Missing", 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
       getEl: () => mrCell("Available/Missing", 2)?.closest("tr") ?? null,
-      pointAt: () => mrCell("Available/Missing", 2),
-      nextWhen: () => mrCell("Available/Missing", 2)?.value === "Available" && mrCell("Source file", 2)?.value === "CTX-ISS (F1.3)",
       doIt: "Fill row b)",
     },
     {
@@ -6581,7 +6694,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Decide",
       icon: "edit",
-      body: "Choose the answer and the reason that rule L24 gives for it. Next unlocks once both are in.",
+      body: "Choose the answer, then the reason rule L24 gives for it. Next unlocks once both are in.",
       onEnter: () => shutPage(REVIEW_PACK),
       getEl: () => readyCell("Ready for Stage 1?", 1)?.closest("tr") ?? null,
       pointAt: () => readyCell("Ready for Stage 1?", 1),
@@ -6598,7 +6711,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The roadmap frame",
       icon: "table",
-      body: "This is the **L4-ROAD** frame: one page, one row for each of your five LI-KPI measures. For each, decide the quarter it goes live and how its results reach management. The first row is a LearnTech Educational Solutions worked example, folded under your rows: click **Show the 1 worked row** to read it.",
+      body: "This is the **L4-ROAD** frame: one page, one row for each of your five LI-KPI measures. For each, decide the quarter it goes live and how its results reach management. The first row, in grey, is a LearnTech Educational Solutions worked example.",
       getEl: () => $(ROADR),
     },
     {
@@ -6621,11 +6734,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Fill it",
       icon: "edit",
-      body: "Choose **Q2 2027 (April–June)** and the route that starts **Each month to the Org CISO** in the A.5.18 row. Next unlocks once both are in.",
+      ...fillRow("the **A.5.18** row", [
+        [() => roadCell("Quarter it goes live", 4), "Quarter it goes live", { starts: "Q2 2027" }],
+        [() => roadCell("Route to management review (Clause 9.3)", 4), "Route to management review (Clause 9.3)", { starts: "Each month to the Org CISO" }],
+      ]),
       onEnter: () => roadCell("Quarter it goes live", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => roadCell("Quarter it goes live", 4)?.closest("tr") ?? null,
-      pointAt: () => roadCell("Quarter it goes live", 4),
-      nextWhen: () => (roadCell("Quarter it goes live", 4)?.value ?? "").startsWith("Q2 2027") && (roadCell("Route to management review (Clause 9.3)", 4)?.value ?? "").startsWith("Each month to the Org CISO"),
       doIt: "Fill the A.5.18 row",
     },
     {
@@ -6717,11 +6831,11 @@ function t122Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Stage 2** in that row. Next unlocks once it is in.",
+        ...fillRow("the row **The auditor interviews staff on the Manila floor and samples records of the Statement of Applicability's controls in operation**", [
+          [() => cell(CERT, WHEN, 4), WHEN, "Stage 2"],
+        ]),
         onEnter: () => { shutPage(CARD); cell(CERT, WHEN, 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => cell(CERT, WHEN, 4)?.closest("tr") ?? null,
-        pointAt: () => cell(CERT, WHEN, 4),
-        nextWhen: () => cell(CERT, WHEN, 4)?.value === "Stage 2",
         doIt: "Fill the interviews row",
       },
       {
@@ -6772,12 +6886,12 @@ function t122Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose your LI-SCOPE file in the REQ-01 row. Next unlocks once it is in.",
+        ...fillRow("the **REQ-01** row", [
+          [() => cell(LOG, FILE, 1), FILE, { ends: "_F2.1_LI-SCOPE_v1.docx" }],
+        ]),
         tips: [{ kind: "note", text: "On a phone the index closes here so the log shows. Open it again from **Evidence › Evidence Library** when you need it." }],
         onEnter: () => { if (phone()) $(`${LIB} button[aria-label^="Close"]`)?.click(); cell(LOG, FILE, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => cell(LOG, FILE, 1)?.closest("tr") ?? null,
-        pointAt: () => cell(LOG, FILE, 1),
-        nextWhen: () => /_F2\.1_LI-SCOPE_v1\.docx$/.test(cell(LOG, FILE, 1)?.value ?? ""),
         doIt: "Fill the REQ-01 row",
       },
       {
@@ -6811,10 +6925,10 @@ function t122Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Pick **2026-12-28** and **01:12** in that row's Time sent. Next unlocks once it is in.",
+        ...fillRow("the **REQ-01** row", [
+          [() => cell(LOG, SENT, 1), SENT, { is: "2026-12-28T01:12", say: "pick **2026-12-28** and **01:12**." }],
+        ]),
         getEl: () => cell(LOG, SENT, 1)?.closest("tr") ?? null,
-        pointAt: () => cell(LOG, SENT, 1),
-        nextWhen: () => cell(LOG, SENT, 1)?.value === "2026-12-28T01:12",
         doIt: "Fill the REQ-01 time",
       },
       {
@@ -6850,10 +6964,12 @@ function t122Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose that response, **Information Security Auditor** as owner, and a date before 12 April 2027, such as **2027-03-26**. Next unlocks once all three are in.",
+        ...fillRow("the **Correction** row", [
+          [() => cell(NCR, "Response", 1), "Response", { starts: "Bring the internal audit of A.8.32" }],
+          [() => cell(NCR, "Owner", 1), "Owner", { own: "choose **Information Security Auditor**." }],
+          [() => cell(NCR, "Date", 1), "Date", { own: "pick a date before 12 April 2027, such as **2027-03-26**." }],
+        ]),
         getEl: () => cell(NCR, "Response", 1)?.closest("tr") ?? null,
-        pointAt: () => cell(NCR, "Response", 1),
-        nextWhen: () => /^Bring the internal audit of A\.8\.32/.test(cell(NCR, "Response", 1)?.value ?? "") && cellIn(cell(NCR, "Owner", 1)) && cellIn(cell(NCR, "Date", 1)),
         doIt: "Fill the correction row",
       },
       {
@@ -6935,12 +7051,15 @@ function t112Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Fill the IA-05 row: **Once**, a single month, the method and the **Information Security Auditor**. Next unlocks once all four are in.",
+        ...fillRow("the **IA-05** row", [
+          [() => audCell("Audits in the 12 months", 6), "Audits in the 12 months", "Once"],
+          [() => audCell("Month(s)", 6), "Month(s)", { own: "choose one month, for example **May 2027**." }],
+          [() => audCell("Method", 6), "Method", { own: "choose **Document review, interviews and sampling of records**." }],
+          [() => audCell("Auditor", 6), "Auditor", "Information Security Auditor"],
+        ]),
         tips: [REOPEN],
         onEnter: () => audCell("Audits in the 12 months", 6)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
         getEl: () => audCell("Audits in the 12 months", 6)?.closest("tr") ?? null,
-        pointAt: () => audCell("Audits in the 12 months", 6),
-        nextWhen: () => audCell("Audits in the 12 months", 6)?.value === "Once" && cellIn(audCell("Month(s)", 6)) && !!audCell("Method", 6)?.value && audCell("Auditor", 6)?.value === "Information Security Auditor",
         doIt: "Fill the IA-05 row",
       },
       {
@@ -6997,10 +7116,10 @@ function t112Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Level 2** in the RV-03 row. Next unlocks once it is chosen.",
+        ...fillRow("the **RV-03** row", [
+          [() => rvCell("Maturity level", 4), "Maturity level", "Level 2"],
+        ]),
         getEl: () => rvCell("Maturity level", 4)?.closest("tr") ?? null,
-        pointAt: () => rvCell("Maturity level", 4),
-        nextWhen: () => rvCell("Maturity level", 4)?.value === "Level 2",
         doIt: "Choose the level of RV-03",
       },
       {
@@ -7044,10 +7163,13 @@ function t112Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Fill the RV-03 row: **Minor NC**, **A.5.4 Management responsibilities**, and the gap and the recommendation in your own words, six words or more each. Next unlocks once all four are in.",
+        ...fillRow("the **RV-03** row", [
+          [() => rvCell("Classification", 4), "Classification", "Minor NC"],
+          [() => rvCell("ISO reference", 4), "ISO reference", { starts: "A.5.4 " }],
+          [() => rvCell("Gap", 4), "Gap", { own: "write the gap in your own words, six words or more." }],
+          [() => rvCell("Recommendation", 4), "Recommendation", { own: "write the recommendation in your own words, six words or more." }],
+        ]),
         getEl: () => rvCell("Classification", 4)?.closest("tr") ?? null,
-        pointAt: () => rvCell("Classification", 4),
-        nextWhen: () => rvCell("Classification", 4)?.value === "Minor NC" && (rvCell("ISO reference", 4)?.value ?? "").startsWith("A.5.4 ") && cellIn(rvCell("Gap", 4)) && cellIn(rvCell("Recommendation", 4)),
         doIt: "Fill the RV-03 row",
       },
       {
@@ -7091,10 +7213,14 @@ function t112Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Fill the NC-2 row: **RV-03**, the evidence and the statement in your own words, eight words or more each, and **Minor**. Next unlocks once all four are in.",
+        ...fillRow("the **NC-2** row", [
+          // The value itself, not the cell's own check: with steps 3 and 4 not done the card is flagged, and Next never opened.
+          [() => ncrCell("Card", 3), "Card", "RV-03"],
+          [() => ncrCell("Evidence", 3), "Evidence", { own: "write the evidence in your own words, eight words or more." }],
+          [() => ncrCell("Statement of the gap", 3), "Statement of the gap", { own: "write the statement in your own words, eight words or more." }],
+          [() => ncrCell("Grade (L17)", 3), "Grade (L17)", "Minor"],
+        ]),
         getEl: () => ncrCell("Card", 3)?.closest("tr") ?? null,
-        pointAt: () => ncrCell("Card", 3),
-        nextWhen: () => cellIn(ncrCell("Card", 3)) && cellIn(ncrCell("Evidence", 3)) && cellIn(ncrCell("Statement of the gap", 3)) && ncrCell("Grade (L17)", 3)?.value === "Minor",
         doIt: "Fill the NC-2 row",
       },
       {
@@ -7213,10 +7339,11 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Applicable** and **Legal requirement** in the A.5.5 row. Next unlocks once both are chosen.",
+        ...fillRow("the **A.5.5** row", [
+          [() => cellOf(SOA, "A.5.5", "Applicable"), "Applicable", "Applicable"],
+          [() => cellOf(SOA, "A.5.5", SRC), SRC, "Legal requirement"],
+        ]),
         getEl: () => rowOf(SOA, "A.5.5"),
-        pointAt: () => cellOf(SOA, "A.5.5", "Applicable"),
-        nextWhen: () => cellOf(SOA, "A.5.5", "Applicable")?.value === "Applicable" && cellOf(SOA, "A.5.5", SRC)?.value === "Legal requirement",
         doIt: "Fill the A.5.5 row",
       },
       {
@@ -7388,10 +7515,10 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose that file in row LI-A.5.8-01. Next unlocks once it is chosen.",
+        ...fillRow("row **LI-A.5.8-01**", [
+          [() => packCell(EVREF, 1), EVREF, { ends: "_T5.2_LI-A.5.8-01_v1.xlsx" }],
+        ]),
         getEl: () => packCell(EVREF, 1)?.closest("tr") ?? null,
-        pointAt: () => packCell(EVREF, 1),
-        nextWhen: () => (packCell(EVREF, 1)?.value ?? "").endsWith("_T5.2_LI-A.5.8-01_v1.xlsx"),
         doIt: "Fill row LI-A.5.8-01",
       },
       {
@@ -7445,10 +7572,11 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose that objective and **Vulnerability Management Governance Analyst** in the first row. Next unlocks once both are chosen.",
+        ...fillRow("the first row, **vulnerabilities**", [
+          [() => cellOf(OBJ, RISK_ROW, "Objective (L14)"), "Objective (L14)", { starts: "Close class 1–2" }],
+          [() => cellOf(OBJ, RISK_ROW, "Who is responsible"), "Who is responsible", "Vulnerability Management Governance Analyst"],
+        ]),
         getEl: () => rowOf(OBJ, RISK_ROW),
-        pointAt: () => cellOf(OBJ, RISK_ROW, "Objective (L14)"),
-        nextWhen: () => (cellOf(OBJ, RISK_ROW, "Objective (L14)")?.value ?? "").startsWith("Close class 1–2") && cellOf(OBJ, RISK_ROW, "Who is responsible")?.value === "Vulnerability Management Governance Analyst",
         doIt: "Choose the objective and the role",
       },
       {
@@ -7596,12 +7724,12 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Response (A.5.26)** in the INJ-4 row. Next unlocks once it is chosen.",
+        ...fillRow("the **INJ-4** row", [
+          [() => ttxCell("Phase", 4), "Phase", "Response (A.5.26)"],
+        ]),
         tips: [REOPEN],
         onEnter: () => { shutDoc(POL14); ttxCell("Phase", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => ttxCell("Phase", 4)?.closest("tr") ?? null,
-        pointAt: () => ttxCell("Phase", 4),
-        nextWhen: () => ttxCell("Phase", 4)?.value === "Response (A.5.26)",
         doIt: "Choose the phase of INJ-4",
       },
       {
@@ -7658,7 +7786,7 @@ function t52Guides(): Record<string, TourStep[]> {
         tips: [REOPEN, { kind: "avoid", text: "starting the clock at the alert, or at a later inject. Section 6.3, step 6 says when it starts." }, { kind: "note", text: "Both times stay in UTC, as the injects give them. Only if you want the Manila time, add 8 hours: 22:00 UTC is 06:00 the next day in Manila." }],
         onEnter: () => { shutDoc(POL14); notCell("Discovery time (UTC)")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => notCell("Discovery time (UTC)")?.closest("tr") ?? null,
-        pointAt: () => notCell("Discovery time (UTC)"),
+        pointAt: () => firstOpen(notCell("Discovery time (UTC)"), notCell("Deadline (UTC)")),
         nextWhen: () => !!notCell("Discovery time (UTC)")?.value && !!notCell("Deadline (UTC)")?.value,
         doIt: "Record the two times",
       },
@@ -7739,10 +7867,10 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Partially implemented** in the A.5.28 row. Next unlocks once it is chosen.",
+        ...fillRow("the **A.5.28** row", [
+          [() => cit81("D Status", "A.5.28", 6), "D Status", "Partially implemented"],
+        ]),
         getEl: () => cit81("D Status", "A.5.28", 6)?.closest("tr") ?? null,
-        pointAt: () => cit81("D Status", "A.5.28", 6),
-        nextWhen: () => cit81("D Status", "A.5.28", 6)?.value === "Partially implemented",
         doIt: "Choose the status of A.5.28",
       },
       {
@@ -7795,11 +7923,11 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Level 3 Defined** in the A.5.24 row. Next unlocks once it is chosen.",
+        ...fillRow("the **A.5.24** row", [
+          [() => cit81("E Maturity level", "A.5.24", 7), "E Maturity level", "Level 3 Defined"],
+        ]),
         tips: [{ kind: "note", text: "The stale call tree and the missing training are the control's status (step 6), not its level." }],
         getEl: () => cit81("E Maturity level", "A.5.24", 7)?.closest("tr") ?? null,
-        pointAt: () => cit81("E Maturity level", "A.5.24", 7),
-        nextWhen: () => cit81("E Maturity level", "A.5.24", 7)?.value === "Level 3 Defined",
         doIt: "Choose the level of A.5.24",
       },
       {
@@ -7843,10 +7971,10 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose your IR-TTX file in row LI-A.5.24-02. Next unlocks once it is chosen.",
+        ...fillRow("row **LI-A.5.24-02**", [
+          [() => packCell(EVREF, 2), EVREF, { ends: "_T8.1_IR-TTX_v1.docx" }],
+        ]),
         getEl: () => packCell(EVREF, 2)?.closest("tr") ?? null,
-        pointAt: () => packCell(EVREF, 2),
-        nextWhen: () => (packCell(EVREF, 2)?.value ?? "").endsWith("_T8.1_IR-TTX_v1.docx"),
         doIt: "Fill row LI-A.5.24-02",
       },
       {
@@ -7900,14 +8028,17 @@ function t52Guides(): Record<string, TourStep[]> {
         ],
         onEnter: () => { shutPage("LI-Q fixed questions"); cit81("F Evidence ref", "A.5.26", 9)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => cit81("F Evidence ref", "A.5.26", 9)?.closest("tr") ?? null,
+        // The card reads column G out: brought into view with the row (it sat cut at the window's edge, T6.2 step 7).
+        pointAt: () => cit81("G Gap / next action", "A.5.26", 9),
       },
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose that file in F and that next action in G, in the A.5.26 row. Next unlocks once both are in.",
+        ...fillRow("the **A.5.26** row", [
+          [() => cit81("F Evidence ref", "A.5.26", 9), "F Evidence ref", { ends: "_T8.1_LI-A.5.26-01_v1.xlsx" }],
+          [() => cit81("G Gap / next action", "A.5.26", 9), "G Gap / next action", { starts: "Next: Group playbooks", has: ["within 10 days"] }],
+        ]),
         getEl: () => cit81("F Evidence ref", "A.5.26", 9)?.closest("tr") ?? null,
-        pointAt: () => cit81("F Evidence ref", "A.5.26", 9),
-        nextWhen: () => (cit81("F Evidence ref", "A.5.26", 9)?.value ?? "").endsWith("_T8.1_LI-A.5.26-01_v1.xlsx") && /^Next: Group playbooks.*within 10 days/.test(cit81("G Gap / next action", "A.5.26", 9)?.value ?? ""),
         doIt: "Fill the A.5.26 row",
       },
       {
@@ -7972,7 +8103,55 @@ for (const [k, cards] of Object.entries(STEP_GUIDES)) {
   STEP_GUIDES[k] = cards.map((c, i) =>
     i === chk ? { ...c, body: `${c.body} Then **Save to 02_Working** opens under it.` }
       : i === save ? { ...c, skip: () => !$('[data-guide="submit"]') }
+      // With the Save card passed over, "With the receipt in" spoke of a receipt nobody had (walk, 1 Dec 2026: the six
+      // evidence-pack steps): the last card gives the whole order, true whichever point the step is at.
+      : i > save && c.title === "Finish here" ? { ...c, body: `In order: fill every row, click **Check my answers**, then **Save to 02_Working**, which opens once the rows are checked and gives the receipt. ${c.body}` }
       : c);
+}
+
+// A card that fills a row with given values (fillRow) has those values on the card, so the document or reference page the
+// guide opened earlier closes there, at every width: left open it sat over the row's first columns, or over the columns
+// the arrow moves on to (owner, 1 Dec 2026: T8.2 step 3, F1.3 step 2 at 1366, T7.1 step 1). The card says so and says
+// where to open it again. A card whose answer the learner works out from the document (its test compares nothing) keeps
+// the window: there the tour moves it off the cell instead.
+const REF_WIN = /^(Policies › Policy Library|Learn › Reference pages)$/;
+// One at a time: each window's Close drops it from the list its sibling's Close still holds, so two clicked in one go
+// left the second open (sweep, 1 Dec 2026: T7.2 step 7 and T9.2 step 1, two reference pages open).
+// Looked for again for a moment: a document clicked open on the card before may still be on its way (sweep: F2.1 step 5).
+const closeRefs = (left = 8) => {
+  if (!left) return;
+  const w = [...document.querySelectorAll<HTMLElement>(".float-win")].find((x) => REF_WIN.test(x.querySelector("header p")?.textContent ?? ""));
+  w?.querySelector<HTMLElement>('button[aria-label^="Close "]')?.click();
+  setTimeout(() => closeRefs(left - 1), w ? 60 : 250);
+};
+for (const [k, cards] of Object.entries(STEP_GUIDES)) {
+  let doc = false, page = false, closed = "";
+  STEP_GUIDES[k] = cards.map((c) => {
+    const src = [c.getEl, c.onEnter, c.waitFor, c.skip, c.alsoShow].map(String).join(" ");
+    doc ||= /docWindow\(|shutDoc\(/.test(src);
+    page ||= /pageWindow\(|shutPage\(/.test(src);
+    const enter = c.onEnter;
+    // "Now the other nine": the table back at its first column, so the row names and the columns read first are in view
+    // again (T8.2 step 3 and T10.1 steps 1 and 2: left scrolled to the last cell the row before had filled), and where the
+    // document went, since the card sends the learner back to it.
+    if (/^Now the other /.test(c.title)) {
+      const back = () => { enter?.(); const sc = c.getEl()?.closest<HTMLElement>('[data-guide="register"]'); if (sc) sc.scrollLeft = 0; };
+      return closed ? { ...c, onEnter: back, tips: [...(c.tips ?? []), { kind: "note" as const, text: closed }] } : { ...c, onEnter: back };
+    }
+    if (!String(c.nextWhen ?? "").startsWith("fillRow:") || !(doc || page)) return c;
+    closed = doc && page ? "The document and the reference page closed on the last card. Open them again from **Policies › Policy Library** and **Learn › Reference pages** to read on." : doc ? "The document closed on the last card. Open it again from **Policies › Policy Library** to read on." : "The reference page closed on the last card. Open it again from **Learn › Reference pages** to read on.";
+    const what =doc && page ? ["The document and the reference page close", "them", "**Policies › Policy Library** and **Learn › Reference pages**", "them"] : doc ? ["The document closes", "it", "**Policies › Policy Library**", "it"] : ["The reference page closes", "it", "**Learn › Reference pages**", "it"];
+    const note = { kind: "note" as const, text: `${what[0]} here so the whole row shows. Open ${what[1]} again from ${what[2]} when you need ${what[3]}.` };
+    return { ...c, alsoShow: undefined, onEnter: () => { closeRefs(); enter?.(); }, tips: [...(c.tips ?? []).filter((t) => t !== REOPEN), note] };
+  });
+}
+
+// The line that asks "lock?" before a check is shown in weeks 1 to 3 only (confirm-lock.tsx `asksBeforeLock`). The shared
+// cards said so on every task; from week 4 the sentence is about nothing on screen (walk, 1 Dec 2026: T10.1), so it goes,
+// and in weeks 1 to 3 it says what happens without naming weeks.
+for (const [k, cards] of Object.entries(STEP_GUIDES)) {
+  const early = /^(F1|F2|T3)\./.test(k);
+  STEP_GUIDES[k] = cards.map((c) => (c.body.includes(" In weeks 1 to 3 a line then asks") ? { ...c, body: early ? c.body.replace(" In weeks 1 to 3 a line then asks", " A line then asks") : c.body.replace(/ In weeks 1 to 3 a line then asks you to confirm: click \*\*Yes, lock my (pick|rows)\*\*\./, "") } : c));
 }
 
 // Each acronym spelled out at its first use in a step's guide (lib/desk/acronyms.ts). Corrections item 119.
@@ -7996,7 +8175,8 @@ function withRequired(key: string, g: TourStep[]): TourStep[] {
     if (id.split("-")[0] !== task) continue;
     const hold = id === "F1.1-J2" ? at : STEP_GUIDES[`${task}-${at + 1}`] || STEP_GUIDES[`${task}-${at + 1}q`] ? at + 1 : at;
     if (n === hold) add.push(`**Mark step complete** also needs your reply to the message ${id} in the Inbox.`);
-    else if (n === at) add.push(`A message (${id}) arrives in the Inbox at this step. Reply to it before you complete step ${hold}.`);
+    // Said as the next step's rule, so the number does not read as a slip for this step's own (walk, 1 Dec 2026).
+    else if (n === at) add.push(`A message (${id}) arrives in the Inbox at this step. You can complete this step without it. The next step, step ${hold}, stays open until you have replied.`);
   }
   if (!add.length) return g;
   const i = g.map((c) => /Mark step complete|Save to 02_Working opens/.test(c.body ?? "")).lastIndexOf(true);
@@ -8082,15 +8262,19 @@ function t71Guides(): Record<string, TourStep[]> {
         ],
         onEnter: () => { shutDoc("SITL-POL-006"); accCell(LVL, 2)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => accCell(LVL, 2)?.closest("tr") ?? null,
+        // The three columns the card walks are past the window's edge until the table scrolls to them (T7.1 step 1).
+        pointAt: () => accCell(MORE, 2),
       },
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose those three in the ACC-02 line. Next unlocks once all three are in.",
+        ...fillRow("the **ACC-02** line", [
+          [() => accCell(LVL, 2), LVL, { starts: "Team lead" }],
+          [() => accCell(APR, 2), APR, "Operations manager, then the Chief Delivery Officer"],
+          [() => accCell(MORE, 2), MORE, { starts: "Yes" }],
+        ]),
         tips: [REOPEN],
         getEl: () => accCell(LVL, 2)?.closest("tr") ?? null,
-        pointAt: () => accCell(LVL, 2),
-        nextWhen: () => (accCell(LVL, 2)?.value ?? "").startsWith("Team lead") && accCell(APR, 2)?.value === "Operations manager, then the Chief Delivery Officer" && (accCell(MORE, 2)?.value ?? "").startsWith("Yes"),
         doIt: "Fill the ACC-02 line",
       },
       {
@@ -8179,10 +8363,10 @@ function t71Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Partially implemented** in the A.5.15 row. Next unlocks once it is chosen.",
+        ...fillRow("the **A.5.15** row", [
+          [() => cit("D Status", "A.5.15"), "D Status", "Partially implemented"],
+        ]),
         getEl: () => cit("D Status", "A.5.15")?.closest("tr") ?? null,
-        pointAt: () => cit("D Status", "A.5.15"),
-        nextWhen: () => cit("D Status", "A.5.15")?.value === "Partially implemented",
         doIt: "Choose the status of A.5.15",
       },
       {
@@ -8234,10 +8418,10 @@ function t71Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Level 1 Initial** in the A.5.18 row. Next unlocks once it is chosen.",
+        ...fillRow("the **A.5.18** row", [
+          [() => cit("E Maturity level", "A.5.18"), "E Maturity level", "Level 1 Initial"],
+        ]),
         getEl: () => cit("E Maturity level", "A.5.18")?.closest("tr") ?? null,
-        pointAt: () => cit("E Maturity level", "A.5.18"),
-        nextWhen: () => cit("E Maturity level", "A.5.18")?.value === "Level 1 Initial",
         doIt: "Choose the level of A.5.18",
       },
       {
@@ -8281,10 +8465,10 @@ function t71Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose your ACC-RULES file in row LI-A.5.18-01. Next unlocks once it is chosen.",
+        ...fillRow("row **LI-A.5.18-01**", [
+          [() => packCell(EVREF, 4), EVREF, { ends: "_T7.1_ACC-RULES_v1.xlsx" }],
+        ]),
         getEl: () => packCell(EVREF, 4)?.closest("tr") ?? null,
-        pointAt: () => packCell(EVREF, 4),
-        nextWhen: () => (packCell(EVREF, 4)?.value ?? "").endsWith("_T7.1_ACC-RULES_v1.xlsx"),
         doIt: "Fill row LI-A.5.18-01",
       },
       {
@@ -8338,14 +8522,17 @@ function t71Guides(): Record<string, TourStep[]> {
         ],
         onEnter: () => { shutPage("LI-Q fixed questions"); cit("F Evidence ref", "A.5.15")?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
         getEl: () => cit("F Evidence ref", "A.5.15")?.closest("tr") ?? null,
+        // The card reads column G out: brought into view with the row (it sat cut at the window's edge, T6.2 step 7).
+        pointAt: () => cit("G Gap / next action", "A.5.15"),
       },
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose that file in F and that line in G, in the A.5.15 row. Next unlocks once both are in.",
+        ...fillRow("the **A.5.15** row", [
+          [() => cit("F Evidence ref", "A.5.15"), "F Evidence ref", { ends: "_T7.1_ACC-RULES_v1.xlsx" }],
+          [() => cit("G Gap / next action", "A.5.15"), "G Gap / next action", { starts: "Already Level 3. Gap", has: ["% of accounts matching"] }],
+        ]),
         getEl: () => cit("F Evidence ref", "A.5.15")?.closest("tr") ?? null,
-        pointAt: () => cit("F Evidence ref", "A.5.15"),
-        nextWhen: () => (cit("F Evidence ref", "A.5.15")?.value ?? "").endsWith("_T7.1_ACC-RULES_v1.xlsx") && (cit("G Gap / next action", "A.5.15")?.value ?? "").startsWith("Already Level 3. Gap") && (cit("G Gap / next action", "A.5.15")?.value ?? "").includes("% of accounts matching"),
         doIt: "Fill the A.5.15 row",
       },
       {
@@ -8439,10 +8626,10 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **64** in the Population row. Next unlocks once it is chosen.",
+        ...fillRow("the **Population** row", [
+          [() => sampleCell(2), "Value", "64"],
+        ]),
         getEl: () => sampleCell(2)?.closest("tr") ?? null,
-        pointAt: () => sampleCell(2),
-        nextWhen: () => sampleCell(2)?.value === "64",
         doIt: "Choose the population",
       },
       {
@@ -8492,11 +8679,12 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Deviation**, then **High**, in the RFC-4106 row. Next unlocks once both are in.",
+        ...fillRow("the **RFC-4106** row", [
+          [() => ctCell("Result", 3), "Result", "Deviation"],
+          [() => ctCell("Rating (R26)", 3), "Rating (R26)", "High"],
+        ]),
         tips: [REOPEN],
         getEl: () => ctCell("Result", 3)?.closest("tr") ?? null,
-        pointAt: () => (ctCell("Result", 3)?.value === "Deviation" ? ctCell("Rating (R26)", 3) : ctCell("Result", 3)),
-        nextWhen: () => ctCell("Result", 3)?.value === "Deviation" && ctCell("Rating (R26)", 3)?.value === "High",
         doIt: "Fill the RFC-4106 row",
       },
       {
@@ -8548,10 +8736,11 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **2 Design review** and **Yes** in the A.8.27 row. Next unlocks once both are in.",
+        ...fillRow("the **A.8.27** row", [
+          [() => sdlcCell("Pipeline stage", 2), "Pipeline stage", "2 Design review"],
+          [() => sdlcCell("Gate in place?", 2), "Gate in place?", { starts: "Yes" }],
+        ]),
         getEl: () => sdlcCell("Pipeline stage", 2)?.closest("tr") ?? null,
-        pointAt: () => (sdlcCell("Pipeline stage", 2)?.value ? sdlcCell("Gate in place?", 2) : sdlcCell("Pipeline stage", 2)),
-        nextWhen: () => sdlcCell("Pipeline stage", 2)?.value === "2 Design review" && (sdlcCell("Gate in place?", 2)?.value ?? "").startsWith("Yes"),
         doIt: "Fill the A.8.27 row",
       },
       {
@@ -8640,10 +8829,10 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Partially implemented** in the A.8.31 row. Next unlocks once it is chosen.",
+        ...fillRow("the **A.8.31** row", [
+          [() => s13("D Status", "A.8.31"), "D Status", "Partially implemented"],
+        ]),
         getEl: () => s13row("A.8.31"),
-        pointAt: () => s13("D Status", "A.8.31"),
-        nextWhen: () => s13("D Status", "A.8.31")?.value === "Partially implemented",
         doIt: "Choose the status of A.8.31",
       },
       {
@@ -8697,10 +8886,10 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose **Level 3 Defined** in the A.8.32 row. Next unlocks once it is chosen.",
+        ...fillRow("the **A.8.32** row", [
+          [() => s13("E Maturity level", "A.8.32"), "E Maturity level", "Level 3 Defined"],
+        ]),
         getEl: () => s13row("A.8.32"),
-        pointAt: () => s13("E Maturity level", "A.8.32"),
-        nextWhen: () => s13("E Maturity level", "A.8.32")?.value === "Level 3 Defined",
         doIt: "Choose the level of A.8.32",
       },
       {
@@ -8747,10 +8936,10 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose your CHG-TEST file in row LI-A.8.32-01. Next unlocks once it is chosen.",
+        ...fillRow("row **LI-A.8.32-01**", [
+          [() => packCell(EVREF, 4), EVREF, { ends: "_T10.2_CHG-TEST_v1.xlsx" }],
+        ]),
         getEl: () => packCell(EVREF, 4)?.closest("tr") ?? null,
-        pointAt: () => packCell(EVREF, 4),
-        nextWhen: () => (packCell(EVREF, 4)?.value ?? "").endsWith("_T10.2_CHG-TEST_v1.xlsx"),
         doIt: "Fill row LI-A.8.32-01",
       },
       {
@@ -8808,10 +8997,11 @@ function t102Guides(): Record<string, TourStep[]> {
       {
         title: "Fill it",
         icon: "edit",
-        body: "Choose that file in F and that next action in G, in the A.8.25 row. Next unlocks once both are in.",
+        ...fillRow("the **A.8.25** row", [
+          [() => s13("F Evidence ref", "A.8.25"), "F Evidence ref", { ends: "_T10.2_SDLC-MAP_v1.xlsx" }],
+          [() => s13("G Gap / next action", "A.8.25"), "G Gap / next action", { has: ["keep the Group life cycle", "passing every gate"] }],
+        ]),
         getEl: () => s13row("A.8.25"),
-        pointAt: () => ((s13("F Evidence ref", "A.8.25")?.value ?? "").endsWith("_SDLC-MAP_v1.xlsx") ? s13("G Gap / next action", "A.8.25") : s13("F Evidence ref", "A.8.25")),
-        nextWhen: () => (s13("F Evidence ref", "A.8.25")?.value ?? "").endsWith("_T10.2_SDLC-MAP_v1.xlsx") && (s13("G Gap / next action", "A.8.25")?.value ?? "").includes("keep the Group life cycle") && (s13("G Gap / next action", "A.8.25")?.value ?? "").includes("passing every gate"),
         doIt: "Fill the A.8.25 row",
       },
       {
