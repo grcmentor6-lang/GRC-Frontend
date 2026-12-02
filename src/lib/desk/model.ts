@@ -231,7 +231,10 @@ export function splitKr(kr: string): { tag: string; text: string } {
 
 const DAY = 86_400_000;
 export function dayIndex(start: Date, now = new Date()): number {
-  return Math.floor((now.getTime() - start.getTime()) / DAY);
+  // Whole calendar days between two local midnights. Rounded: a clock change inside the span makes it an hour short
+  // or long, and a floor then counted a day too few (a learner in a clock-changing country, start late October).
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  return Math.round((today.getTime() - start.getTime()) / DAY);
 }
 /** The mentee's start date ("2026-10-08") as local midnight; today when none is set. */
 export function startOf(iso: string | null | undefined): Date {
@@ -247,7 +250,9 @@ export function currentWeek(start: Date, now = new Date()): number {
   return Math.min(12, Math.max(1, Math.floor(dayIndex(start, now) / 7) + 1));
 }
 export function dueDate(start: Date, dueDay: number): Date {
-  return new Date(start.getTime() + dueDay * DAY);
+  // By the calendar, not by milliseconds: 24 h after local midnight is 23:00 the day before once the clocks go back.
+  const d = new Date(start); d.setDate(d.getDate() + dueDay);
+  return d;
 }
 export const fmtDay = (d: Date) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${dmy(d)}`;
 /** A week's test (KC-01, FGE…) is due on the last day of its week: Sun 11 Oct for a Mon 05 Oct start. */
