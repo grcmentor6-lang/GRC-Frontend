@@ -85,7 +85,7 @@ Minimum requirements scale with organisation criticality as defined in Organizat
 | :-: | :-: | :-: | :-: |
 | 1 | Raise an acceptance request (form T-ACC) naming the risk, its residual rating and the reason it is retained rather than treated | Risk owner | Acceptance request |
 | 2 | Check the residual rating against the acceptance authority of the GRC Charter Section 6.1 (rule R36). For a LOW-criticality organisation: Low, the risk owner; Medium, the Org CRCO; High, the Org CEO with the Group CISO; Critical, not acceptable (Board decision) | Cyber Risk Manager | Approver named |
-| 3 | Set the expiry date, at most 12 months after the request, and the re-assessment date, at the review frequency SITL-ERM-001 Section 7 sets for the residual rating (Medium quarterly, Low annual), both counted from the date of the request | Cyber Risk Manager | Dates on the request |
+| 3 | Set the expiry date 12 months after the request (a shorter period only when the approver sets one; never longer), and the re-assessment date, at the review frequency SITL-ERM-001 Section 7 sets for the residual rating (Medium quarterly, Low annual), both counted from the date of the request | Cyber Risk Manager | Dates on the request |
 | 4 | Approve or refuse the request. A refused request returns the risk to treatment | Acceptance authority | Signed decision |
 | 5 | Record the acceptance in the register; re-assess the risk by its re-assessment date, and on expiry treat it or raise a new request | Cyber Risk Manager | Register entry |
 

@@ -46,7 +46,7 @@ const DERIVE: Record<string, Derive> = {
   },
   message: (t, d) => {
     const m = d.inj?.[t];
-    return m ? { name: `Task message ${t}`, def: `A message in your Inbox for task ${m.task}, due ${m.due}: a situation you have to decide.` } : null;
+    return m ? { name: `Task message ${t}`, def: `A message in your Inbox for task ${m.task}: a situation you have to decide.` } : null;
   },
   sprint: (t, d) => {
     const n = Number(t.slice(4));

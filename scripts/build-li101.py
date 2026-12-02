@@ -113,7 +113,7 @@ STEPS = {
         5: {"tool": "Policies › New from Template", "pages": ["Ref-ISMS processes"],
             "w": "For each of the ten ISMS processes in section 6 of LI-SCOPE, choose the owner role, and the process's inputs and outputs. Guidance: rule L04, Ref-ISMS processes and the GRC Charter Section 16 RACI."},
         6: {"tool": "Policies › New from Template",
-            "w": "Fill section 7 of LI-SCOPE from SITL-ADD-16 Section 9.1 and the payroll provider of step 2: for each interface or dependency, choose what crosses the scope's boundary (information, a service, people, or nothing where both ends are in the scope) and the Annex A control that governs it (for example A.5.20 for a supplier agreement, A.5.14 for information transfer)."},
+            "w": "Fill section 7 of LI-SCOPE from SITL-ADD-16 Section 9.1 and the payroll provider of step 2: for each interface or dependency, choose what crosses the scope's boundary (information, a service, people, or nothing where both ends are in the scope) and the Annex A control that governs it (for example A.5.20 for a supplier agreement, A.5.14 for information transfer). Read each row of Section 9.1 as it is written there: the outside payroll provider is the separate row you add from step 2."},
     },
     # F2.2: LI-GAP (template T-LI-PLAN, sheets Gap and Plan) is worked in Frameworks › Gap Finder; the Maturity Model is a
     # Learn › Reference page (his "Learn › Review module" does not exist), written once for the sprints, T11.2 and T12.1.
@@ -125,7 +125,7 @@ STEPS = {
         3: {"tool": "Frameworks › Gap Finder", "ds": ["GAP-25"], "pages": ["Ref-Maturity Model"],
             "w": "For each clause, decide its maturity level in column D from what was found. Guidance: the Maturity Model's questions (Ref-Maturity Model, in Learn › Reference pages). 6.1.2 is step 4's question."},
         4: {"pages": ["Ref-Maturity Model"],
-            "w": "The notes for 6.1.2 say \"Risk assessments use the Group method in every office and are reviewed each year; no measures or targets.\" Which level is that?"},
+            "w": "The notes for 6.1.2 say \"Risk assessments use the Group method in every office, with the method document and the register of results kept, and are reviewed each year; no measures or targets.\" Which level is that?"},
         5: {"tool": "Frameworks › Gap Finder",
             "w": "Which gap do you put first? Then: list your top 3 gaps in sheet Plan with owner role and target date."},
     },
@@ -148,7 +148,7 @@ STEPS = {
         1: {"tool": "Policies › Review & Redline", "pages": ["Ref-ISMS processes"],
             "w": "Open sheet RACI of template T-LI-POL: it opens in Policies › Review & Redline. For each of the ten ISMS processes from LI-SCOPE section 6, choose who is Responsible and who is Accountable, using Ref-ISMS processes and the GRC Charter Section 16 RACI. Consulted and Informed are filled from the same rows. Only one Accountable per process."},
         2: {"tool": "Policies › Review & Redline",
-            "w": "Clause 5.3 requires top management to assign the responsibility and authority for two things. Which? Then: record the role holding each in the RACI header."},
+            "w": "Clause 5.3 requires top management to assign the responsibility and authority for two things. Which? Then: record in the RACI header the role at the organisation that does the work of each and answers for it day to day (top management assigns the responsibility; it does not hold it here)."},
         3: {"tool": "Frameworks › Map Control", "ds": ["SPR-01"], "pages": ["LI-A.5.1", "LI-A.5.2", "LI-A.5.3", "LI-A.5.4", "LI-Q fixed questions"],
             "w": "Open your control implementation tracker, template T-LI-CIT: it opens in Frameworks › Map Control (columns A Control · B Title · C Owner role · D Status · E Maturity level · F Evidence ref · G Gap / next action), filtered to this sprint's controls: A.5.1, A.5.2, A.5.3, A.5.4. Its first row is a LearnTech Educational Solutions worked example. For each control, open its Lead Implementer task, LI-A.5.1 to LI-A.5.4 in Learn › Reference pages, and read what it requires and its evidence focus. The fixed questions LI-Q1 to LI-Q8 are on LI-Q fixed questions, for whenever you are unsure. Dataset SPR-01, what was observed at the Manila office for each control, is the tracker's Observed column."},
         4: {"tool": "Frameworks › Map Control", "ds": ["SPR-01"], "pages": ["LI-A.5.1", "LI-A.5.2", "LI-A.5.3", "LI-A.5.4"],
@@ -298,7 +298,7 @@ DATASETS = {
         ["5.2 Policy", "SITL-POL-001, the Group information security policy, applies at Manila through SITL-ADD-16, the same policy in every office. It is approved by the Group GRC Steering Committee and kept under document control, with a yearly review. Two things the clause asks for are missing: nothing records that it was communicated to the workforce (its document control shows no communication record attached), and it is classified Internal, with no way set for clients or other interested parties to obtain it. Nobody measures how well staff know it."],
         ["5.3 Organizational roles, responsibilities and authorities", "The GRC Charter Section 16 sets the Group's roles, but at Manila day-to-day ownership of the ISMS is not assigned to any role, and the Manila job descriptions say nothing about security responsibilities. No record shows the roles were communicated at Manila."],
         ["6.1.1 Actions to address risks and opportunities: general", "Manila's own risk-planning sheet turns the issues of CTX-ISS and the requirements of CTX-IP into risks, approved by the Org CISO. It records no opportunities and no way of evaluating whether the actions worked. It has not been reviewed since it was written."],
-        ["6.1.2 Information security risk assessment", "Risk assessments use the Group method in every office and are reviewed each year; no measures or targets."],
+        ["6.1.2 Information security risk assessment", "Risk assessments use the Group method in every office, with the method document and the register of results kept, and are reviewed each year; no measures or targets."],
         ["6.1.3 Information security risk treatment", "A risk treatment plan for Manila names an owner and a date for each risk, and the risk owners' approval is recorded. The Statement of Applicability is the Group's generic one, not yet worked out from Manila's own risks. The plan is Manila's own sheet and has not been reviewed."],
         ["6.2 Information security objectives and planning to achieve them", "Manila's four information security objectives for 2026 were set from the risk assessment and approved by the Org CEO with targets, owners and dates, by the Group procedure in SITL-POL-001 Section 6.2, as in every organisation. Progress is measured each quarter on the objectives dashboard against the Group's target of 80% on track, and an objective that falls behind gets a corrective plan: two did in the second quarter. The objectives themselves are reviewed each year."],
         ["6.3 Planning of changes", "Changes to the ISMS are made as they come, decided by whoever asks for them, with no documented way of planning them and no record of most. Only one change, the SIEM's move to a hybrid set-up, was planned with a written impact note."],
@@ -373,6 +373,7 @@ QUICK_REF = [
     "<b>ISO/IEC 27001 Clause 6.1.3</b> Information security risk treatment. The organisation chooses how to treat each risk and determines the controls that treatment needs, from any source (b). It then compares those controls with Annex A to verify that no necessary control has been omitted (c): Annex A is a list to check against, not a list to adopt whole. It records the result in a Statement of Applicability: the necessary controls, why each is included, whether each is implemented, and why any Annex A control is excluded (d). It formulates a risk treatment plan (e), and obtains the risk owners' approval of the plan and their acceptance of the residual information security risks (f). Notes to the clause add that the organisation can design controls itself or take them from any source, and that the controls in Annex A are not exhaustive: further controls are added where they are needed.",  # e), f) and the notes: T5.1 steps 3–5
     # T11.1 steps 2 and 3 (and the measure cards of step 4).
     "<b>ISO/IEC 27001 Clause 9.1</b> Monitoring, measurement, analysis and evaluation. The organisation determines a) what needs to be monitored and measured, including information security processes and controls; b) the methods for monitoring, measurement, analysis and evaluation, as applicable, to ensure valid results: the methods selected should produce comparable and reproducible results to be considered valid; c) when the monitoring and measuring is performed; d) who monitors and measures; e) when the results are analysed and evaluated; and f) who analyses and evaluates them. Documented information is available as evidence of the results. The organisation evaluates the information security performance and the effectiveness of the ISMS. In practice each measure is written on a measure card that answers a) to f), with its formula, target and threshold, and its results go to the management review (Clause 9.3).",
+    "<b>ISO/IEC 27002</b> Information security controls (ISO/IEC 27002:2022). Guidance for putting the Annex A controls of ISO/IEC 27001 into practice: it holds no requirements to certify against, and its guidance says \"should\", a recommendation. It has the same 93 controls in the same four themes (organizational, people, physical, technological). Control 5.7, threat intelligence, describes the information at three layers: strategic (how the threat landscape is changing, for decisions by management), tactical (the methods, tools and technologies attackers use) and operational (details of specific attacks, such as technical indicators).",
     "<b>ISO/IEC 27004</b> Information security management: monitoring, measurement, analysis and evaluation (ISO/IEC 27004:2016). Guidance for meeting Clause 9.1 of ISO/IEC 27001; it holds no requirements to certify against. It explains what to measure (performance measures, about how well a process or activity is carried out, and effectiveness measures, about how far the ISMS and its controls achieve their intended outcomes), how a measure is built from an information need, with its formula, target and the criteria for deciding what a result means, and how results are analysed and reported. Its annex gives example measures.",
     "<b>ISO/IEC 27001:2022/Amd 1:2024</b> Climate action changes, published in February 2024. It adds one sentence to Clause 4.1: the organisation shall determine whether climate change is a relevant issue. It adds a note to Clause 4.2: relevant interested parties can have requirements related to climate change. Nothing else changes: the clauses are still 4 to 10 and Annex A still has its 93 controls.",
 ]
@@ -465,9 +466,9 @@ STEPS["T4.2"] = {
     3: {"tool": "Risk Register › New Risk",
         "w": "For each chain, rate likelihood and impact on the 5×5 scales of SITL-ERM-001 Sections 6.2–6.4. Guidance: rule R07 and your method card."},
     4: {"ds": ["THR-5"], "pages": ["LI-A.5.7"],
-        "w": "Item 2 of THR-5 reports active exploitation of a flaw in the VPN product the Manila office uses. What do you update?"},
+        "w": "Item 2 of THR-5 reports active exploitation of a flaw in the VPN product the Manila office uses; the risk it feeds is one of the three you add in step 5. What do you update?"},
     5: {"tool": "Risk Register › Score Risk",
-        "w": "Some of your risks score above appetite. Who may accept one of them? Then: add the three risks to RR-UPD with owner, acceptance authority (R36) and existing controls; each gets one change-log row (R22)."},
+        "w": "Two of your three risks score above appetite. Who may accept one of them? Then: add the three risks to RR-UPD with owner, acceptance authority (R36) and existing controls; each gets one change-log row (R22)."},
     6: {"tool": "Frameworks › Map Control", "ds": ["SPR-03"], "pages": ["LI-A.5.6", "LI-A.5.7", "LI-Q fixed questions"],
         "w": "Open your control implementation tracker, template T-LI-CIT: it opens in Frameworks › Map Control (columns A Control · B Title · C Owner role · D Status · E Maturity level · F Evidence ref · G Gap / next action), filtered to this sprint's controls: A.5.6, A.5.7. Its first row is the LearnTech Educational Solutions worked example, and the earlier sprints' rows follow as you left them. For each control, open its Lead Implementer task, LI-A.5.6 and LI-A.5.7 in Learn › Reference pages, and read what it requires and its evidence focus. The fixed questions LI-Q1 to LI-Q8 are on LI-Q fixed questions, for whenever you are unsure. Dataset SPR-03, what was observed at the Manila office for each control, is the tracker's Observed column."},
     7: {"tool": "Frameworks › Map Control", "ds": ["SPR-03"], "pages": ["LI-A.5.6", "LI-A.5.7"],
@@ -631,7 +632,7 @@ QUICK_REF.insert(next(i for i, p in enumerate(QUICK_REF) if p.startswith("<b>ISO
 
 # His T12.1 cites L23 (kept: the audit programme) and L24; the pack's L24 read a sheet that named the deliverable for each input
 # (the step's answer) and counted 14 documents of an LI-DOC this programme does not have.
-RULES["L24"] = ["Management review pack and readiness", "Fill one row per Clause 9.3.2 input (a to g, with d in its four parts). Available: a file of the pack holds it; name that file as the source. An input about changes is available only where the file records a review that looked for changes. Missing: no file holds it, and its source is None. Opportunities for continual improvement are ways to make the ISMS better beyond fixing what failed; a line that answers a measure in the red is feedback on performance. Stage 1 readiness (the Group's working test): Yes only when an internal audit of the ISMS has been held and reported (rule L23's first year: clauses 4–10) and a management review has met with every input; otherwise No, with what must happen first. Corrective actions still open do not by themselves stop Stage 1, as long as each is tracked to closure."]
+RULES["L24"] = ["Management review pack and readiness", "Fill one row per Clause 9.3.2 input (a to g, with d in its four parts). Available: a file of the pack holds it; name that file as the source. An input about changes is available only where the file records a review that looked for changes. Missing: no file holds it, and its source is None. Opportunities for continual improvement are ways to make the ISMS better beyond fixing what failed; a line that answers a measure in the red is feedback on performance. Stage 1 readiness (the Group's working test): Yes only when an internal audit of the ISMS has been held and reported (rule L23: the audit of clauses 4–10) and a management review has met with every input; otherwise No, with what must happen first. Corrective actions still open do not by themselves stop Stage 1, as long as each is tracked to closure."]
 _amd = next(i for i, p in enumerate(QUICK_REF) if p.startswith("<b>ISO/IEC 27001:2022/Amd"))
 QUICK_REF[_amd:_amd] = [
     # T12.1 steps 3 and 4 (and the readiness of step 4).
@@ -709,7 +710,7 @@ STEPS["T6.1"] = {
     8: {"tool": "Frameworks › Map Control", "pages": ["Ref-Maturity Model"],
         "w": "For the sprint control, decide in column E its current maturity level. Guidance: the Maturity Model (Ref-Maturity Model, in Learn › Reference pages): documented? approved? applied organisation-wide? records? reviewed?"},
     9: {"tool": "Evidence › Link to Control", "ds": ["SPR-04"], "pages": ["LI-A.6.3"],
-        "w": "Complete every sub-task of LI-A.6.3 in the Lead Implementer task library (Learn › Reference pages): the evidence pack opens in Evidence › Link to Control. For each sub-task, record the file in 02_Working that holds its evidence item for the Manila office: a file you hand in, or the item's own new file, prepared from dataset SPR-04. The files you hand in are those of earlier tasks and this task's own two, LI-COMM and AWR-PLAN, the awareness campaign plan (template T-AWR) you submit in step 10. For anything you cannot evidence, choose None and write the gap and the next action. The refs fill T-LI-CIT column F, the gaps column G."},
+        "w": "Complete every sub-task of LI-A.6.3 in the Lead Implementer task library (Learn › Reference pages): the evidence pack opens in Evidence › Link to Control. For each sub-task, record the file in 02_Working that holds its evidence item for the Manila office: a file you hand in, or the item's own new file, prepared from dataset SPR-04. The files you hand in are those of earlier tasks and this task's own two, LI-COMM and AWR-PLAN, the awareness campaign plan (template T-AWR). Nothing in this task asks you to write AWR-PLAN: you name and save it with LI-COMM in step 10. For anything you cannot evidence, choose None and write the gap and the next action. The refs fill T-LI-CIT column F, the gaps column G."},
 }
 PANELS["T6.1"] = {"tool": "Policies › New from Template (LI-COMM)", "stamp": "Template", "kind": "table", "pl": {}}
 # The pack's T-LI-COMM and T-AWR were the old T11.1's (LI-15): his T6.1 hands both in.
@@ -807,7 +808,7 @@ STEPS["T10.2"] = {
     1: {"tool": "Control Testing › Test Plan", "ds": ["CT-B"], "pages": ["Ref-Sampling"],
         "w": "Open dataset CT-B, the change-ticket population (variant B: every change to the customer portal's production environment, 1 October to 4 December 2026), and sheet Sample of template T-CT: it opens in Control Testing › Test Plan. Draw your sample with rule R15: choose the Ref-Sampling row (Learn › Reference pages) that fits what you test, the population and the minimum sample. The platform then draws the RFCs and records the seed. Do not change the test script."},
     2: {"tool": "Control Testing › Test Plan", "ds": ["CT-B"], "opt": ["Pass", "Deviation"],
-        "w": "For each sampled change, test the script's four attributes against its RFC: approved before implementation, tested, rollback plan, post-implementation review (SITL-POL-009 Section 6.1). Record Pass or Deviation, and rate each deviation with rule R26 (SITL-ADD-16 Section 8.1 lists the Mission Critical assets). On the last row, record the conclusion with rule R19."},
+        "w": "For each sampled change, test the script's four attributes against its RFC: approved before implementation, tested, rollback plan, post-implementation review (SITL-POL-009 Section 6.1). The approval counts when it is recorded in the RFC itself, as step 3 of the procedure says; a decision recorded only elsewhere is a record-keeping deviation. Record Pass or Deviation, and rate each deviation with rule R26 (SITL-ADD-16 Section 8.1 lists the Mission Critical assets). On the last row, record the conclusion with rule R19."},
     3: {"tool": "Policies › New from Template", "ds": ["SDLC"],
         "w": "Open template T-LI-SDLC: the gate map SDLC-MAP opens in Policies › New from Template. For the customer portal in dataset SDLC, record where each control is applied in the pipeline, and whether the gate there does what the control asks: requirements (A.8.26), architecture (A.8.27), coding (A.8.28), testing (A.8.29), environments (A.8.31), change (A.8.32), test data (A.8.33)."},
     4: {"tool": "Frameworks › Map Control", "ds": ["SPR-13"], "pages": _T102_PAGES + ["LI-Q fixed questions"],
@@ -822,7 +823,7 @@ STEPS["T10.2"] = {
         "w": "Complete every sub-task of LI-A.8.28 and LI-A.8.32 in the Lead Implementer task library (Learn › Reference pages): the evidence packs open in Evidence › Link to Control. For each sub-task, record the file in 02_Working that holds its evidence item for the Manila office: a deliverable you already handed in, or the item's own new file, prepared from datasets SPR-13 and SDLC. Rule: where the office holds records of the kind the item names, prepare the item from them, even if they show a gap (a waiver with no reason, a developer untrained); choose None only where no such record exists. For anything you cannot evidence, choose None and write the gap and the next action. The refs fill T-LI-CIT column F, and the gaps column G."},
     8: {"tool": "Frameworks › Map Control", "pages": [f"LI-{c}" for c in _T102_CTRL if c not in ("A.8.28", "A.8.32")] + ["LI-Q fixed questions", "Ref-Maturity Model"],
         "w": "For A.8.25, A.8.26, A.8.27, A.8.29, A.8.30, A.8.31, A.8.33 and A.8.34: record the file of sub-task 01 of each LI task (its first evidence item) in T-LI-CIT column F. In column G choose the next action that would take the control to Level 3 (or, where it is at Level 3 already, close its gap or keep it there), and the Level 4 measure you would track (fixed question LI-Q2 and the Maturity Model)."},
-    9: {"w": "An emergency change was applied to the customer portal at 02:00 without approval. What does change management expect? Guidance: SITL-POL-009 Section 6.1."},
+    9: {"w": "An emergency change was applied to the customer portal at 02:00, on the emergency approver's authorisation given by phone. What does change management expect? Guidance: SITL-POL-009 Section 6.1."},
     10: {"ds": ["SPR-13"], "pages": ["LI-A.8.31"],
          "w": "Developers have write access to the production database. Which control has the gap?"},
 }
@@ -1178,7 +1179,7 @@ INBOX = {
                     "No: every office scores on the same Group scales, so the results can be compared; if five levels are too fine, that goes to the owner of the Group method as a change request",
                     "Yes for her floor only, with a note of the difference in the register"]},
     "T4.2-J1": {"task": "T4.2", "step": 9, "sender": "Chief Information Security Officer (CISO)", "ref": "A.5.7; THR-5",
-        "notice": "Item 2 of this week's brief, the exploited flaw in our VPN product, went to the Manila site lead last night. The risk committee now asks whether every item of THR-5 needs its own new risk on the register before Thursday. What do I tell them?",
+        "notice": "Item 2 of this week's brief, the exploited flaw in our VPN product, went to the Manila site lead last night. The risk committee now asks whether every item of THR-5 needs its own new risk on the register before the end of the week. What do I tell them?",
         "options": ["Yes: one new risk per item, so the register shows the whole brief",
                     "No: only the item that reports active exploitation matters, and the other four are background",
                     "Not every item: where a risk is already on the register it is not added again, its likelihood is reviewed and the brief is cited as the source (A.5.7); only items with no risk yet become new risks"]},
@@ -1824,6 +1825,101 @@ def release_fixes(d: dict) -> None:
              f"Org B (LearnTech, Amsterdam): worked examples only; {', '.join(b['tasks'])} is the only task that touches it. See column \"Org\" in the Plan sheet.")
 
 
+def answer_source_fixes(d: dict) -> None:
+    """2 Dec 2026 answer-source checks (docs/li101/answer-sources-fixes.md): every expected answer is reachable from a
+    document the learner is shown, for every account. Each step is a guarded replace, so a rerun changes nothing."""
+    def rep(o, old, new):
+        """Replace `old` by `new` in every string under o; returns how many strings changed."""
+        n = 0
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if isinstance(v, str) and old in v:
+                    o[k] = v.replace(old, new)
+                    n += 1
+                elif isinstance(v, (dict, list)):
+                    n += rep(v, old, new)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                if isinstance(v, str) and old in v:
+                    o[i] = v.replace(old, new)
+                    n += 1
+                elif isinstance(v, (dict, list)):
+                    n += rep(v, old, new)
+        return n
+
+    def must(o, old, new):
+        assert rep(o, old, new) or rep(o, new, new) or new in json.dumps(o, ensure_ascii=False), old[:60]
+
+    # ---- every account: no canonical calendar date is left in the content (the learner's own dates are drawn live from
+    # their start date: Home > My plan, Calendar, Knowledge Checks, each task's Due fact). The Inbox deadline, the plan's
+    # static Due column, each task's `due` and each week's `mon` were Mon 05 Oct text that no swap moves and nothing reads.
+    for m in d["inj"].values():
+        m["due"] = ""
+    for t in d["tasks"].values():
+        t["due"] = ""
+    for w in d["weeks"]:
+        w["mon"] = ""
+    for r in d["tp"]["home|My plan"]["pl"]["r"]:
+        r[4] = ""
+    d["tasks"]["F1.1"]["panel"]["pl"]["kpis"] = [["Attestations", "0 of 3", "Due in week 1"]]
+    must(d, "e.g. M2610-00417_T6.1_UAR-TEST_v2.xlsx", "e.g. M2610-00001_T6.1_UAR-TEST_v2.xlsx")  # the canonical ID: swapped to the learner's own
+
+    # ---- Framework Quick Reference: the facts the knowledge-check items LI01-10, -11, -12, LI04-09 and LI12-01 ask for
+    qr = d["tp"]["learn|Framework Quick Reference"]["pl"]["p"]
+    term = lambda p: re.match(r"<b>(.*?)</b>", p)[1]  # noqa: E731
+    i27001 = next(i for i, p in enumerate(qr) if term(p) == "ISO/IEC 27001")
+    if "normative references" not in qr[i27001]:
+        qr[i27001] += (" Its clauses 1 to 3 (scope, normative references, terms and definitions) set no requirements: the requirements an ISMS must meet are in clauses 4 to 10."
+                       " ISO and IEC publish it jointly, through their joint technical committee on information security (the ISO/IEC prefix shows it)."
+                       " Its wording is exact: \"shall\" states a requirement, \"should\" a recommendation, \"may\" a permission and \"can\" a possibility.")
+    c93 = next(i for i, p in enumerate(qr) if term(p) == "ISO/IEC 27001 Clause 9.3")
+    must(qr, "c) changes in the needs and expectations of interested parties relevant to the ISMS;", "c) changes in the needs and expectations of interested parties relevant to the ISMS (this input was added in the 2022 edition);")
+    assert c93 >= 0
+
+    # ---- rules: L23 says what step 1 of T11.2 asks (it said a three-year cycle, Internal Audit and T12.1 actions);
+    # R31 no longer sends the learner to a Ref-Content page that does not exist.
+    new_rules = {
+        "L23": ["Audit programme", "The programme covers clauses 4–10 and every applicable Annex A control. The audit of the ISMS itself (clauses 4–10) is the one that must be held and reported before Stage 1. Auditor: the Information Security Auditor, impartial and objective: never the owner of the process audited; an auditor does not audit their own work, so Group Internal Audit audits the audit function itself (Clause 9.2.2; GRC Charter Sections 13, 16, 17). Frequency: twice where your trackers show Level 1 or Level 2, or a status short of Fully met; otherwise once."],
+        "R31": ["Awareness pack", "Use the 4-week template: Week 1 lesson, Week 2 poster + quiz, Week 3 phishing simulation, Week 4 results + refresher. Choose the theme, then write its scenario card and the 3 behaviours it teaches. Approvals: HR + Legal always; add works council where addendum Section 2 lists one for the office."],
+    }
+    d["rules"].update(new_rules)
+    for table in (d["pages"]["Ref-Rules"]["r"], d["tp"]["learn|Rule tables"]["pl"]["r"]):
+        for r in table:
+            if r[0] in new_rules:
+                r[1:] = new_rules[r[0]]
+
+    # ---- one defensible answer per step
+    must(d["tasks"]["T7.2"]["steps"][1], "and the transfer mechanism (rule R27, SITL-POL-013 Section 6.3).",
+         "and the transfer mechanism (the sheet's clause list, rule R27; SITL-POL-013 Section 6.3 says what a draft must say for the clauses it lists).")
+    s84 = d["tasks"]["T8.1"]["steps"][3]
+    s84["opt"] = [("By the earliest firm deadline that the regimes involved set (the addendum's Section 2 gives Manila's), counted from discovery (R30)" if x.startswith("By the earliest firm deadline") else x) for x in s84["opt"]]
+    for k in ("tasks", "cards", "notes"):
+        rep(d[k], "Platform form (template T-VEN)", "Platform form, not a file you save (template T-VEN)")
+    rep(d["deliverables"], "Platform form (template T-VEN)", "Platform form, not a file you save (template T-VEN)")
+    sr = d["tp"]["risk|Score Risk"]["pl"]
+    sr["note"] = sr["note"].split(" The 15 risks of the office")[0] + " The 15 risks of the office were scored with the Group model, which lowers residual impact too; for the risks you add, use R07: residual impact equals inherent impact."
+    d["ds"]["AUD-PORTAL"]["note"] = "Uploads are listed for every request. A request answered \"No evidence available\" sent no file of yours: only a notice was uploaded, and it has no row in AUD-LOG."
+    d["ds"]["EVIDENCE-INDEX"]["note"] = "Dates and hashes here are the programme's record of each file as handed in. They are not your save receipts, which show your own time and hash."
+    d["ds"].pop("ACT-TRACKER", None)  # a stale 19-row table with the name of the nine-action register T12.1 uses
+
+    # ---- the scenario's dates are the story's, the same for every learner; say so where the task brief starts
+    scenario = {
+        "T5.1": "In the story, the plan is dated 2 November 2026.",
+        "T6.2": "In the story, the Group CIO approved the data-centre wiki page on 10 November 2026.",
+        "T7.1": "In the story, the account extract is dated 16 November 2026.",
+        "T8.1": "In the story, the tabletop exercise took place on 24 November 2026.",
+        "T11.2": "In the story, it is the end of November 2026 and the audit programme covers January to December 2027.",
+        "T12.1": "In the story, it is late December 2026: the pack is as at 21 December 2026, the management review is booked for 14 January 2027 and the Stage 1 audit for 8 and 9 February 2027.",
+        "T12.2": "In the story, it is the last week of December 2026 and the Stage 1 audit is on 8 and 9 February 2027.",
+    }
+    for tid, line in scenario.items():
+        full = f"Scenario date: {line} The story's dates are the same for every learner and do not move with your start date; your own due dates are on Home › My plan."
+        t = d["tasks"][tid]
+        if "Scenario date:" not in t["obj"]:
+            t["obj"] = f"{t['obj']} {full}"
+            t["card"]["What will I do"] = f"{t['card']['What will I do']} {full}"
+
+
 def cited_by_task(d: dict) -> dict:
     """Standards Library citations per task: ISO/IEC 27001 only, from his ISO coverage sheet; F1.1 keeps its own SITL documents."""
     out = {}
@@ -1968,6 +2064,7 @@ def main() -> None:
 
     prune_old_programme(d, wb)
     unlock_weeks(d)
+    answer_source_fixes(d)
     # Nothing checks on a learner who goes quiet for 7 days, so the pack's "No activity" line is not shown (UX101, G-09).
     for rows in (d["tp"]["learn|Working time"]["pl"]["f"], d["capture"]["schedule"]):
         rows[:] = [r for r in rows if r[0] != "No activity"]

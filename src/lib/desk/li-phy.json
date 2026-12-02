@@ -18,10 +18,10 @@
   ],
   "photos": [
     ["P01", "D1 Main doors", "The glass doors from reception into the office: a badge reader on each side, and a sign asking staff not to let anyone follow them in."],
-    ["P02", "Z7 Server room", "The inside of the server room door: a notice forbids photography and recording without IT approval; beside it, the sign-in sheet shows each contractor's visit with the name of the IT escort."],
+    ["P02", "Z7 Server room", "The inside of the server room door: the rules for working in the room are posted, among them a notice forbidding photography and recording without IT approval; beside it, the sign-in sheet shows each contractor's work there with the name of the IT escort."],
     ["P03", "Z3 Agent floor", "Two people wearing red visitor badges walk between the agent workstations; no member of staff is with them."],
     ["P04", "Corridor by Z8 IT store", "The corridor of the secure rooms: cameras cover the reception doors and the server room door; the IT store door, further along, has no camera on it."],
-    ["P05", "D3 Fire exit", "The fire exit to the stairwell, wedged open with a fire extinguisher; the alarm panel beside it reads \"Door alarm isolated\"."],
+    ["P05", "D3 Fire exit", "The fire door in the office's perimeter, to the stairwell, wedged open with a fire extinguisher so that it does not close; the alarm panel beside it reads \"Door alarm isolated\"."],
     ["P06", "Z1 Lift lobby", "Above a lifted ceiling tile at the lift lobby: the office's wall runs up to the concrete slab, with no gap to climb through."],
     ["P07", "Z7 Server room", "The server room door from the corridor: plain and locked, marked only \"Room 12-07\"; nothing says what is inside."],
     ["P08", "Z3 Agent floor", "An agent's desk at 19:00, after the shift has gone: the screen is locked, the desk is clear and the drawer is locked."],
@@ -33,7 +33,7 @@
     ["P14", "Corridor by Z5 Meeting rooms", "An open rack in the corridor holds the agent floor's network patch panel; it has no door, and the cables are unlabelled."],
     ["P15", "Z7 Server room", "Under the server room's raised floor: power cables in one tray, network cables in a separate tray, each labelled at both ends."],
     ["P16", "Z7 Server room", "The UPS panel reads \"Battery OK, 32 min\"; its service sticker says August 2026, and the building generator's monthly test sheet is pinned beside it."],
-    ["P17", "Z7 Server room", "The side of a cooling unit: its service log shows a visit every quarter by the supplier's named engineer, the last in September 2026, each signed."],
+    ["P17", "Z7 Server room", "The side of a cooling unit: its maintenance log shows the equipment serviced every quarter, at the supplier's interval, by the supplier's named engineer, the last in September 2026, each visit signed."],
     ["P18", "Z8 IT store", "A locked cage in the IT store: returned laptops and loose hard disks waiting for disposal, unlabelled, with no list of what is inside."],
     ["P19", "Z8 IT store", "The IT desk's off-site device register: each laptop issued for home working, with its asset tag, holder, manager's approval and \"Encrypted: yes\"."],
     ["P20", "Z5 Meeting rooms", "A USB memory stick left in a meeting-room PC; it has no Group asset label, and IT finds it is not encrypted and not in the media register."]

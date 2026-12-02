@@ -3717,7 +3717,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Take **LI-A.6.3-01**.",
       steps: [
         { lead: "Evidence item", text: "The office's awareness campaign plan: **AWR-PLAN**, template T-AWR." },
-        { lead: "A file you hand in?", text: "Yes: AWR-PLAN is one of this task's hand-ins. You prepare it now and submit it in step 10." },
+        { lead: "A file you hand in?", text: "Yes: AWR-PLAN is one of this task's hand-ins. You do not write it here: you name and save it in step 10." },
         { lead: "Record", text: "**M2610-00001_T6.1_AWR-PLAN_v1.xlsx**, not a second copy under another name. Its gap fills with a dash by itself." },
       ],
       onEnter: () => { shutPage("LI-A.6.3"); packCell(EVREF, 1)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
@@ -6775,7 +6775,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Rules L24 and L23",
       icon: "book",
-      body: "The note on the right holds both rules. L24 says what must have happened before the answer is Yes; L23 says what the first year's internal audit covers.",
+      body: "The note on the right holds both rules. L24 says what must have happened before the answer is Yes; L23 says what the audit programme covers.",
       getEl: () => $('[data-guide="step-note"]'),
     },
     ...openPage(REVIEW_PACK, "It opens beside the sheet."),
@@ -9119,7 +9119,7 @@ function t102Guides(): Record<string, TourStep[]> {
     ],
 
     // T10.2 steps 9 and 10: answered from the change procedure and from what the control requires; no part 2.
-    "T10.2-9": askOnlyFromDoc(9, "what change management expects of an emergency change applied at 02:00 without approval.", "SITL-POL-009", "6.1", "Read **Section 6.1**, the change procedure, and its emergency rows **E1** and **E2**: who authorises an emergency change, and what happens to it afterwards. Then hold each of the three options against it.", "E1"),
+    "T10.2-9": askOnlyFromDoc(9, "what change management expects of an emergency change applied at 02:00 on the emergency approver's authorisation.", "SITL-POL-009", "6.1", "Read **Section 6.1**, the change procedure, and its emergency rows **E1** and **E2**: who authorises an emergency change, and what happens to it afterwards. Then hold each of the three options against it.", "E1"),
     "T10.2-10": askOnlyFromPage(10, "which control has the gap when developers can write to the production database.", "LI-A.8.31", "Read **What it requires** in the note: what A.8.31 asks about how changes reach production and who may change it. Then hold each of the three options against it."),
 
     // T10.2 step 11: CHG-TEST, SDLC-MAP and CIT-S13 named and handed in, in its row.

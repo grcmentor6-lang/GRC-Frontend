@@ -57,7 +57,7 @@ export const DECISION_CONTEXT: Record<string, string> = {
   // T10.1: the Security Architecture & Standards Manager owns the task, the Privacy Compliance Analyst supports it.
   // T10.2: the Cybersecurity Program Manager owns the task, the Information Security Auditor supports it (his Tasks sheet).
   "T10.2-D4":
-    "On a Saturday at 02:00 the payment page of the customer portal stopped taking cards. The on-call engineer fixed it in production at once, without reaching anyone to approve the change. On Monday the Cybersecurity Program Manager asks you what change management expects of a change like this. The Group change procedure is SITL-POL-009 Section 6.1 (Policies › Policy Library).",
+    "On a Saturday at 02:00 the payment page of the customer portal stopped taking cards. The on-call engineer reached the emergency approver by phone, who authorised a fix, and made it in production at once. On Monday the Cybersecurity Program Manager asks you what change management expects of a change like this. The Group change procedure is SITL-POL-009 Section 6.1 (Policies › Policy Library).",
   "T10.2-D5":
     "SPR-13 records that the portal's nine developers still hold write access to the production database, granted in 2025 for hotfixes, and sign in to it with their development accounts. The Information Security Auditor asks you which control to raise the gap against in CIT-S13. Each control's LI task page (Learn › Reference pages) says what it requires.",
   "T10.1-D4":
