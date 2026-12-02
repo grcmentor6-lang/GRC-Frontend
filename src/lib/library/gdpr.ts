@@ -52,7 +52,7 @@ export const GDPR: LibStandard = {
       art(30, "Records of processing activities"),
       art(31, "Cooperation with the supervisory authority", "Cooperate with the supervisory authority when asked."),
       art(32, "Security of processing", "Apply security appropriate to the risk — encryption, resilience, testing."),
-      art(33, "Notification of a personal data breach to the supervisory authority", "Report a breach to the authority within 72 hours unless it is unlikely to cause risk."),
+      art(33, "Notification of a personal data breach to the supervisory authority", "Tell the authority without undue delay, and where feasible within 72 hours of becoming aware, unless the breach is unlikely to put people at risk. If late, say why."),
       art(34, "Communication of a personal data breach to the data subject", "Tell affected people without undue delay when a breach is high risk."),
       art(35, "Data protection impact assessment"),
       art(36, "Prior consultation", "Consult the authority before processing that stays high risk after a DPIA."),
@@ -110,7 +110,7 @@ export const GDPR: LibStandard = {
       art(80, "Representation of data subjects", "Non-profit bodies can act on people's behalf."),
       art(81, "Suspension of proceedings", "Courts coordinate parallel cases in different states."),
       art(82, "Right to compensation and liability", "People harmed by an infringement can claim compensation."),
-      art(83, "General conditions for imposing administrative fines", "Fines up to €20m or 4% of global turnover, scaled to the case."),
+      art(83, "General conditions for imposing administrative fines", "Fines come in two tiers: up to the higher of €10m or 2% of worldwide turnover, or up to the higher of €20m or 4%, by the kind of breach."),
       art(84, "Penalties", "Member states set other penalties."),
     ]),
     chapter("IX · Specific processing situations", [

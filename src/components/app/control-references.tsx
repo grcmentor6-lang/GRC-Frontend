@@ -97,7 +97,7 @@ export function ControlReferences({ taskCode, linkToLibrary = false }: {
             authorities used to be stacked in each card with nothing separating them — the clause
             reference and title are the standard's words, the plain-terms line is ours. Unlabelled,
             our summary sat where a quotation sits, and a learner would reasonably cite it as the
-            control. A.5.9's summary says "complete inventory"; the standard does not say complete. */}
+            control. A.5.9's summary once said "complete inventory"; the standard does not say complete. */}
         <p className="text-[12.5px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
           The clauses and controls this task is graded against. Your deliverable should trace back to each one.
         </p>
