@@ -98,6 +98,9 @@ export const stepMenu = (task: Task, n: number): string | null => firstMenu.get(
 /** What a locked tool waits for, in words. */
 export function unlockHint(desk: Desk, isOpen: (w: number) => boolean, key: string): string {
   const w = weekOf(desk, key);
+  // A lab whose week is open waits for the step it follows, not for its week.
+  const lab = labOf(key);
+  if (lab?.after && isOpen(w)) return `Opens at ${lab.after.replace("-", " step ")}`;
   const first = firstUses(desk).get(key);
   if (!isOpen(w) || !first) return `Opens in week ${w}`;
   return `Opens at ${first.task} step ${first.n}`;

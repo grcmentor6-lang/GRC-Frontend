@@ -23,7 +23,7 @@ import { ToolModal, ToolWindow } from "./tool-modal";
 import { press } from "./ui";
 import { thenOf } from "./how-to";
 import { ATTEST } from "@/lib/desk/forms";
-import { fmtDay, loadDesk, startOf, weekOpen, type Desk } from "@/lib/desk/model";
+import { dueDate, fmtDay, loadDesk, startOf, weekOpen, type Desk } from "@/lib/desk/model";
 import { calendarWeek, nextTask } from "@/lib/desk-plan";
 import { firstAction } from "@/lib/desk/first-week";
 import { CatchUpOffer } from "./catch-up";
@@ -39,14 +39,14 @@ const isReference = (key: string) => /^(home|learn|doc|page)\|/.test(key) || key
  * A task opened before its turn: the locked slip (docs/FORM_LANGUAGE.md form 13: dashed edge, mute, and its release
  * condition stated on it), with the way to the task that opens it.
  */
-function TaskLocked({ task, title, first, between, onOpen }: { task: string; title: string; first: string; /** Other tasks sit between `first` and this one. */ between: boolean; onOpen: (id: string) => void }) {
+function TaskLocked({ task, title, first, between, opens, onOpen }: { task: string; title: string; first: string; /** Other tasks sit between `first` and this one. */ between: boolean; /** The day its week opens, when that is still ahead: submitting alone does not open it. */ opens?: string; onOpen: (id: string) => void }) {
   return (
     <div data-task-locked={task} className="mx-auto mt-10 w-full max-w-[560px] px-4">
       <div className="rounded-2xl border border-dashed border-[#C9CED8] px-6 py-7 text-center">
         <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#F3F4F7] text-[#6B7280]"><Icon name="lock" size={20} /></span>
         <h1 className="mt-3 text-[16px] font-semibold text-[#3F4757]"><span className="font-mono text-[14px]">{task}</span> is not open yet</h1>
         <p className="mt-1 text-[13.5px] text-[#5B6474] [text-wrap:pretty]">{title}</p>
-        <p className="mt-3 text-[14px] leading-[1.5] text-[#3F4757] [text-wrap:pretty]">Tasks open in order. This one opens as soon as you submit <strong className="font-semibold text-[#111827]">{first}</strong>{between ? " and the tasks between" : ""}.</p>
+        <p className="mt-3 text-[14px] leading-[1.5] text-[#3F4757] [text-wrap:pretty]">Tasks open in order. This one opens {opens ? "once" : "as soon as"} you submit <strong className="font-semibold text-[#111827]">{first}</strong>{between ? " and the tasks between" : ""}{opens ? <>, and not before its week starts on <strong className="font-semibold text-[#111827]">{opens}</strong></> : null}.</p>
         <button type="button" onClick={() => onOpen(first)} className={`mt-4 h-9 rounded-lg bg-[#4338CA] px-4 text-[13px] font-semibold text-white hover:brightness-110 ${press}`}>Go to {first}</button>
       </div>
     </div>
@@ -415,7 +415,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
                     <WeekOverview week={weekView} />
                   ) : (
                     lockedBy ? (
-                      <TaskLocked task={task.id} title={task.title} first={lockedBy} between={desk.order.indexOf(task.id) - desk.order.indexOf(lockedBy) > 1} onOpen={openTask} />
+                      <TaskLocked task={task.id} title={task.title} first={lockedBy} between={desk.order.indexOf(task.id) - desk.order.indexOf(lockedBy) > 1} opens={isOpen(task.week) ? undefined : fmtDay(dueDate(start, (task.week - 1) * 7))} onOpen={openTask} />
                     ) : (
                       <TaskFile task={task} focus={shown} onFocus={(n) => (n && stepLock(taskId, n) ? undefined : setFocus(n))} tab={tab} setTab={setTab} />
                     )

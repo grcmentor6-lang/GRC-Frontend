@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { STEP_GUIDES } from "../../components/desk/step-guides";
-import { reached, stepMenu, stepUses, toolOpen } from "./tools";
+import { reached, stepMenu, stepUses, toolOpen, unlockHint } from "./tools";
 
 let seen: string[] = [];
 (globalThis as unknown as { document: unknown }).document = {
@@ -78,4 +78,7 @@ assert.ok(steps >= 216, "every step read");
   }
   assert.equal(new Set(ids).size, ids.length, "FIRST_MENU: no id twice");
 }
+// A lab whose week is open says which step it waits for; one whose week is shut says the week.
+assert.equal(unlockHint(desk, () => true, "systems|LedgerSim"), "Opens at T3.2 step 5");
+assert.equal(unlockHint(desk, () => false, "systems|LedgerSim"), "Opens in week 3");
 console.log(`tools ok: ${steps} steps, ${overrides} open another section than their own`);
