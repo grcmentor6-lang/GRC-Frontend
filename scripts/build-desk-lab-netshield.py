@@ -22,7 +22,7 @@ MDIR, MIAM, MSIEM, MREC, MFS = "Mgmt-Directory", "Mgmt-IAM", "Mgmt-SIEM", "Mgmt-
 objects = [
     [NET, "Zone", "Any public address"],
     [PAM, "Host", "10.16.30.12: the PAM session gateway, in the security zone"],
-    [EXT, "Range", "203.0.113.0/24: a telephony supplier's support office"],
+    [EXT, "Range", "49.145.88.0/24: a telephony supplier's support office"],
     [ITL, "Subnet", "10.16.60.0/24: Manila IT desks"],
     ["Agent-floor", "Subnet", "10.16.10.0/24: call-centre workstations and CRM access terminals (VLAN 10)"],
     ["Guest-WiFi", "Subnet", "10.16.50.0/24: visitors' laptops and staff personal phones (VLAN 50)"],
@@ -148,7 +148,7 @@ key = {
             "FW-1131": {"best": NET, "why": INT},
             "FW-1132": {"best": NET, "why": INT},
             "FW-1134": {"best": NET, "why": INT},
-            "FW-1133": {"best": NET, "why": "ext-support-ph sounds like a partner, but 203.0.113.0/24 is a public range, so this path starts on the internet. The name alone would have hidden it."},
+            "FW-1133": {"best": NET, "why": "ext-support-ph sounds like a partner, but 49.145.88.0/24 is a public range, so this path starts on the internet. The name alone would have hidden it."},
             "FW-1135": {"best": "Other internal", "why": LAN},
             "FW-1136": {"best": "Other internal", "why": LAN},
         }},

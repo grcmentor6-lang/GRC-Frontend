@@ -59,7 +59,7 @@ PAYS = [
     ["PAY-5206", "S-1140", "73,200", "Elena Reyes", "2026-09-17"],
     ["PAY-5210", "S-1155", "58,900", J, "2026-10-15"],
     ["PAY-5214", "S-1102", "33,800", "Rafael Ocampo", "2026-10-02"],
-    ["PAY-5217", "S-1161", "27,150", "Elena Reyes", "2026-10-19"],
+    ["PAY-5217", "S-1161", "27,150", J, "2026-10-19"],
 ]
 assert all(int(p[2].replace(",", "")) <= LIMIT[p[3]] for p in PAYS), "every payment is within its approver's limit: this lab is not about limits"
 
@@ -148,7 +148,7 @@ key = {
     },
     "findings": [
         "A.5.3 (SITL-POL-006 Section 7.1): the finance system has no segregation rule, and one active account, U-F02 (Accounts payable officer), holds Supplier maintainer with Payment approver, so it can create a supplier and approve its payments. The leaver's account, U-F04, had the same pair and is disabled. Evidence {sod}.",
-        "The account created four suppliers since 12 August 2026 (S-1155, S-1161, S-1170, S-1177). For S-1155 and S-1161 it also approved the payments (PAY-5188, PAY-5192, PAY-5210); S-1170's payment was approved by the Finance Manager; S-1177 has not been paid. Evidence {new}.",
+        "The account created four suppliers since 12 August 2026 (S-1155, S-1161, S-1170, S-1177). For S-1155 and S-1161 it also approved the payments (PAY-5188, PAY-5192, PAY-5210, PAY-5217); S-1170's payment was approved by the Finance Manager; S-1177 has not been paid. Evidence {new}.",
         "The account made three bank-detail changes (SM-2331, SM-2349, SM-2355) and nobody reviewed any change to the supplier master. The independent review the A.5.3 record names as the compensating control would start here: Finance Manager as its owner, the bank-detail changes first. Evidence {bank}.",
     ],
 }
