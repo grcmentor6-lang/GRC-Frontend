@@ -88,7 +88,7 @@ export function WeekTimeline({ week, onWeek, fit }: { week: number; onWeek: (n: 
             role="tab"
             aria-selected={here}
             onClick={() => onWeek(w.n)}
-            title={`Week ${w.n}, ${w.ph}: ${w.th}. ${orgs.map((k) => desk.orgs[k].name).join(" and ")}${notes ? `. ${notes}` : ""}. ${open ? `${got} of ${total} steps done` : `Opens ${fmtDay(dueDate(start, (w.n - 1) * 7))}`}`}
+            title={`Week ${w.n}, ${w.ph}: ${w.th}. ${orgs.map((k) => desk.orgs[k].name).join(" and ")}${notes ? `. ${notes}` : ""}. ${open ? `${got} of ${total} steps done` : `Opens ${fmtDay(dueDate(start, (w.n - 1) * 7))}, or sooner once every earlier task is submitted`}`}
             className={`relative flex ${fit ? "min-w-0 flex-[1_1_0] overflow-hidden last:border-r-0" : "min-w-[108px] flex-[1_0_108px]"} flex-col justify-center gap-1.5 border-r border-[#DDE1E8] px-2.5 text-left focus-ring ${
               here ? "bg-white" : "bg-[#F7F8FA] hover:bg-[#F3F4F7]"
             }`}

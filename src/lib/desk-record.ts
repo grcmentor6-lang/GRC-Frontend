@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { api } from "@/lib/api";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
+import { weekReached } from "@/lib/desk-plan";
 import { loadDesk, startOf, weekOpen, type Desk } from "@/lib/desk/model";
 import { stepKey, useProgress, type Progress } from "@/lib/desk/progress";
 import type { Scores } from "@/lib/desk/badges";
@@ -27,7 +28,7 @@ export function useDeskRecord() {
   const preview = ALL_WEEKS_OPEN || user?.role === "admin";
   const state: "loading" | "failed" | "ready" = error || status === "failed" ? "failed" : !desk || !user || status !== "ready" ? "loading" : "ready";
   // Only weeks that have opened, week 1 first: what is not open yet has nothing to show.
-  const weeks = desk ? desk.weeks.filter((w) => preview || weekOpen(w.n, start)) : [];
+  const weeks = desk ? desk.weeks.filter((w) => preview || weekOpen(w.n, start) || weekReached(desk, progress, w.n)) : [];
   return { state, desk, progress, start, weeks, retry: error ? () => location.reload() : retry };
 }
 

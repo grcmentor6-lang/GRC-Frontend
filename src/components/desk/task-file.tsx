@@ -1,5 +1,6 @@
 "use client";
 
+import { NextWeek } from "./next-week";
 import { whenDmy } from "@/lib/dates";
 import { useEffect, useRef, useState } from "react";
 import { StepBar } from "@/components/app/step-bar";
@@ -358,6 +359,7 @@ function Submit({ task, locked }: { task: Task; locked: boolean }) {
         </p>
       </div>
       {submitted && <div className="basis-full"><InterviewCard task={task} /></div>}
+      {submitted && <NextWeek week={task.week} className="basis-full border-x-0 border-b-0" />}
       {!submitted && sure && (
         <ConfirmBar
           className="m-3 basis-full sm:max-w-[540px] sm:basis-auto sm:self-center"

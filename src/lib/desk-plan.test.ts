@@ -37,10 +37,17 @@ plan = planOf(desk, sub, start, false, at(0));
 assert.equal(plan[0].state, "submitted");
 assert.equal(nextStep(desk, sub, plan)!.task.id, desk.order[1]);
 
-// Every week-1 task in on day 0: nothing open is left, so no next step.
+// Every week-1 task in on day 0: week 2 opens ahead of its date, so the next step is its first task, due as planned.
 const wk1 = Object.fromEntries(desk.order.filter((x) => desk.tasks[x].week === 1).map((x) => [x, "x"]));
 const all1 = { ...EMPTY, submitted: wk1 };
-assert.equal(nextStep(desk, all1, planOf(desk, all1, start, false, at(0))), null);
+const early = planOf(desk, all1, start, false, at(0));
+const w2 = desk.order.find((x) => desk.tasks[x].week === 2)!;
+assert.equal(nextStep(desk, all1, early)!.task.id, w2);
+assert.equal(early.find((t) => t.id === w2)!.state, "upcoming");
+assert.equal(early.find((t) => desk.tasks[t.id].week === 3)!.state, "not-open", "week 3 still waits: week 2 is not in");
+// One week-1 task short: week 2 stays shut until its date.
+const short = { ...EMPTY, submitted: Object.fromEntries(Object.keys(wk1).slice(1).map((x) => [x, "x"])) };
+assert.equal(planOf(desk, short, start, false, at(0)).find((t) => t.id === w2)!.state, "not-open");
 
 // ── UX101 W1: one start date drives everything. ──
 // Every date is the start plus a number: the week's first day, the task's due day, the week's check, the Onboarding

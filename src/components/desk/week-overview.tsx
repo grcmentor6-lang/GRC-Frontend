@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { KcChip, openKc } from "./knowledge-check";
+import { NextWeek } from "./next-week";
 import { useDesk } from "./desk-context";
 import { dueDate, fmtDay, weekOpen } from "@/lib/desk/model";
 import { dueText, LATE_RULE, planOf } from "@/lib/desk-plan";
@@ -79,6 +80,7 @@ export function WeekOverview({ week }: { week: number }) {
         <div className="flex gap-1.5">{/* By the calendar alone: a week that is open to work ahead of its date has still not "opened" (tester, L-12). */}
         <dt className="text-[#5B6474]">{weekOpen(week, start) ? "Started" : "Starts"}</dt><dd className="font-semibold text-[#111827]">{fmtDay(dueDate(start, (week - 1) * 7))}</dd></div>
       </dl>
+      <NextWeek week={week} className="border-x-0 border-t-0" />
       {/* The week's tasks as the step list draws its steps: a table whose rows open the task. The width the old
           one-column list left empty carries what a learner plans by: where, for whom, by when, how far. */}
       <div className="@container">

@@ -40,7 +40,11 @@ export function workWeek(desk: Desk, p: Progress): number {
   return id ? desk.tasks[id].week : desk.weeks.length + 1;
 }
 
-/** The learner has reached week `n` in their own order: every task of the weeks before it is handed in. */
+/**
+ * The learner has reached week `n` in their own order: every task of the weeks before it is handed in. A week reached
+ * this way is open whatever the date (owner, 2 Dec 2026: a learner who finishes a week early is not made to wait for
+ * the calendar). Derived from what is submitted, so nothing is stored; due dates stay on the plan's own calendar.
+ */
 export const weekReached = (desk: Desk, p: Progress, n: number) => workWeek(desk, p) >= n;
 
 /** Every task of week `n` is handed in (what a week's knowledge check waits for). */
@@ -56,7 +60,7 @@ export function planOf(desk: Desk, p: Progress, start: Date, preview = false, no
   return desk.order.map((id) => {
     const t = desk.tasks[id];
     const left = t.dueDay - today;
-    const open = preview || weekOpen(t.week, start, now);
+    const open = preview || weekOpen(t.week, start, now) || weekReached(desk, p, t.week);
     const state: DueState = p.submitted[id] ? "submitted" : !open ? "not-open" : left < 0 ? (begun && id === mine ? "overdue" : "not-reached") : left === 0 ? "today" : "upcoming";
     return {
       id, title: t.title, week: t.week, org: t.org, due: dueDate(start, t.dueDay), left, state,
