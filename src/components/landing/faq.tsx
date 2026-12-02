@@ -33,7 +33,7 @@ export function Faq({ items }: { items: FaqEntry[] }) {
             </button>
             {isOpen && (
               <div
-                className="px-5 pb-5 -mt-1 text-[13.5px] text-slate-500 leading-relaxed tracking-tight"
+                className="px-5 pb-5 -mt-1 whitespace-pre-line text-[13.5px] text-slate-500 leading-relaxed tracking-tight"
                 style={{ textWrap: "pretty" }}
               >
                 {item.a}
