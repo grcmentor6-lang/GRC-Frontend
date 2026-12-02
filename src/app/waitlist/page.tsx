@@ -55,6 +55,11 @@ export default function WaitlistPage() {
   });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ alreadyRegistered: boolean } | null>(null);
+  // /universities sends its "Request a partnership proposal" buttons here with the university form already chosen.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the query string is only known in the browser
+    if (new URLSearchParams(window.location.search).get("audience") === "university") setAudience("university");
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   // LinkedIn verification gates the individual audience only. Universities register a contact

@@ -94,15 +94,16 @@ export function Reveal({
   y?: number;
   once?: boolean;
 }) {
+  // Reduced motion keeps the same element and shows it at once. A plain <div> here would hydrate over the server's
+  // hidden start state (opacity 0), which React does not patch, and leave the content invisible.
   const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once, margin: "-60px" }}
-      transition={{ duration: 0.5, ease: EASE, delay }}
+      transition={reduce ? { duration: 0 } : { duration: 0.5, ease: EASE, delay }}
     >
       {children}
     </motion.div>
@@ -111,6 +112,9 @@ export function Reveal({
 
 const containerV: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
 const itemV: Variants = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } } };
+// Reduced motion: the same start state as the server rendered (see Reveal), shown at once with no stagger.
+const containerStillV: Variants = { hidden: {}, show: {} };
+const itemStillV: Variants = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0 } } };
 
 /** Wrap a group whose direct {@link StaggerItem} children should cascade in. */
 export function Stagger({
@@ -125,9 +129,8 @@ export function Stagger({
   once?: boolean;
 }) {
   const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
-    <motion.div className={className} variants={containerV} initial="hidden" whileInView="show" viewport={{ once, amount }}>
+    <motion.div className={className} variants={reduce ? containerStillV : containerV} initial="hidden" whileInView="show" viewport={{ once, amount }}>
       {children}
     </motion.div>
   );
@@ -135,9 +138,8 @@ export function Stagger({
 
 export function StaggerItem({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   const reduce = useReducedMotion();
-  if (reduce) return <div className={className} style={style}>{children}</div>;
   return (
-    <motion.div className={className} style={style} variants={itemV}>
+    <motion.div className={className} style={style} variants={reduce ? itemStillV : itemV}>
       {children}
     </motion.div>
   );

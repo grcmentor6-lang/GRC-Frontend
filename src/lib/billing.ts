@@ -6,6 +6,8 @@ import type { IconName } from "@/components/ui/icon";
 
 // --- Foundations course price (placeholder — change here to update checkout + billing) ---
 export const FOUNDATION_PRICE = "$125";
+/** The per-student fee under a university partnership (partnership deck, 2 Dec 2026). Shown on /universities only. */
+export const PARTNER_PRICE = "$101";
 export const FOUNDATION_PRICE_CAPTION = "One-time payment · 14 weeks' access";
 
 export interface BillingPlanContent {

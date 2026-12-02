@@ -256,6 +256,69 @@ function Tracks() {
   );
 }
 
+// The university partnership is its own page (/universities), not a header tab. These two are how a visitor finds it:
+// a ribbon above the nav, and a band between the tracks and the FAQ.
+function UniversityRibbon() {
+  return (
+    <Link href="/universities" className="group block bg-[#1e1b3a] text-white no-underline">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 min-h-10 py-2 flex items-center justify-center gap-2.5 text-[13px] tracking-tight">
+        <span className="shrink-0 rounded bg-emerald-400 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-950">Universities</span>
+        <span className="text-indigo-100"><span className="font-semibold text-white">Bring GRC 101 to your campus.</span><span className="hidden sm:inline"> A 12-week cohort for your students, at no cost to the university.</span></span>
+        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-emerald-300 group-hover:text-emerald-200">
+          <span className="hidden md:inline">See the partnership</span> <Icon name="arrowRight" size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function Universities() {
+  const points: [string, string][] = [
+    ["12 weeks", "A cohort planned around your academic calendar"],
+    ["No cost", "To the university. Your faculty teach nothing"],
+    ["Internship route", "Students can be considered at GRC Department"],
+  ];
+  return (
+    <section id="universities" className="scroll-mt-20 bg-white">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pb-20">
+        <div className="relative overflow-hidden rounded-3xl text-white ring-1 ring-white/10" style={{ background: "linear-gradient(135deg, #0b1120 0%, #1e1b4b 55%, #312e81 100%)" }}>
+          <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
+          <div className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.22), transparent 70%)" }} />
+          <div className="relative grid lg:grid-cols-[1.15fr_1fr] gap-10 items-center px-7 py-10 md:px-12 md:py-12">
+            <div>
+              <div className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-emerald-400/15 ring-1 ring-emerald-400/40 text-[12px] font-semibold tracking-tight text-emerald-200">
+                <Icon name="book" size={13} /> For universities
+              </div>
+              <h2 className="mt-4 text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1]" style={{ textWrap: "balance" }}>
+                Bring GRC 101 to your campus. <span className="text-emerald-300">Your university facilitates, we deliver.</span>
+              </h2>
+              <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed tracking-tight text-indigo-100/90" style={{ textWrap: "pretty" }}>
+                A partnership that gives your students 12 weeks of checked, real-world GRC work alongside your curriculum, with a defined route to internships at GRC Department.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link href="/universities" className="focus-ring inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 active:scale-[0.98] transition-[background-color,transform] shadow-sm">
+                  See the university partnership <Icon name="arrowRight" size={15} />
+                </Link>
+                <Link href="/waitlist?audience=university" className="focus-ring inline-flex items-center h-12 px-5 rounded-xl bg-white/10 ring-1 ring-white/25 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-white/15 transition-colors">
+                  Request a proposal
+                </Link>
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/[0.05] ring-1 ring-white/10 divide-y divide-white/10">
+              {points.map(([big, line]) => (
+                <div key={big} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-baseline sm:gap-4">
+                  <span className="w-[150px] shrink-0 whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-white">{big}</span>
+                  <span className="text-[13.5px] leading-snug tracking-tight text-indigo-100/85">{line}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Inception() {
   return (
     // Right under the hero (owner, 5 Nov 2026); a statement, with no page of its own to link to.
@@ -308,6 +371,7 @@ function CtaFooter() {
 export default function LandingPage() {
   return (
     <div className="site-zoom min-h-screen bg-[#FAFAF7]">
+      <UniversityRibbon />
       <Nav />
       <Hero />
       <Inception />
@@ -315,6 +379,7 @@ export default function LandingPage() {
       <Industries />
       <Program />
       <Tracks />
+      <Universities />
       <section id="faq" className="bg-[#F4F5F8] border-t border-slate-200/60">
         <div className="max-w-[760px] mx-auto px-6 py-20">
           <SectionHead eyebrow="FAQs" icon="info" sub="Everything you need to know before you start.">

@@ -17,7 +17,8 @@ const NAV_LINKS: [string, string][] = [
   ["/#faq", "FAQ"],
 ];
 
-export function Nav({ active }: { active?: string }) {
+/** `cta` replaces the sign-up button, for a page with its own call to action (/universities). */
+export function Nav({ active, cta }: { active?: string; cta?: { href: string; label: string } }) {
   return (
     <header className="sticky top-0 z-50 bg-[#FAFAF7]/80 backdrop-blur-xl border-b border-slate-200">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 h-[72px] md:h-20 flex items-center justify-between">
@@ -39,13 +40,13 @@ export function Nav({ active }: { active?: string }) {
         </nav>
         <div className="flex items-center gap-3.5">
           {/* No mentor entry point on the public site: mentors go to /mentor directly. */}
-          {!WAITLIST_MODE && (
+          {!WAITLIST_MODE && !cta && (
             <Link href="/signin" className="focus-ring rounded-md px-1 py-1 text-[15.5px] font-medium text-slate-600 hover:text-slate-900 tracking-tight no-underline">
               Sign in
             </Link>
           )}
-          <Link href={CTA_HREF} className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[15px] font-semibold tracking-tight no-underline hover:bg-indigo-700 active:scale-[0.98] transition-[background-color,transform] shadow-[0_6px_18px_-6px_rgba(79,70,229,0.65)]">
-            {WAITLIST_MODE ? "Enrol now" : "Get started"} <Icon name="arrowRight" size={16} />
+          <Link href={cta?.href ?? CTA_HREF} className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[15px] font-semibold tracking-tight whitespace-nowrap no-underline hover:bg-indigo-700 active:scale-[0.98] transition-[background-color,transform] shadow-[0_6px_18px_-6px_rgba(79,70,229,0.65)]">
+            {cta?.label ?? (WAITLIST_MODE ? "Enrol now" : "Get started")} <Icon name="arrowRight" size={16} />
           </Link>
         </div>
       </div>
@@ -58,9 +59,9 @@ export function SiteFooter() {
   const cols: [string, [string, string | null][]][] = [
     // Pre-launch, the track pages and auth routes are unreachable — don't link into a redirect.
     ["Programme", [["GRC 101", WAITLIST_MODE ? null : "/tracks/grc-101"], ["GRC 301 — coming soon", null], ["GRC 501 — coming soon", null]]],
-    ["Explore", [["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"]]],
+    ["Explore", [["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"], ["Universities", "/universities"]]],
     WAITLIST_MODE
-      ? ["Access", [["Enrol now", "/waitlist"], ["Universities", "/waitlist"]]]
+      ? ["Access", [["Enrol now", "/waitlist"]]]
       : ["Account", [["Sign in", "/signin"], ["Create account", "/signup"]]],
   ];
   return (
