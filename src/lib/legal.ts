@@ -47,7 +47,7 @@ export const OFFICES: { country: string; address: string }[] = [
 export const CONTACT = { support: "info@grcmentor.ai", privacy: "info@grcmentor.ai", partners: "partner@grcmentor.ai" } as const;
 
 /** Shown on every legal page. Change it whenever a page's substance changes. */
-export const LAST_UPDATED = "1 December 2026";
+export const LAST_UPDATED = "2 December 2026";
 
 
 /** Services that process personal data for us. Hosting is on the company's own server, so no host is listed. */

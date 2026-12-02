@@ -41,6 +41,16 @@ const sections: LegalSection[] = [
       </p>
     ),
   },
+  {
+    id: "after",
+    title: "What a refund or a card dispute does",
+    body: (
+      <p>
+        A full refund ends your access to the programme, and so does a dispute you raise with your card issuer. If the dispute is
+        decided in our favour, your access comes back. A certificate already issued stays valid.
+      </p>
+    ),
+  },
 ];
 
 export default function RefundsPage() {
