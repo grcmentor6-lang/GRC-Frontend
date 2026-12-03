@@ -23,7 +23,7 @@ export const LEGAL = {
   governingLaw: "the laws of the State of Delaware, United States" as string | null,
   /** Owner, 3 Dec 2026. */
   jurisdiction: "the state and federal courts located in the State of Delaware" as string | null,
-  /** TODO(owner): Data Protection Officer's name or role. The Philippines DPA 2012 requires one registered with the NPC. */
+  /** TODO(owner): Data Protection Officer's name or role, if the lawyer says one is needed. */
   dataProtectionOfficer: null as string | null,
   /** TODO(owner): EU representative under GDPR Art. 27, if the lawyer says one is needed. */
   euRepresentative: null as string | null,
@@ -35,16 +35,6 @@ export const LEGAL = {
 
 export const PRODUCT = "GRC Mentor";
 export const SITE = "grcmentor.ai";
-export const OPERATOR = "SecureITLab";
-export const OPERATOR_ABOUT = "a remote first cybersecurity, data privacy consulting & solutions firm serving the industry since 2008";
-
-export const OFFICES: { country: string; address: string }[] = [
-  { country: "United States", address: "131 Continental Dr, Suite 305, Newark, Delaware 19713, United States" },
-  { country: "Bahrain", address: "Unit 23, Building 1413, Road 3624, Area 536, Al Diraz, Kingdom of Bahrain" },
-  { country: "Philippines", address: "Unit 21F, Park Triangle Corporate Plaza North Tower, 11th Avenue BGC Fort Bonifacio, Taguig City, Philippines" },
-  { country: "India", address: "Block 23, Ambad Road, Jalna, Maharashtra, India" },
-];
-
 export const CONTACT = { support: "info@grcmentor.ai", privacy: "info@grcmentor.ai", partners: "partner@grcmentor.ai" } as const;
 
 /** Shown on every legal page. Change it whenever a page's substance changes. */
@@ -69,8 +59,7 @@ export const LEGAL_LINKS: [string, string][] = [
 ];
 
 /** The footer's one-line operator statement. */
-export const companyLine = () =>
-  `${PRODUCT} is operated by ${OPERATOR}${LEGAL.entityName ? ` (${LEGAL.entityName})` : ` (legal entity ${TBC})`}.`;
+export const companyLine = () => `${PRODUCT} is operated by ${LEGAL.entityName ?? `a legal entity ${TBC}`}.`;
 
 /** localStorage key remembering that the cookie notice was acknowledged (components/legal/cookie-notice.tsx). */
 export const COOKIE_NOTICE_KEY = "grc.cookie-notice.ok";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fill, LegalPage, LegalTable, type LegalSection } from "@/components/landing/legal-page";
-import { CONTACT, LEGAL, OFFICES, OPERATOR, OPERATOR_ABOUT, PROCESSORS, PRODUCT, SITE } from "@/lib/legal";
+import { CONTACT, LEGAL, PROCESSORS, PRODUCT, SITE } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — GRC Mentor",
@@ -17,18 +17,11 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          {PRODUCT} ({SITE}) is operated by {OPERATOR}, {OPERATOR_ABOUT}. The legal entity that sells it and is responsible
-          for your data (the &ldquo;data manager&rdquo; under Bahrain&apos;s Personal Data Protection Law, the &ldquo;controller&rdquo; under
-          the GDPR, the &ldquo;data fiduciary&rdquo; under India&apos;s DPDP Act, the &ldquo;personal information controller&rdquo; under the
-          Philippines Data Privacy Act) is <Fill v={LEGAL.entityName} />, registered office <Fill v={LEGAL.registeredOffice} />, Delaware
-          file number <Fill v={LEGAL.registrationNumber} />.
+          {PRODUCT} ({SITE}) is operated and sold by <Fill v={LEGAL.entityName} />, a company incorporated in the State of Delaware, United
+          States, registered office <Fill v={LEGAL.registeredOffice} />, Delaware file number <Fill v={LEGAL.registrationNumber} />. It decides
+          why and how your personal data is used. The GDPR calls that role the &ldquo;controller&rdquo;; other countries&apos; laws have their
+          own names for it.
         </p>
-        <p>{OPERATOR} has offices in:</p>
-        <ul>
-          {OFFICES.map((o) => (
-            <li key={o.country}><strong>{o.country}:</strong> {o.address}</li>
-          ))}
-        </ul>
         <p>
           Privacy questions and requests: {mail(CONTACT.privacy)}. Data Protection Officer: <Fill v={LEGAL.dataProtectionOfficer} />. EU
           representative: <Fill v={LEGAL.euRepresentative} />. UK representative: <Fill v={LEGAL.ukRepresentative} />.
@@ -65,7 +58,7 @@ const sections: LegalSection[] = [
     title: "Why we use it, and our lawful basis",
     body: (
       <>
-        <p>Where the GDPR or UK GDPR applies, each use rests on one of these bases. Under Bahrain&apos;s PDPL, India&apos;s DPDP Act and the Philippines DPA, we rely on your consent given at sign-up and on the other grounds those laws allow, such as performing our contract with you.</p>
+        <p>Where the GDPR or UK GDPR applies, each use rests on one of these bases. Where another country&apos;s law asks for consent, we rely on the consent you give at sign-up and on the other grounds that law allows, such as performing our contract with you.</p>
         <LegalTable
           head={["Purpose", "Lawful basis (GDPR / UK GDPR)"]}
           rows={[
@@ -125,15 +118,15 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          {PRODUCT} is offered worldwide and its providers operate in several countries, including the United States. Your data may therefore be
-          stored or processed outside the country you live in.
+          We are a United States company and {PRODUCT} is offered worldwide. Your data is processed in the United States and in the other
+          countries where our providers operate, so it will usually be stored or processed outside the country you live in.
         </p>
         <p>
           When data leaves the European Economic Area, the UK or another country with transfer rules, we rely on an adequacy decision where one
           exists and otherwise on the European Commission&apos;s Standard Contractual Clauses (with the UK Addendum) or the provider&apos;s
-          equivalent safeguards. For Bahrain, we transfer data only to countries with adequate protection under the PDPL or on another basis it allows, such as your consent or a transfer needed to perform our contract with you. For India, we transfer data only to countries the Central Government has not restricted. For the Philippines,
-          we remain accountable for data we transfer and require comparable protection by contract. You can ask us for a copy of the safeguards
-          that apply.
+          equivalent safeguards. Where the law of your country sets its own conditions for sending data abroad, we rely on a basis it allows,
+          such as a transfer needed to perform our contract with you, or your consent. We stay responsible for your data wherever it is
+          processed and require our providers to protect it by contract. You can ask us for a copy of the safeguards that apply.
         </p>
       </>
     ),
@@ -179,31 +172,29 @@ const sections: LegalSection[] = [
           never affects how you are treated.
         </p>
         <p>
+          <strong>Wherever you live:</strong>{" "}you can ask what data we hold about you and why, get a copy of it, have it corrected or
+          deleted, object to a use of it, withdraw a consent you gave, and ask how an automated result about you was reached. You can also
+          complain to the data protection authority of the country you live in. The laws below add to this; they do not limit it.
+        </p>
+        <p>
+          <strong>United States (California and other states with a privacy law):</strong>{" "}section 2 lists the categories of personal
+          information we collect (identifiers, contact details, education and professional information, internet activity on our service, and
+          your work on it), section 3 our purposes, and section 5 who receives it. We do not sell or share personal information and have not
+          done so in the past 12 months. You can ask to know, correct or delete your personal information, and we will not discriminate against
+          you for asking.
+        </p>
+        <p>
           <strong>EU and UK (GDPR, UK GDPR):</strong>{" "}access, rectification, erasure, restriction, data portability, objection (including to
           processing based on legitimate interests), and not to be subject to a decision based solely on automated processing that significantly
           affects you, with the right to human intervention, to express your view and to contest it. Where we rely on consent, you can withdraw
           it at any time. You can complain to your local supervisory authority, or in the UK to the ICO.
         </p>
         <p>
-          <strong>Bahrain (Personal Data Protection Law, Law No. 30 of 2018):</strong>{" "}to be told what data we process and why, to access it, to
-          have it corrected, blocked or erased, to object to processing that harms you or is used for direct marketing, and to object to decisions
-          based solely on automated processing. You can complain to Bahrain&apos;s Personal Data Protection Authority.
-        </p>
-        <p>
-          <strong>India (Digital Personal Data Protection Act, 2023):</strong>{" "}a summary of the data we process and who we share it with,
-          correction, completion, updating and erasure, withdrawal of consent, grievance redressal through {mail(CONTACT.privacy)}, and to
-          nominate someone to use your rights if you die or cannot act. If we do not resolve a grievance, you can complain to the Data Protection
-          Board of India.
-        </p>
-        <p>
-          <strong>Philippines (Data Privacy Act of 2012):</strong>{" "}to be informed, to access, to object, to erasure or blocking, to rectification,
-          to data portability, and to damages. You can complain to the National Privacy Commission.
-        </p>
-        <p>
-          <strong>California and other US states:</strong>{" "}section 2 lists the categories of personal information we collect (identifiers,
-          contact details, education and professional information, internet activity on our service, and your work on it), section 3 our
-          purposes, and section 5 who receives it. We do not sell or share personal information and have not done so in the past 12 months. You
-          can ask to know, correct or delete your personal information, and we will not discriminate against you for asking.
+          <strong>Every other country:</strong>{" "}you have the rights your own data protection law gives you, for example India&apos;s Digital
+          Personal Data Protection Act, the Philippines Data Privacy Act, Bahrain&apos;s Personal Data Protection Law, Brazil&apos;s LGPD or
+          Canada&apos;s PIPEDA. Send any request or grievance to {mail(CONTACT.privacy)} and we will handle it under that law. If we do not
+          resolve it, you can take it to your national authority, such as the Data Protection Board of India or the National Privacy
+          Commission of the Philippines.
         </p>
       </>
     ),

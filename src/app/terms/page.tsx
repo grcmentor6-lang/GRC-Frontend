@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fill, LegalPage, type LegalSection } from "@/components/landing/legal-page";
-import { CONTACT, LEGAL, OPERATOR, PRODUCT, SITE } from "@/lib/legal";
+import { CONTACT, LEGAL, PRODUCT, SITE } from "@/lib/legal";
 import { ACCESS_WEEKS, PROGRAMME_WEEKS, SHARE_BONUS_WEEKS } from "@/lib/access";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          These terms are an agreement between you and <Fill v={LEGAL.entityName} />, trading as {OPERATOR}{" "}(&ldquo;we&rdquo;, &ldquo;us&rdquo;), for
+          These terms are an agreement between you and <Fill v={LEGAL.entityName} />{" "}(&ldquo;we&rdquo;, &ldquo;us&rdquo;), for
           your use of {PRODUCT} at {SITE} and in its app. By creating an account you accept them. Our <Link href="/privacy">Privacy Policy</Link>,{" "}
           <Link href="/cookies">Cookie Policy</Link> and <Link href="/refunds">Refund policy</Link> form part of them.
         </p>
@@ -233,7 +233,7 @@ const sections: LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        {PRODUCT} is sold by <Fill v={LEGAL.entityName} />, a Delaware corporation trading as {OPERATOR}, registered office <Fill v={LEGAL.registeredOffice} />, Delaware file number{" "}
+        {PRODUCT} is sold by <Fill v={LEGAL.entityName} />, a Delaware corporation, registered office <Fill v={LEGAL.registeredOffice} />, Delaware file number{" "}
         <Fill v={LEGAL.registrationNumber} />. Support: {mail(CONTACT.support)}. Partnerships: {mail(CONTACT.partners)}.
       </p>
     ),
