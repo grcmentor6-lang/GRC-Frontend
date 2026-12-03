@@ -612,6 +612,7 @@ function ReadConfirm({ task, s, readOnly }: { task: Task; s: Step; readOnly: boo
 
 /** The step in hand, worked inside its tool. Editable until the task is submitted. */
 function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step; toolKey: string; onClose: () => void; /** Replays the step's walk-through. */ onGuide?: () => void }) {
+  const [folded, setFolded] = useState(false);
   const { desk, progress, complete, openTask, start } = useDesk();
   const n = s.n;
   const key = stepKey(task.id, n);
@@ -638,9 +639,25 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
     goNext(); // a decision's feedback was read when its pick was checked
   };
 
+  // Wide tables want the room (tester, 3 Dec). Wide screens only: below 981px the panel sits under the table.
+  // ponytail: not remembered between steps, and a walk-through started while folded cannot point here. Persist if asked.
+  if (folded)
+    return (
+      <aside aria-label={`Your work for step ${n}, hidden`} className="hidden flex-[0_0_44px] flex-col items-center gap-2 border-l border-[#E3E5EA] bg-white py-3 min-[981px]:flex">
+        <button type="button" data-guide="panel-show" onClick={() => setFolded(false)} title="Show the step panel" aria-label="Show the step panel" className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFE2F5] text-[#4338CA] hover:bg-[#EEF0FF] focus-ring">
+          <Icon name="chevronLeft" size={14} />
+        </button>
+        <span className={`grid h-[26px] w-[26px] place-items-center rounded-full text-[13px] font-bold text-white tabular-nums ${done ? "bg-[#16A34A]" : "bg-[#4338CA]"}`}>{n}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#5B6474] [writing-mode:vertical-rl]">Step panel</span>
+      </aside>
+    );
+
   return (
     <aside aria-label={`Your work for step ${n}`} className="flex min-w-0 flex-[1_1_380px] flex-col border-l border-[#E3E5EA] bg-white max-[980px]:border-l-0 max-[980px]:border-t min-[981px]:max-h-full min-[981px]:flex-[0_0_400px] min-[981px]:overflow-hidden">
       <div className="flex items-center gap-2.5 border-b border-[#E3E5EA] bg-white px-4 py-3 sm:px-5 sm:py-3.5">
+        <button type="button" data-guide="panel-hide" onClick={() => setFolded(true)} title="Hide this panel to widen the table" aria-label="Hide this panel to widen the table" className="-ml-1.5 hidden h-7 w-7 place-items-center rounded-lg text-[#5B6474] hover:bg-[#F3F4F7] focus-ring min-[981px]:grid">
+          <Icon name="chevronRight" size={14} />
+        </button>
         <span className={`grid h-[26px] w-[26px] place-items-center rounded-full text-[13px] font-bold text-white tabular-nums ${done ? "bg-[#16A34A]" : "bg-[#4338CA]"}`}>{n}</span>
         <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.09em] text-[#111827]">
           {task.id}<span className="mx-1 text-[#9CA3AF]">·</span>Step {n} of {task.steps.length}
