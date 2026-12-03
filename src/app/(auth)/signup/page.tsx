@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ProfileForm } from "@/components/auth/profile-form";
 import { authApi, passwordRules } from "@/lib/auth";
 import { catalog } from "@/lib/catalog";
-import { PARTNER_PRICE } from "@/lib/billing";
+import { FOUNDATION_PRICE, PARTNER_PRICE } from "@/lib/billing";
 import { getCaptchaToken } from "@/lib/recaptcha";
 import { Field, TextInput, PrimaryBtn } from "@/components/ui/forms";
 import { Icon } from "@/components/ui/icon";
@@ -39,15 +39,15 @@ export default function SignUpPage() {
   // verify
   const [otp, setOtp] = useState("");
 
-  // A partner university's referral link: /signup?ref=<code>. Kept in sessionStorage so it survives to the verify
-  // step and a reload; the server ignores a code it does not know.
-  const [partner, setPartner] = useState<string | null>(null);
+  // A partner university's referral link: /signup?ref=<code>. The link only names the university; the partner fee
+  // goes to accounts whose email is on that university's student list, which the server checks once it is verified.
+  const [partner, setPartner] = useState<{ name: string; domains: string[] } | null>(null);
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get("ref")?.trim().toLowerCase();
     if (ref) sessionStorage.setItem("grc_signup_ref", ref);
     const code = sessionStorage.getItem("grc_signup_ref");
     if (!code) return;
-    catalog.partner(code).then((p) => setPartner(p.name), () => sessionStorage.removeItem("grc_signup_ref"));
+    catalog.partner(code).then(setPartner, () => sessionStorage.removeItem("grc_signup_ref"));
   }, []);
 
   // Restore wizard position across reloads (survives a refresh on the verify/profile steps).
@@ -104,7 +104,7 @@ export default function SignUpPage() {
   const submitVerify = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const { accessToken } = await authApi.signupVerifyEmail({ email, otp, referralCode: sessionStorage.getItem("grc_signup_ref") ?? undefined });
+      const { accessToken } = await authApi.signupVerifyEmail({ email, otp });
       sessionStorage.removeItem("grc_signup_ref");
       // signIn, not setAccessToken: the token must never get ahead of the context user, or
       // ProfileForm below seeds its fields from the *previous* account's profile.
@@ -137,7 +137,11 @@ export default function SignUpPage() {
             <div data-partner className="mt-4 flex items-start gap-2.5 rounded-xl bg-indigo-50 px-3.5 py-3 ring-1 ring-indigo-100">
               <Icon name="book" size={16} className="mt-0.5 shrink-0 text-indigo-600" />
               <p className="text-[12.5px] leading-relaxed text-indigo-900">
-                You are enrolling through <span className="font-semibold">{partner}</span>. The partner fee of {PARTNER_PRICE} applies in place of the standard price.
+                You are enrolling through <span className="font-semibold">{partner.name}</span>. Sign up with{" "}
+                {partner.domains.length
+                  ? <>your university email address (<span className="font-medium">{partner.domains.map((d) => `@${d}`).join(", ")}</span>)</>
+                  : "the email address your university registered for you"}{" "}
+                to get the partner fee of {PARTNER_PRICE}. Any other address pays the standard {FOUNDATION_PRICE}.
               </p>
             </div>
           )}

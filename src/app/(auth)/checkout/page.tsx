@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError } from "@/lib/api";
 import { billingApi, formatMoney, type BillingState } from "@/lib/checkout";
-import { CURRENT_PLAN, FOUNDATION_PRICE, FOUNDATION_PRICE_CAPTION, PARTNER_PRICE } from "@/lib/billing";
+import { CURRENT_PLAN, FOUNDATION_PRICE, EARLY_PRICE, FOUNDATION_PRICE_CAPTION, PARTNER_PRICE } from "@/lib/billing";
 import { CONTACT } from "@/lib/legal";
 import { SkeletonForm } from "@/components/ui/skeleton";
 import { Icon } from "@/components/ui/icon";
@@ -93,7 +93,7 @@ export default function CheckoutPage() {
   }
 
   const p = billing.purchase;
-  const price = billing.partner ? PARTNER_PRICE : FOUNDATION_PRICE;
+  const price = { early: EARLY_PRICE, partner: PARTNER_PRICE, standard: FOUNDATION_PRICE }[billing.priceTier] ?? FOUNDATION_PRICE;
   return (
     <div className={CARD}>
       <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Start {CURRENT_PLAN.programCode}</h1>
@@ -102,8 +102,13 @@ export default function CheckoutPage() {
         <span className="text-[30px] font-semibold tracking-tight text-slate-900">{price}</span>
         <span className="text-[12px] text-slate-500">USD · {FOUNDATION_PRICE_CAPTION}</span>
       </div>
-      {billing.partner && (
-        <p className="mt-1.5 text-[12.5px] text-indigo-700">Partner fee through {billing.partner}. The standard price is {FOUNDATION_PRICE}.</p>
+      {billing.priceTier === "early" && (
+        <p data-tier="early" className="mt-1.5 text-[12.5px] text-emerald-700">
+          Early-bird price: {billing.earlyLeft} of the first 10 places left. The standard price is {FOUNDATION_PRICE}.
+        </p>
+      )}
+      {billing.priceTier === "partner" && (
+        <p data-tier="partner" className="mt-1.5 text-[12.5px] text-indigo-700">Partner fee through {billing.partner}. The standard price is {FOUNDATION_PRICE}.</p>
       )}
       <ul className="mt-4 space-y-2">
         {CURRENT_PLAN.features.map((f) => (

@@ -69,8 +69,6 @@ export interface SignupStartResponse {
 export interface SignupVerifyRequest {
   email: string;
   otp: string;
-  /** From a partner university's link, /signup?ref=<code>. */
-  referralCode?: string;
 }
 export interface SignupVerifyResponse extends TokenResponse {
   message: string;

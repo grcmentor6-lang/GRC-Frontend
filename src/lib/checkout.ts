@@ -12,7 +12,11 @@ export * from "./checkout-rules";
 
 export interface BillingState {
   program: string;
-  /** The partner university whose fee applies, when they signed up through its referral link. */
+  /** Which price the checkout will charge. */
+  priceTier: "early" | "partner" | "standard";
+  /** Early-bird seats still open, when priceTier is "early". */
+  earlyLeft: number;
+  /** The partner university whose fee applies: their email is on its student list. */
   partner: string | null;
   paymentsRequired: boolean;
   enrolled: boolean;

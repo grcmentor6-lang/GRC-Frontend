@@ -8,6 +8,8 @@ import type { IconName } from "@/components/ui/icon";
 export const FOUNDATION_PRICE = "$125";
 /** The per-student fee under a university partnership (partnership deck, 2 Dec 2026). Shown on /universities only. */
 export const PARTNER_PRICE = "$101";
+/** The first ten purchases (backend EARLY_BIRD_SEATS). Shown at checkout only while the server says seats remain. */
+export const EARLY_PRICE = "$75";
 export const FOUNDATION_PRICE_CAPTION = "One-time payment · 14 weeks' access";
 
 export interface BillingPlanContent {

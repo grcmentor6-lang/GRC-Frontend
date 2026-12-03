@@ -87,7 +87,7 @@ const PHASES: { title: string; body: string; out: string }[] = [
   { title: "University approval", body: "Your relevant authorities review and approve the partnership, and the commercial terms are confirmed.", out: "Approved partnership" },
   { title: "Cohort planning", body: "Single points of contact are confirmed, the 12-week schedule is aligned to your calendar and a communication plan is agreed.", out: "Approved cohort schedule" },
   { title: "Student outreach", body: "Eligible students are told through official channels, and information sessions are held.", out: "Student awareness" },
-  { title: "Enrolment and onboarding", body: "Students enrol through your university's referral link and receive onboarding instructions and an access code.", out: "Enrolled students with access" },
+  { title: "Enrolment and onboarding", body: "Students enrol through your university's referral link with their university email address, and receive onboarding instructions and an access code.", out: "Enrolled students with access" },
   { title: "GRC 101 delivery", body: "12 weeks of ISO/IEC 27001 work: 25 tasks, 13 control sprints and 5 Tech Labs, with checking and feedback at every step.", out: "Programme completion" },
   { title: "Assessment and interview", body: "Students are evaluated at the relevant milestone, and those being considered for GRC Department are interviewed.", out: "Shortlisted students" },
   { title: "Cohort review", body: "We review participation and outcomes, validate qualifying enrolments and calculate your incentive.", out: "Incentive statement and next-cohort plan" },
@@ -492,7 +492,7 @@ function Costs() {
             </div>
             <p className="mt-3 text-[14px] text-slate-500 leading-relaxed tracking-tight">This covers each student&apos;s place on the structured GRC 101 programme.</p>
             <ul className="mt-5 mb-5 space-y-3">
-              {["Full access to the GRC 101 track", "No subscription or recurring charge", "Paid at enrolment through your university's referral link", "No cost to the university"].map((c) => (
+              {["Full access to the GRC 101 track", "No subscription or recurring charge", "Paid at enrolment, by students signing up with their university email", "No cost to the university"].map((c) => (
                 <li key={c} className="flex items-start gap-2.5 text-[14px] text-slate-700 tracking-tight"><Check />{c}</li>
               ))}
             </ul>
