@@ -19,10 +19,10 @@ export const LEGAL = {
   registeredOffice: "131 Continental Dr, Suite 305, City of Newark, County of New Castle, Delaware 19713, United States" as string | null,
   /** TODO(owner): its Delaware file number (Division of Corporations). */
   registrationNumber: null as string | null,
-  /** Owner, 1 Dec 2026, decided when the seller was the Bahrain office. TODO(owner): confirm it still holds for the Delaware company. */
-  governingLaw: "the laws of the Kingdom of Bahrain" as string | null,
-  /** Owner, 1 Dec 2026. */
-  jurisdiction: "the courts of the Kingdom of Bahrain" as string | null,
+  /** Owner, 3 Dec 2026: Delaware, following the seller. It was Bahrain while the Bahrain office was the seller. */
+  governingLaw: "the laws of the State of Delaware, United States" as string | null,
+  /** Owner, 3 Dec 2026. */
+  jurisdiction: "the state and federal courts located in the State of Delaware" as string | null,
   /** TODO(owner): Data Protection Officer's name or role. The Philippines DPA 2012 requires one registered with the NPC. */
   dataProtectionOfficer: null as string | null,
   /** TODO(owner): EU representative under GDPR Art. 27, if the lawyer says one is needed. */
