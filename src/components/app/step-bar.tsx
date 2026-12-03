@@ -98,7 +98,7 @@ export function StepBar({ code, eyebrow, title, watch, done, score, onScore, act
     <div
       ref={bar}
       aria-hidden={!on}
-      className={`sticky top-0 z-30 -mt-6 mb-[-28px] mx-[calc(50%-50cqw)] px-[calc(50cqw-50%)] flex h-[52px] items-center gap-3 border-b border-[#e7e7f0] bg-[#f6f6fb] transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none ${
+      className={`[body:has([data-guide-tour])_&]:!invisible sticky top-0 z-30 -mt-6 mb-[-28px] mx-[calc(50%-50cqw)] px-[calc(50cqw-50%)] flex h-[52px] items-center gap-3 border-b border-[#e7e7f0] bg-[#f6f6fb] transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none ${
         on ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2.5 opacity-0"
       }`}
     >
