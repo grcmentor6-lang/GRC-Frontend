@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { api } from "@/lib/api";
 import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
@@ -136,7 +136,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
       ) : (
         <div className="flex min-h-full flex-col min-[900px]:h-full min-[900px]:flex-row">
           <aside data-lab="task" className="order-1 flex shrink-0 flex-col gap-3 border-b border-[#DDE1E8] bg-[#F7F8FA] p-3 min-[900px]:order-2 min-[900px]:w-[372px] min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-l">
-            <Brief lab={lab} onGuide={startGuide} />
+            <Brief lab={lab} onGuide={startGuide} fresh={mine.length === 0 && !lab.parts.some((x) => partDone(x, state))} />
             {lab.parts.map((p, i) =>
               partDone(p, state) ? <DonePart key={p.id} n={i + 1} part={p} lab={lab} state={state} captures={captures} open={lab.parts[i + 1] === current} /> : p === current ? <Part key={p.id} n={i + 1} part={p} lab={lab} openTab={openTab} state={state} setState={setState} labId={ref.id} captures={mine} total={lab.parts.length} /> : null,
             )}
@@ -253,14 +253,36 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   );
 }
 
-function Brief({ lab, onGuide }: { lab: Lab; onGuide: () => void }) {
+/** `fresh`: nothing captured or answered yet, so the walkthrough is offered where the learner starts reading. */
+function Brief({ lab, onGuide, fresh }: { lab: Lab; onGuide: () => void; fresh: boolean }) {
+  const n = lab.parts.length;
+  // Tester report, 3 Dec 2026 (LedgerSim): the request read as one paragraph and nothing said where to start, what the
+  // filters were for or what Capture evidence does. How the lab works comes first; the request follows it.
+  const how: ReactNode[] = [
+    <>Answer the {n} questions below in order. One is open at a time.</>,
+    <>Each question has numbered steps under <strong className="font-semibold text-[#111827]">Where to look</strong>: the tab to open and what to set each filter to.</>,
+    <><strong className="font-semibold text-[#111827]">Capture evidence</strong> saves exactly the rows left in the table. Choose that capture under the question, then press <strong className="font-semibold text-[#111827]">Check this capture</strong>.</>,
+  ];
   return (
     <section className="grid gap-2 text-[13px] leading-relaxed text-[#3F4757]">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">Required lab · {lab.related}</p>
-        <button type="button" data-lab="guide" onClick={onGuide} className="inline-flex h-7 items-center gap-1 rounded border border-[#C9CED8] bg-white px-2 text-[12px] font-semibold text-[#3F4757]"><Icon name="play" size={12} /> Show me how</button>
+        <button type="button" data-lab="guide" onClick={onGuide} className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[12px] font-semibold ${fresh ? "border-[#111827] bg-[#111827] text-white" : "border-[#C9CED8] bg-white text-[#3F4757]"}`}><Icon name="play" size={12} /> Show me how</button>
       </div>
-      <p><span className="font-semibold text-[#111827]">{lab.owner[0]}:</span> {lab.owner[1]}</p>
+      <div data-lab="how" className="rounded border border-[#DDE1E8] bg-[#F8F9FB] px-2.5 py-2">
+        <p className="text-[12.5px] font-semibold text-[#111827]">How this lab works</p>
+        <ol className="mt-1 grid gap-1 text-[12.5px]">
+          {how.map((t, i) => (
+            <li key={i} className="grid grid-cols-[1.3em_1fr]"><span className="font-semibold tabular-nums text-[#111827]">{i + 1}.</span><span>{t}</span></li>
+          ))}
+        </ol>
+        {fresh && <p className="mt-1.5 text-[12.5px]">First time in a lab? <span className="font-semibold text-[#111827]">Show me how</span>, above, does one practice filter and capture with you, on rows that answer no question.</p>}
+      </div>
+      {/* Open until the first capture or answer, then folded so the open question sits higher. */}
+      <details data-lab="request" open={fresh || undefined}>
+        <summary className="cursor-pointer text-[12.5px] font-semibold text-[#111827]">The request from the {lab.owner[0]}</summary>
+        <p className="mt-1">{lab.owner[1]}</p>
+      </details>
       <details className="border-y-[3px] border-double border-[#C9CED8] py-1.5">
         <summary className="cursor-pointer text-[12.5px] font-semibold text-[#111827]">The rules you apply</summary>
         <dl className="mt-1 grid gap-1.5 text-[12.5px]">
