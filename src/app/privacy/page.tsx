@@ -17,11 +17,11 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          {PRODUCT} ({SITE}) is operated by {OPERATOR}, {OPERATOR_ABOUT}, and sold by its Bahrain office. The legal entity responsible
+          {PRODUCT} ({SITE}) is operated by {OPERATOR}, {OPERATOR_ABOUT}. The legal entity that sells it and is responsible
           for your data (the &ldquo;data manager&rdquo; under Bahrain&apos;s Personal Data Protection Law, the &ldquo;controller&rdquo; under
           the GDPR, the &ldquo;data fiduciary&rdquo; under India&apos;s DPDP Act, the &ldquo;personal information controller&rdquo; under the
-          Philippines Data Privacy Act) is <Fill v={LEGAL.entityName} />, registered office <Fill v={LEGAL.registeredOffice} />, commercial
-          registration number <Fill v={LEGAL.registrationNumber} />.
+          Philippines Data Privacy Act) is <Fill v={LEGAL.entityName} />, registered office <Fill v={LEGAL.registeredOffice} />, Delaware
+          file number <Fill v={LEGAL.registrationNumber} />.
         </p>
         <p>{OPERATOR} has offices in:</p>
         <ul>

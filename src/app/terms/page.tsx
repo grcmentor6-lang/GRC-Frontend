@@ -233,7 +233,7 @@ const sections: LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        {PRODUCT} is sold by {OPERATOR}, Bahrain (<Fill v={LEGAL.entityName} />), registered office <Fill v={LEGAL.registeredOffice} />, commercial registration number{" "}
+        {PRODUCT} is sold by <Fill v={LEGAL.entityName} />, a Delaware corporation trading as {OPERATOR}, registered office <Fill v={LEGAL.registeredOffice} />, Delaware file number{" "}
         <Fill v={LEGAL.registrationNumber} />. Support: {mail(CONTACT.support)}. Partnerships: {mail(CONTACT.partners)}.
       </p>
     ),

@@ -13,13 +13,13 @@ export const TBC = "[to be confirmed]";
 export const filled = (v: string | null): string => v ?? TBC;
 
 export const LEGAL = {
-  /** Owner, 1 Dec 2026: "SecureITLab". If the commercial register shows a suffix (W.L.L., S.P.C.), add it here. */
-  entityName: "SecureITLab" as string | null,
-  /** Owner, 1 Dec 2026: the selling entity is SecureITLab's Bahrain office. */
-  registeredOffice: "Unit 23, Building 1413, Road 3624, Area 536, Al Diraz, Kingdom of Bahrain" as string | null,
-  /** TODO(owner): its Bahrain commercial registration (CR) number. */
+  /** Owner, 3 Dec 2026: the seller is the Delaware company, replacing the Bahrain office named on 1 Dec. */
+  entityName: "Secureitlabservices Inc" as string | null,
+  /** Owner, 3 Dec 2026. */
+  registeredOffice: "131 Continental Dr, Suite 305, City of Newark, County of New Castle, Delaware 19713, United States" as string | null,
+  /** TODO(owner): its Delaware file number (Division of Corporations). */
   registrationNumber: null as string | null,
-  /** Owner, 1 Dec 2026. */
+  /** Owner, 1 Dec 2026, decided when the seller was the Bahrain office. TODO(owner): confirm it still holds for the Delaware company. */
   governingLaw: "the laws of the Kingdom of Bahrain" as string | null,
   /** Owner, 1 Dec 2026. */
   jurisdiction: "the courts of the Kingdom of Bahrain" as string | null,
@@ -39,6 +39,7 @@ export const OPERATOR = "SecureITLab";
 export const OPERATOR_ABOUT = "a remote first cybersecurity, data privacy consulting & solutions firm serving the industry since 2008";
 
 export const OFFICES: { country: string; address: string }[] = [
+  { country: "United States", address: "131 Continental Dr, Suite 305, Newark, Delaware 19713, United States" },
   { country: "Bahrain", address: "Unit 23, Building 1413, Road 3624, Area 536, Al Diraz, Kingdom of Bahrain" },
   { country: "Philippines", address: "Unit 21F, Park Triangle Corporate Plaza North Tower, 11th Avenue BGC Fort Bonifacio, Taguig City, Philippines" },
   { country: "India", address: "Block 23, Ambad Road, Jalna, Maharashtra, India" },
@@ -47,7 +48,7 @@ export const OFFICES: { country: string; address: string }[] = [
 export const CONTACT = { support: "info@grcmentor.ai", privacy: "info@grcmentor.ai", partners: "partner@grcmentor.ai" } as const;
 
 /** Shown on every legal page. Change it whenever a page's substance changes. */
-export const LAST_UPDATED = "2 December 2026";
+export const LAST_UPDATED = "3 December 2026";
 
 
 /** Services that process personal data for us. Hosting is on the company's own server, so no host is listed. */
