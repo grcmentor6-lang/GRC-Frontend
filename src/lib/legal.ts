@@ -14,7 +14,7 @@ export const filled = (v: string | null): string => v ?? TBC;
 
 export const LEGAL = {
   /** Owner, 3 Dec 2026: the seller is the Delaware company, replacing the Bahrain office named on 1 Dec. */
-  entityName: "Secureitlabservices Inc" as string | null,
+  entityName: "Secureitabservices Inc" as string | null,
   /** Owner, 3 Dec 2026. */
   registeredOffice: "131 Continental Dr, Suite 305, City of Newark, County of New Castle, Delaware 19713, United States" as string | null,
   /** TODO(owner): its Delaware file number (Division of Corporations). */
