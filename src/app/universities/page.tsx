@@ -21,11 +21,9 @@ export const metadata: Metadata = {
 // Every line about the programme is a claim about the product as it ships, the same rule as the landing page: one
 // standard (ISO/IEC 27001:2022), 12 weeks, 25 tasks, 216 steps, checked automatically against an answer key, and no
 // person reviewing student work. The handoff's "practitioner review", "Assessment Board" and five-framework copy
-// describe things GRC 101 does not do, so they are not here. Commercial terms (fee, incentive tiers, stipends) are the
-// partnership deck's figures.
-
-/** TODO(owner): the named graduate stories stay off the page until each person has agreed in writing to appear. */
-const GRADUATES_CONSENT_CONFIRMED: boolean = false;
+// describe things GRC 101 does not do, so they are not here. The student fee is public; the incentive rates and the
+// internship stipend amounts are not (owner, 3 Dec 2026) and go in the partnership proposal only.
+// The named graduates have agreed in writing to appear (owner, 3 Dec 2026).
 
 const W = "max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6";
 const CARD = "bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-card";
@@ -103,10 +101,10 @@ const TIMING: [string, string][] = [
   ["Programme review", "At agreed milestones or the end of the cohort"],
 ];
 
-const TIERS: { pct: string; at: string; fill: string; top?: boolean }[] = [
-  { pct: "2%", at: "75 enrolments", fill: "30%" },
-  { pct: "5%", at: "150 enrolments", fill: "60%" },
-  { pct: "8%", at: "250+ enrolments", fill: "100%", top: true },
+const INCENTIVE: [string, string][] = [
+  ["Counted for you", "Every student who enrols through your referral link is recorded against your university."],
+  ["Rises in steps", "The rate steps up as qualifying enrolments grow across the cohort."],
+  ["Set out in writing", "The rates and thresholds are in your partnership proposal."],
 ];
 
 const PATH: [string, string][] = [
@@ -116,11 +114,10 @@ const PATH: [string, string][] = [
   ["Professional engagement", "Successful interns may be considered for further engagement, depending on performance."],
 ];
 
-const STIPEND: { big: string; unit: string; label: string; note: string }[] = [
-  { big: "6", unit: "months", label: "Paid internship", note: "Paid by GRC Department" },
-  { big: "$100", unit: "/ month", label: "Months 1 to 3", note: "Stipend" },
-  { big: "$150", unit: "/ month", label: "Months 4 to 6", note: "Stipend" },
-  { big: "$250–400", unit: "/ month", label: "After the internship", note: "Possible where a role is offered. Not guaranteed." },
+const INTERNSHIP: { big: string; label: string; note: string }[] = [
+  { big: "6 months", label: "Internship length", note: "With GRC Department, on live client work." },
+  { big: "Paid", label: "Monthly stipend", note: "Paid by GRC Department. The amount is confirmed to each student at selection." },
+  { big: "By offer", label: "After the internship", note: "Further engagement is possible where a role is offered. Not guaranteed." },
 ];
 
 const FOR_UNI = [
@@ -228,7 +225,7 @@ function IconCards({ items, numbered }: { items: Card[]; numbered?: boolean }) {
 function Hero() {
   const stats: [string, string][] = [
     ["12", "Week cohort"], ["25", "Tasks"], ["93", "Annex A controls"],
-    [PARTNER_PRICE, "Per student · one-time"], ["216", "Checked steps"], ["Up to 8%", "University incentive"],
+    [PARTNER_PRICE, "Per student · one-time"], ["216", "Checked steps"], ["113", "Judgement calls"],
   ];
   return (
     <section className="relative overflow-hidden">
@@ -510,13 +507,11 @@ function Costs() {
               An institutional incentive linked to the number of qualifying student enrolments that come through your university&apos;s partnership.
             </p>
             <div className="mt-5 mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {TIERS.map((t) => (
-                <div key={t.pct} className={`rounded-[14px] p-[18px] ${t.top ? "bg-brand-gradient text-white" : "bg-[#f3f4fb] ring-1 ring-indigo-100"}`}>
-                  <div className={`text-[36px] font-semibold leading-none tracking-[-0.04em] tabular-nums ${t.top ? "" : "text-indigo-600"}`}>{t.pct}</div>
-                  <div className={`mt-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] ${t.top ? "text-white" : "text-slate-600"}`}>{t.at}</div>
-                  <div className={`mt-3 h-1.5 overflow-hidden rounded-full ${t.top ? "bg-white/25" : "bg-indigo-100"}`}>
-                    <div className={`h-full rounded-full ${t.top ? "bg-white" : "bg-gradient-to-r from-indigo-500 to-violet-600"}`} style={{ width: t.fill }} />
-                  </div>
+              {INCENTIVE.map(([t, d], i) => (
+                <div key={t} className="rounded-[14px] bg-[#f3f4fb] p-[18px] ring-1 ring-indigo-100">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-white font-mono text-[12px] font-semibold text-indigo-600 ring-1 ring-indigo-100">{i + 1}</span>
+                  <div className="mt-3 text-[14.5px] font-semibold tracking-tight text-slate-900">{t}</div>
+                  <div className="mt-1 text-[13px] leading-relaxed tracking-tight text-slate-500">{d}</div>
                 </div>
               ))}
             </div>
@@ -553,14 +548,12 @@ function Pathway() {
             );
           })}
         </div>
-        <div className={`mt-8 grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-[20px] ${CARD}`}>
-          {STIPEND.map((s, i) => (
-            <div key={s.label} className={`border-b border-r border-slate-100 p-6 lg:border-b-0 ${i === STIPEND.length - 1 ? "border-r-0 bg-[#F4F5F8]" : ""} ${i === 1 ? "border-r-0 lg:border-r" : ""}`}>
-              <div className="text-[30px] font-semibold leading-none tracking-[-0.035em] text-slate-900 tabular-nums">
-                {s.big} <span className="text-[13px] font-medium tracking-normal text-slate-500">{s.unit}</span>
-              </div>
+        <div className={`mt-8 grid grid-cols-1 sm:grid-cols-3 overflow-hidden rounded-[20px] ${CARD}`}>
+          {INTERNSHIP.map((s, i) => (
+            <div key={s.label} className={`border-b border-slate-100 p-6 sm:border-b-0 sm:border-r last:border-0 ${i === INTERNSHIP.length - 1 ? "bg-[#F4F5F8]" : ""}`}>
+              <div className="text-[30px] font-semibold leading-none tracking-[-0.035em] text-slate-900">{s.big}</div>
               <div className="mt-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">{s.label}</div>
-              <div className="mt-1.5 text-[12.5px] text-slate-500">{s.note}</div>
+              <div className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">{s.note}</div>
             </div>
           ))}
         </div>
@@ -644,8 +637,7 @@ function Graduates() {
           })}
         </div>
 
-        {GRADUATES_CONSENT_CONFIRMED && (
-          <>
+        <>
             <div className="mt-4 grid md:grid-cols-[0.8fr_1.2fr] overflow-hidden rounded-[20px] bg-white ring-[1.5px] ring-indigo-300 shadow-card">
               <div className="border-b border-indigo-100 p-7 md:border-b-0 md:border-r" style={{ background: "linear-gradient(180deg, #ffffff, #f3f4fb)" }}>
                 <span className={MONO_TAG}>FEATURED STORY</span>
@@ -693,8 +685,7 @@ function Graduates() {
                 </div>
               ))}
             </div>
-          </>
-        )}
+        </>
 
         <div className="mt-10 grid md:grid-cols-2 overflow-hidden rounded-[20px] ring-1 ring-slate-200/70 shadow-card">
           <div className="p-8 text-white" style={{ background: "linear-gradient(160deg, #0b1120 0%, #1e1b4b 100%)" }}>

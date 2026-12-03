@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ProfileForm } from "@/components/auth/profile-form";
 import { authApi, passwordRules } from "@/lib/auth";
+import { catalog } from "@/lib/catalog";
+import { PARTNER_PRICE } from "@/lib/billing";
 import { getCaptchaToken } from "@/lib/recaptcha";
 import { Field, TextInput, PrimaryBtn } from "@/components/ui/forms";
 import { Icon } from "@/components/ui/icon";
@@ -36,6 +38,17 @@ export default function SignUpPage() {
 
   // verify
   const [otp, setOtp] = useState("");
+
+  // A partner university's referral link: /signup?ref=<code>. Kept in sessionStorage so it survives to the verify
+  // step and a reload; the server ignores a code it does not know.
+  const [partner, setPartner] = useState<string | null>(null);
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref")?.trim().toLowerCase();
+    if (ref) sessionStorage.setItem("grc_signup_ref", ref);
+    const code = sessionStorage.getItem("grc_signup_ref");
+    if (!code) return;
+    catalog.partner(code).then((p) => setPartner(p.name), () => sessionStorage.removeItem("grc_signup_ref"));
+  }, []);
 
   // Restore wizard position across reloads (survives a refresh on the verify/profile steps).
   useEffect(() => {
@@ -91,7 +104,8 @@ export default function SignUpPage() {
   const submitVerify = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const { accessToken } = await authApi.signupVerifyEmail({ email, otp });
+      const { accessToken } = await authApi.signupVerifyEmail({ email, otp, referralCode: sessionStorage.getItem("grc_signup_ref") ?? undefined });
+      sessionStorage.removeItem("grc_signup_ref");
       // signIn, not setAccessToken: the token must never get ahead of the context user, or
       // ProfileForm below seeds its fields from the *previous* account's profile.
       await signIn(accessToken);
@@ -119,6 +133,14 @@ export default function SignUpPage() {
         <>
           <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Create your account</h1>
           <p className="text-[13px] text-slate-500 mt-1">Start GRC 101 — it takes a minute.</p>
+          {partner && (
+            <div data-partner className="mt-4 flex items-start gap-2.5 rounded-xl bg-indigo-50 px-3.5 py-3 ring-1 ring-indigo-100">
+              <Icon name="book" size={16} className="mt-0.5 shrink-0 text-indigo-600" />
+              <p className="text-[12.5px] leading-relaxed text-indigo-900">
+                You are enrolling through <span className="font-semibold">{partner}</span>. The partner fee of {PARTNER_PRICE} applies in place of the standard price.
+              </p>
+            </div>
+          )}
           <form onSubmit={submitAccount} className="mt-5 space-y-4">
             <Field label="Email address">
               <TextInput icon="mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />

@@ -38,4 +38,6 @@ export const catalog = {
   rubric: () => api.get<RubricDimension[]>("/catalog/rubric", { noAuth: true }),
   standards: () => api.get<Standard[]>("/catalog/standards", { noAuth: true }),
   universities: () => api.get<University[]>("/catalog/universities", { noAuth: true }),
+  /** The university behind a referral code; rejects (404) for a code nobody holds. */
+  partner: (code: string) => api.get<{ name: string }>(`/catalog/partner/${encodeURIComponent(code)}`, { noAuth: true }),
 };

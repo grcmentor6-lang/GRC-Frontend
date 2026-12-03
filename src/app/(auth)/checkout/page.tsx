@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ApiError } from "@/lib/api";
 import { billingApi, formatMoney, type BillingState } from "@/lib/checkout";
-import { CURRENT_PLAN, FOUNDATION_PRICE, FOUNDATION_PRICE_CAPTION } from "@/lib/billing";
+import { CURRENT_PLAN, FOUNDATION_PRICE, FOUNDATION_PRICE_CAPTION, PARTNER_PRICE } from "@/lib/billing";
 import { CONTACT } from "@/lib/legal";
 import { SkeletonForm } from "@/components/ui/skeleton";
 import { Icon } from "@/components/ui/icon";
@@ -93,14 +93,18 @@ export default function CheckoutPage() {
   }
 
   const p = billing.purchase;
+  const price = billing.partner ? PARTNER_PRICE : FOUNDATION_PRICE;
   return (
     <div className={CARD}>
       <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Start {CURRENT_PLAN.programCode}</h1>
       <p className="text-[13px] text-slate-500 mt-1">{CURRENT_PLAN.blurb}</p>
       <div className="mt-4 flex items-baseline gap-2">
-        <span className="text-[30px] font-semibold tracking-tight text-slate-900">{FOUNDATION_PRICE}</span>
+        <span className="text-[30px] font-semibold tracking-tight text-slate-900">{price}</span>
         <span className="text-[12px] text-slate-500">USD · {FOUNDATION_PRICE_CAPTION}</span>
       </div>
+      {billing.partner && (
+        <p className="mt-1.5 text-[12.5px] text-indigo-700">Partner fee through {billing.partner}. The standard price is {FOUNDATION_PRICE}.</p>
+      )}
       <ul className="mt-4 space-y-2">
         {CURRENT_PLAN.features.map((f) => (
           <li key={f} className="flex items-start gap-2 text-[12.5px] text-slate-600">
@@ -120,7 +124,7 @@ export default function CheckoutPage() {
       )}
       {error && <div role="alert" className="mt-4 text-[12.5px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">{error}</div>}
       <button onClick={buy} disabled={busy} className={BTN}>
-        {busy ? "Opening secure checkout…" : <>Pay {FOUNDATION_PRICE} securely<Icon name="arrowRight" size={15} /></>}
+        {busy ? "Opening secure checkout…" : <>Pay {price} securely<Icon name="arrowRight" size={15} /></>}
       </button>
       <p className="mt-3 text-[11.5px] text-slate-400 text-center">Payment is taken on Stripe&apos;s own page. We never see your card. <Link href="/refunds" className="underline">Refunds</Link></p>
       {signOutLink}

@@ -12,6 +12,8 @@ export * from "./checkout-rules";
 
 export interface BillingState {
   program: string;
+  /** The partner university whose fee applies, when they signed up through its referral link. */
+  partner: string | null;
   paymentsRequired: boolean;
   enrolled: boolean;
   enrollment: { status: string; source: string; startedAt: string } | null;
