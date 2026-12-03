@@ -395,7 +395,7 @@ function DashTopBar({ openMobile }: { openMobile: () => void }) {
   return (
     <header
       ref={header}
-      className="relative z-30 h-16 shrink-0 border-b border-[#e7e7f0] bg-white/95 backdrop-blur-[10px] backdrop-saturate-[1.4] print:hidden"
+      className="relative z-[35] h-16 shrink-0 border-b border-[#e7e7f0] bg-white/95 backdrop-blur-[10px] backdrop-saturate-[1.4] print:hidden"
     >
       <div className="flex h-full items-center gap-1.5 px-2.5 md:gap-3.5 md:px-4">
         {/* Mobile: open the navigation drawer. */}
