@@ -2,9 +2,8 @@
  * Every fact the legal pages (/privacy, /terms, /cookies, /refunds), the cookie notice and the footer
  * company line depend on. Change it here and every page follows.
  *
- * TODO(owner): the values set to `null` below are not known yet. They render as "[to be confirmed]" on
- * the public pages until filled. Do not guess them: they come from the company's registration papers
- * and the owner's lawyer.
+ * A value set to `null` renders as "[to be confirmed]" on the public pages. Nothing is null today. The Delaware file
+ * number, a Data Protection Officer and EU and UK representatives are deliberately not shown (owner, 3 Dec 2026).
  */
 
 export const TBC = "[to be confirmed]";
@@ -17,18 +16,10 @@ export const LEGAL = {
   entityName: "Secureitabservices Inc" as string | null,
   /** Owner, 3 Dec 2026. */
   registeredOffice: "131 Continental Dr, Suite 305, City of Newark, County of New Castle, Delaware 19713, United States" as string | null,
-  /** TODO(owner): its Delaware file number (Division of Corporations). */
-  registrationNumber: null as string | null,
   /** Owner, 3 Dec 2026: Delaware, following the seller. It was Bahrain while the Bahrain office was the seller. */
   governingLaw: "the laws of the State of Delaware, United States" as string | null,
   /** Owner, 3 Dec 2026. */
   jurisdiction: "the state and federal courts located in the State of Delaware" as string | null,
-  /** TODO(owner): Data Protection Officer's name or role, if the lawyer says one is needed. */
-  dataProtectionOfficer: null as string | null,
-  /** TODO(owner): EU representative under GDPR Art. 27, if the lawyer says one is needed. */
-  euRepresentative: null as string | null,
-  /** TODO(owner): UK representative under UK GDPR Art. 27, if the lawyer says one is needed. */
-  ukRepresentative: null as string | null,
   /** Owner, 1 Dec 2026: deleting the account removes the certificate, so its public link stops verifying. */
   certificateOnDeletion: "the certificate is deleted with the account, and its public verification link stops working" as string | null,
 } as const;

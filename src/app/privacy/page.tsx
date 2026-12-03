@@ -18,13 +18,12 @@ const sections: LegalSection[] = [
       <>
         <p>
           {PRODUCT} ({SITE}) is operated and sold by <Fill v={LEGAL.entityName} />, a company incorporated in the State of Delaware, United
-          States, registered office <Fill v={LEGAL.registeredOffice} />, Delaware file number <Fill v={LEGAL.registrationNumber} />. It decides
+          States, registered office <Fill v={LEGAL.registeredOffice} />. It decides
           why and how your personal data is used. The GDPR calls that role the &ldquo;controller&rdquo;; other countries&apos; laws have their
           own names for it.
         </p>
         <p>
-          Privacy questions and requests: {mail(CONTACT.privacy)}. Data Protection Officer: <Fill v={LEGAL.dataProtectionOfficer} />. EU
-          representative: <Fill v={LEGAL.euRepresentative} />. UK representative: <Fill v={LEGAL.ukRepresentative} />.
+          Privacy questions and requests: {mail(CONTACT.privacy)}.
         </p>
       </>
     ),
