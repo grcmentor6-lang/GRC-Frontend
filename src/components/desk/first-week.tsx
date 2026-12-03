@@ -108,7 +108,7 @@ function ReadPolicy() {
       <p className="text-[14px] leading-[1.5] text-[#3F4757]">
         A policy is read in a fixed order: <strong>Purpose</strong> says why it exists, <strong>Scope</strong> says who and what it covers, and the <strong>policy statements</strong> say what must be done. Read the sections of SITL-POL-010 below, then answer.
       </p>
-      <div className="max-h-[320px] overflow-y-auto rounded border border-[#E7D9A8] border-t-[3px] border-t-[#B7791F] bg-[#FFFCF2] px-4 py-3">
+      <div className="rounded border border-[#E7D9A8] border-t-[3px] border-t-[#B7791F] bg-[#FFFCF2] px-4 py-3">
         {secs ? <DocText sections={secs} /> : <p className="text-[13px] text-[#5B6474]">Opening the policy…</p>}
       </div>
       <Practice
