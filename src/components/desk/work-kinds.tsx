@@ -984,6 +984,9 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                           <input value={v} onChange={(e) => set(cell, e.target.value)} onBlur={() => tidy(ri, ci)} placeholder="fill in" aria-label={label} aria-invalid={off} className={`${base} placeholder:italic placeholder:text-[#6B7280]`} />
                         )}
                         {off && <span className="block max-w-[260px] px-3 pb-1.5 text-[12px] leading-snug text-[#92400E]">{rule!.hint(liveRow(reg, progress, task.id, ri), desk, ri, by)}</span>}
+                        {/* A written cell that passes says so, and says what the check was: silence read as "not checked"
+                            (tester report, 3 Dec 2026: T7.1 step 5, the gaps written in an evidence pack). */}
+                        {!!rule && !opts && !dated && !!v.trim() && !off && <span data-written-ok className="block max-w-[260px] px-3 pb-1.5 text-[11.5px] leading-snug text-[#5B6474]"><span className="font-semibold text-[#166534]">Saved.</span> Checked for format only. It gets no mark and is kept with your hand-in.</span>}
                       </td>
                     );
                   }

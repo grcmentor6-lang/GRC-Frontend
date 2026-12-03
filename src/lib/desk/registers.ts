@@ -600,7 +600,7 @@ const packRegister = (task: string, step: number, handIn: number, hc: string, al
       { h: "Evidence item it produces", prose: true, w: 200, what: "The evidence the sub-task produces, from the LI task page." },
       { h: "Observed at Manila (sprint dataset)", prose: true, w: 260, what: "What the sprint's dataset saw at the office for the control." },
       { h: "Evidence ref (file in 02_Working)", opts: (desk, r) => evidenceOpts(desk, task, r[1].slice(3)), wrap: true, w: 240, what: "The file that holds the evidence item, or None." },
-      { h: "Gap and next action", prose: true, w: 240, what: "Where the ref is None: what is missing, and the next action." },
+      { h: "Gap and next action", prose: true, w: 240, what: "Where the ref is None: the gap and next action. Format-checked, not marked." },
     ],
     rows: sp.deep.flatMap((c) => LI_CONTROLS[c].subs.map(([what, item], i) => [c, `LI-${c}-${String(i + 1).padStart(2, "0")}`, what, item, sp.observed[c], "", ""])),
     mine: () => true,
