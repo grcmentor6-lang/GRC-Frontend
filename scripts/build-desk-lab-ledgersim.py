@@ -113,7 +113,7 @@ public = {
          "where": "1) Open the Supplier changes tab. 2) Set **Field changed** to **Created**: a new supplier appears as the change Created. 3) Set **Changed by** to the person you found in question 1: their name is in the Name column of the Users & roles tab, on the row with the User ID shown under question 1 above. 4) Press **Capture evidence**, then choose that capture here."},
         {"id": "paid", "kind": "rows", "cols": ["Supplier", "Date"], "title": "Was each one paid, and who approved it?",
          "ask": "For each supplier creation you captured, decide whether its supplier has been paid since, and by whom.",
-         "where": "For each row: 1) Open the Payments tab. 2) Set **Supplier** to the row's **Supplier** (S-…). 3) No payment left: the supplier is not paid yet. Otherwise read **Approved by** on each payment left, against the person you found in question 1. The row's **Date** is when the supplier was created.",
+         "where": "For each row: 1) Open the Payments tab. 2) Set **Supplier** to the row's **Supplier** (S-…). 3) If that supplier is not in the Supplier list, or no payment is left, it has never been paid: choose Not paid yet. Otherwise read **Approved by** on each payment left, against the person you found in question 1. The row's **Date** is when the supplier was created.",
          "options": [SAME, OTHER, NONE], "from": [{"part": "new"}]},
         {"id": "bank", "kind": "capture", "view": "vm", "title": "Bank-detail changes by that account",
          "ask": "Find every bank-detail change the account made, and capture exactly those.",
