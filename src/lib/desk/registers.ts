@@ -115,6 +115,8 @@ export interface Register {
   compare?: { step: number; col: number };
   /** Sources a step reads from that its own refs do not name (or name only as a whole document). */
   extra?: Record<number, [string, string[]][]>;
+  /** Step → what those sources are read for, where the table has a column they do not answer (F2.2: the date). */
+  readFor?: Record<number, string>;
   /** Step → the column whose cells name the documents its rows are read in: the Policy Library tags them. */
   docsCol?: Record<number, number>;
   /** What the line beside the step says of the grey rows, where they are not a pattern to copy (T7.1: the register's
@@ -1694,7 +1696,7 @@ export const REGISTERS: Record<string, Register> = {
       { h: "Priority", w: 80 },
       { h: "Gap (clause)", opts: GAP_LABELS, wrap: true, w: 240, what: "A requirement of clauses 4.1–10.2 that is not fully met" },
       { h: "Owner role", opts: (desk) => desk.tasks["F2.1"]?.steps[4]?.opt ?? [], wrap: true, w: 190, what: "The owner of the ISMS process that closes the gap" },
-      { h: "Target date", date: true, what: "When the owner closes the gap" },
+      { h: "Target date", date: true, what: "Your own date, not from a document. Not checked. Priority 1 is the earliest" },
       { h: "Status in sheet Gap", w: 120 },
     ],
     rows: ["Priority 1", "Priority 2", "Priority 3"].map((x) => [x, "", "", "", ""]),
@@ -1711,9 +1713,10 @@ export const REGISTERS: Record<string, Register> = {
       },
     },
     note: {
-      5: () => "List the three gaps you close first, in order. The status of every clause is in sheet Gap, as step 2 checked it (its View button in the step list opens it). Order them so that each one's output is ready when the next needs it: an internal audit raises nonconformities, and Clause 9.3.2 lists what the management review takes in, among them audit results and the status of nonconformities and corrective actions. The owner role is the owner of the ISMS process that closes the gap: read it where Ref-ISMS processes (Learn › Reference pages) says, as in LI-SCOPE section 6. Gap and owner are checked together; the target date is yours to set.",
+      5: () => "List the three gaps you close first, in order. The status of every clause is in sheet Gap, as step 2 checked it (its View button in the step list opens it). Order them so that each one's output is ready when the next needs it: an internal audit raises nonconformities, and Clause 9.3.2 lists what the management review takes in, among them audit results and the status of nonconformities and corrective actions. The owner role is the owner of the ISMS process that closes the gap: read it where Ref-ISMS processes (Learn › Reference pages) says, as in LI-SCOPE section 6. Gap and owner are checked together. The target date is not in any document: you set it. Give each gap the date by which its owner should have closed it, with Priority 1 the earliest and Priority 3 the latest, all before the end of week 12 on your calendar, when the engagement decides whether Manila is ready for the Stage 1 audit. The date is not checked against an answer. GRC Charter Section 16 and SITL-POL-001 Section 6.1 are for the owner role, not for the date.",
     },
     extra: { 5: [["Charter", ["16"]], ["SITL-POL-001", ["6.1"]]] },
+    readFor: { 5: "for the owner role (the target date is your own to set)" },
     reads: { 5: ["learn|Reference pages"] },
     checkRows: { 5: { label: 0, col: 1, with: 2 } },
     handIn: { step: 6, cols: [1, 2, 3], ident: [0] },

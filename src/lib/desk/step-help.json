@@ -157,7 +157,7 @@
  "F2.2-5": {
   "why": "Gaps cannot all be closed at once. Picking what to fix first, and who owns it, is the main decision a gap analysis exists to support.",
   "h1": "Consider which gaps block certification, and which ones feed the others.",
-  "h3": "Rank in two passes. First, requirements with nothing in place stop a certificate, so they come before improvements to things already working. Second, ask which gap's result is an input to another: closing the one that feeds the others first saves rework. For each of your three, name the role responsible in the Charter RACI and POL-001, and give a target date that fits the programme plan."
+  "h3": "Rank in two passes. First, requirements with nothing in place stop a certificate, so they come before improvements to things already working. Second, ask which gap's result is an input to another: closing the one that feeds the others first saves rework. For each of your three, name the role responsible in the Charter RACI and POL-001. The target date is your own call and is not checked: no document gives it. Put Priority 1 earliest and Priority 3 latest, all before the end of week 12 on your calendar."
  },
  "F2.2-6": {
   "why": "Naming and receipting the file closes the loop: the record shows what you produced and that it was saved intact.",

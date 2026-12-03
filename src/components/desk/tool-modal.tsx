@@ -388,6 +388,7 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
                       <DocTag>{`${id}${secs.length ? ` ${[...secs].sort(bySec).map(secName).join(", ")}` : ""}`}</DocTag>
                     </Fragment>
                   ))}
+                  {task && s && regOf(task.id, s.n)?.readFor?.[s.n] ? ` ${regOf(task.id, s.n)!.readFor![s.n]}` : ""}
                   : open {sources.length > 1 ? "them" : "it"} from <PathChip path="Policies › Policy Library" />
                   {/* The document's "This step reads" bar jumps to each cited section: said in the same sentence, by name. */}
                   {(() => {
