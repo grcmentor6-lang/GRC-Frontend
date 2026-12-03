@@ -597,6 +597,21 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   // Copies are checked against the addendum on screen: re-render once it has loaded.
   useDoc(addendumOf(desk));
   useDocs(reg.load ?? []);
+  // Columns past the right edge: said in words, since a hidden column gives no sign it is there (tester report, 3 Dec
+  // 2026: T6.1 step 1 asks for a cell in the last column, which starts off screen at laptop width).
+  const scroller = useRef<HTMLDivElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const read = () => setMoreRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 24);
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.querySelector("table") ?? el);
+    return () => { el.removeEventListener("scroll", read); ro.disconnect(); };
+  }, []);
   // On a phone a list column moves to a full-width line under its row (`list`).
   const under = (ci: number) => (phone ? !!reg.cols[ci].list || !!reg.cols[ci].prose : reg.cols[ci].prose === "always") && !(s && reg.steps[s.n]?.includes(ci));
   const shown = (ci: number) => !under(ci) && shownAll(ci);
@@ -698,7 +713,13 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   const caption = tm ? tm[1] : reg.title;
   const template = tm ? tm[2][0].toUpperCase() + tm[2].slice(1) : "";
   return (
-    <div data-guide="register" data-reg={reg.code} className="overflow-x-auto border-b border-[#DDE1E8] bg-white">
+    <div ref={scroller} data-guide="register" data-reg={reg.code} className="overflow-x-auto border-b border-[#DDE1E8] bg-white">
+      {moreRight && (
+        <p data-guide="more-right" className="sticky left-0 flex flex-wrap items-center justify-end gap-2 border-b border-[#FDE68A] bg-[#FFFBEB] px-3 py-1 text-[12px] text-[#78350F]">
+          More columns to the right: scroll the table sideways.
+          <button type="button" onClick={() => scroller.current?.scrollBy({ left: scroller.current.clientWidth * 0.7, behavior: "smooth" })} className="rounded border border-[#F59E0B] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#78350F] focus-ring">Show them →</button>
+        </p>
+      )}
       {/* The sheet's caption: its code and name, then the template it is built on, quieter. */}
       <p className="sticky left-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 bg-white px-4 pb-3 pt-4 sm:px-5">
         <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.09em] text-[#111827]">{caption}</span>
@@ -816,6 +837,8 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                           className={`block min-h-[38px] w-full px-3 py-2 text-left text-[13px] text-[#111827] focus-ring disabled:cursor-default ${tone}`}
                         >
                           {v ? <Toned v={v} h={c.h} /> : null}
+                          {/* Amber alone did not say "wrong": the hint is beside the table, often below the fold. */}
+                          {missAt === cell && !foundAt.has(cell) && <span data-miss className="mt-1 block text-[11.5px] font-semibold text-[#92400E]">Not this cell. Read the hint under the question, then try another.</span>}
                         </button>
                         {tracker && ci === stick && readRow(ri)}
                       </td>

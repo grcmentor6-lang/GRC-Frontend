@@ -3432,7 +3432,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Find the first one",
       icon: "edit",
-      body: "The first worked row's role holder has the competence, but HR holds no proof of it. Read along the **Sanne Bakker** row and click the cell that shows the proof is missing.",
+      body: "The first worked row's role holder has the competence, but HR holds no proof of it. Read along the **Sanne Bakker** row and click the cell that shows the proof is missing. It is in the **Records on file (HR)** column, to the right of Qualifications and experience: scroll the table sideways if you cannot see it.",
       onEnter: () => compStudy("Records on file (HR)", "Sanne Bakker")?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       getEl: () => compStudy("Records on file (HR)", "Sanne Bakker")?.closest("tr") ?? null,
       pointAt: () => compStudy("Records on file (HR)", "Sanne Bakker"),
