@@ -268,12 +268,18 @@ const cannotHold = (w: Want, el: Field | null): boolean => {
  * the same `Want`, so the card cannot ask for one thing and wait for another.
  * `row` names the row as the learner sees it ("the **A.5.20** row").
  */
-const fillRow = (row: string, cells: [get: () => Field | null, col: string, want: Want][]): Pick<TourStep, "body" | "steps" | "pointAt" | "nextWhen"> => {
+const fillRow = (row: string, cells: [get: () => Field | null, col: string, want: Want][]): Pick<TourStep, "body" | "steps" | "pointAt" | "nextWhen" | "wrong"> => {
   const n = cells.length;
   const src = cells.map(([get]) => get.toString()).join(" && ");
   const done = ([get, , w]: (typeof cells)[number]) => { const el = get(); return wantOk(w, el) || cannotHold(w, el); };
   const pointAt = () => (cells.find((c) => !done(c)) ?? cells[0])[0]();
   const nextWhen = () => cells.every(done);
+  // A cell holding something other than what the card asks for: named, with what it holds and what it should hold.
+  const wrong = () => cells.filter((c) => !done(c)).flatMap(([get, col, w]) => {
+    const v = (get()?.value ?? "").trim();
+    const say = wantSay(w);
+    return v ? [`**${col}** holds "${v.length > 60 ? `${v.slice(0, 59)}…` : v}". ${say[0].toUpperCase()}${say.slice(1)}`] : [];
+  });
   // The guide tests read a card's functions as source (guide-targets.test.ts): these two show the cells they read.
   pointAt.toString = () => `fillRow: ${src}`;
   nextWhen.toString = () => `fillRow: ${src}`;
@@ -282,6 +288,7 @@ const fillRow = (row: string, cells: [get: () => Field | null, col: string, want
     steps: cells.map(([, col, w]) => ({ lead: col, text: wantSay(w) })),
     pointAt,
     nextWhen,
+    wrong,
   };
 };
 /** Part 1's Quick Reference has been read: it closes as part 2 starts, so it never sits over the table. */

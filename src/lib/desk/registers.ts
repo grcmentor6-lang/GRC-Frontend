@@ -145,7 +145,9 @@ export interface Register {
   /** Column → how a typed value is read: the value as recorded, or null when it is not one the step's
    *  own instruction allows (a format check, never an answer key), and what to say then. `row` is the
    *  row as filled so far (given cells and the mentee's). */
-  cells?: Record<number, { fix: (v: string, row: string[], desk: Desk, ri: number, by: number) => string | null; hint: (row: string[], desk: Desk, ri: number, by: number) => string }>;
+  /** `kept`: the cell is checked for format and nothing else (no key, no mark): once it passes it says so. Never set
+   *  on a cell an answer key also checks. */
+  cells?: Record<number, { fix: (v: string, row: string[], desk: Desk, ri: number, by: number) => string | null; hint: (row: string[], desk: Desk, ri: number, by: number) => string; kept?: boolean }>;
   /** Column → rows the pack gives no content for: shown "Awaiting content", not filled, not counted.
    *  `row` is the row as filled so far. */
   awaiting?: Record<number, (row: string[], ri: number, by: number) => boolean>;
@@ -611,6 +613,7 @@ const packRegister = (task: string, step: number, handIn: number, hc: string, al
     derived: { 6: { from: [5], value: (v) => (v(5) === NO_EVIDENCE ? null : v(5) ? "—" : ""), waits: () => "Written where the ref is None" } },
     cells: {
       6: {
+        kept: true,
         fix: (v) => (words(v) >= 8 ? v.trim() : null),
         hint: () => `Write what is missing and the next action, with its owner, in eight words or more, as in "No restore test records at Amsterdam. Next: run and record a monthly restore test, owner the IT lead." ${who[0].toUpperCase()}${who.slice(1)}.`,
       },
@@ -1497,6 +1500,7 @@ export const REGISTERS: Record<string, Register> = {
     // is that one is there, as a sentence.
     cells: {
       4: {
+        kept: true,
         fix: (v) => (words(v) >= 6 ? v.trim() : null),
         hint: (r) => (r[3] === CLIMATE
           ? "Write the reason in one sentence of six words or more: what the hazard profile in SITL-ADD-16 Section 1 says that leads to your conclusion, as in \"Section 1 scores Poland 2 of 5 for natural hazards, with flooding, and Warsaw lost no working day to weather\" for the Warsaw office."

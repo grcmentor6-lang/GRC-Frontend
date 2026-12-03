@@ -51,6 +51,9 @@ export type TourStep = {
   /** A "do it" step the mentee finishes in their own time (typing a value): Next is shown but stays
    *  disabled until this returns true, and the cursor points at the target meanwhile. */
   nextWhen?: () => boolean;
+  /** While Next is locked: one line per cell that holds a value that is not the one asked for ("Type holds Regulatory.
+   *  Choose Statutory."). Empty cells are not listed: the numbered lines already say what goes in them. */
+  wrong?: () => string[];
   /** A second thing the step needs in view and live — the screen a value is copied from. Its
    *  top-level layer is raised over the dim for the step, rather than cut a second hole. Where it sits in the
    *  target's own layer (a note beside the table, in the same modal) there is no layer to raise: a second
@@ -842,6 +845,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   useLayoutEffect(() => { cb.current = { onStep, onClose, onAway }; });
   // A nextWhen step: whether Next is unlocked yet, polled while the step runs.
   const [ready, setReady] = useState(false);
+  const [wrong, setWrong] = useState<string[]>([]);
 
   // Wanting to run is not running: another tour on screen goes first (useTourTurn).
   const wants = step >= 0 && step < steps.length;
@@ -1169,8 +1173,9 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     };
     // Re-measured on the same tick: a `pointAt` that moves on as the learner fills a row (the next empty cell) changes
     // on a value, not on a scroll, so nothing else would move the arrow or bring that cell into view.
-    const id = window.setInterval(() => { setReady(when() || locked()); reposition(); }, 150);
-    return () => { clearInterval(id); setReady(false); };
+    const said = () => { const w = steps[step]?.wrong?.() ?? []; setWrong((old) => (old.join("|") === w.join("|") ? old : w)); };
+    const id = window.setInterval(() => { setReady(when() || locked()); said(); reposition(); }, 150);
+    return () => { clearInterval(id); setReady(false); setWrong([]); };
   }, [active, step, steps, reposition]);
 
   useEffect(() => {
@@ -1357,6 +1362,13 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
         <div className={short ? "sr-only" : "min-h-0 overflow-y-auto"}>
           <GuideLines body={current.body} intro={!!current.steps?.length} />
           <GuideBody steps={current.steps} tips={current.tips} />
+          {/* Why Next is still locked, in words: a wrong value looked the same as a right one (tester report, 3 Dec 2026). */}
+          {!!current.nextWhen && !ready && wrong.length > 0 && (
+            <div data-guide-wrong role="status" className="mx-5 mt-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[13.5px] leading-[1.5] text-[#78350F]">
+              <b className="block text-[10.5px] font-bold uppercase tracking-[0.08em]">Next is locked because</b>
+              {wrong.map((w) => <Said key={w} text={w} as="div" />)}
+            </div>
+          )}
           {current.demo && <div className="px-5">{current.demo}</div>}
         </div>
         {(current.waitFor || current.nextWhen) && <p className="sr-only">{current.doIt ?? "Do it now to continue"}</p>}
