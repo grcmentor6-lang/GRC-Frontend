@@ -232,8 +232,19 @@ export const api = {
       const token = getAccessToken();
       return fetch(path, { cache: "no-cache", headers: token ? { Authorization: `Bearer ${token}` } : {} });
     };
-    let res = await get();
-    if (res.status === 401 && refreshHandler && (await refreshOnce())) res = await get();
+    // 503 is the content guard saying it could not reach the backend to check the learner (src/proxy.ts), and a thrown
+    // fetch is the network: both pass. Tried three times, a second apart, before the screen is told it failed
+    // (tester report, 3 Dec 2026: a Tech Lab said "could not load" until the page was refreshed).
+    const tryGet = async (): Promise<Response> => {
+      for (let i = 0; ; i++) {
+        const r = await get().catch(() => null);
+        if (r && r.status !== 503) return r;
+        if (i === 2) return r ?? new Response(null, { status: 503 });
+        await new Promise((ok) => setTimeout(ok, 1000 * (i + 1)));
+      }
+    };
+    let res = await tryGet();
+    if (res.status === 401 && refreshHandler && (await refreshOnce())) res = await tryGet();
     return res;
   },
 };

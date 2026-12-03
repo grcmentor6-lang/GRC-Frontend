@@ -35,6 +35,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   const { user } = useAuth();
   const [lab, setLab] = useState<Lab | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [viewKey, setViewKey] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [q, setQ] = useState("");
@@ -55,7 +56,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
         setViewKey(l.views[0].key);
       })
       .catch(() => setFailed(true));
-  }, [ref.id]);
+  }, [ref.id, attempt]);
 
   const view = lab?.views.find((v) => v.key === viewKey);
   const shown = useMemo(() => (view ? labRows(view, filters, q) : []), [view, filters, q]);
@@ -132,7 +133,12 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
       left="max(12px, calc((100vw / var(--app-zoom) - 1240px) / 2))"
     >
       {!lab ? (
-        <p className="p-4 text-[13.5px] text-[#5B6474]">{failed ? "The console could not load. Close it and open it again." : "Opening the console…"}</p>
+        failed ? (
+          <div data-lab="failed" className="grid justify-items-start gap-2 p-4 text-[13.5px] text-[#5B6474]">
+            <p>The console could not load. Your work is safe. This is usually a short break in the connection.</p>
+            <button type="button" onClick={() => { setFailed(false); setAttempt((n) => n + 1); }} className="h-9 rounded bg-[#111827] px-4 text-[13px] font-semibold text-white focus-ring">Try again</button>
+          </div>
+        ) : <p className="p-4 text-[13.5px] text-[#5B6474]">Opening the console…</p>
       ) : (
         <div className="flex min-h-full flex-col min-[900px]:h-full min-[900px]:flex-row">
           <aside data-lab="task" className="order-1 flex shrink-0 flex-col gap-3 border-b border-[#DDE1E8] bg-[#F7F8FA] p-3 min-[900px]:order-2 min-[900px]:w-[372px] min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-l">
