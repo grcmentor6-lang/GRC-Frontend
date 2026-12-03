@@ -838,6 +838,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   // The target is inside a modal that stacks above the tour (the undertaking's letter, z 75): the tour goes over it, or
   // its card sits under the modal's backdrop, dimmed and unclickable (F1.1 step 3, "Last, sign the undertaking").
   const [over, setOver] = useState(false);
+  const [seen, setSeen] = useState<number[]>([]);
 
   // Through a ref: a parent that passes fresh arrows on every render (the desk modal re-renders on
   // each keystroke) must not restart the step, which re-hid and re-showed the card per letter.
@@ -1241,8 +1242,15 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, step, steps, required]);
 
+  // The count is of the cards this learner is shown: a card passed over (`skip`) has no number, or the count jumps
+  // "9 of 11" to "11 of 11" (tester, 3 Dec). Cards already seen keep theirs even if they would pass over now.
+  const here = steps[step];
+  if (!active ? seen.length : step === 0 && seen.some((i) => i !== 0)) setSeen([]);
+  else if (active && here && !here.skip?.() && !seen.includes(step)) setSeen([...seen, step]);
   if (!active || typeof document === "undefined") return null;
   const current = steps[step];
+  const at = seen.filter((i) => i < step).length; // 0-based place among the cards shown
+  const total = at + 1 + steps.slice(step + 1).filter((x) => !x.skip?.()).length;
   const isLast = step === steps.length - 1;
   // Back only where there is a card to go back to: every earlier card passing over (a question answered, so the
   // cards that lead to it are done) leaves Back nowhere to land.
@@ -1345,7 +1353,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
             <Icon name={current.icon ?? "sparkle"} size={short ? 15 : 18} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#4338CA] tabular-nums">Guide · Step {step + 1} of {steps.length}</p>
+            <p className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#4338CA] tabular-nums">Guide · Step {at + 1} of {total}</p>
             {short ? (
               <h3 className="truncate text-[15px] font-bold tracking-[-0.012em] text-[#111827] leading-snug">{current.title}</h3>
             ) : (
@@ -1381,11 +1389,11 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
             </button>
           ) : <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-center gap-[5px] min-w-0 overflow-hidden">
-              {steps.map((_, i) => (
-                <span key={i} className={`shrink-0 h-1.5 rounded-full transition-all duration-300 ${i === step ? "w-5 bg-[#4338CA]" : i < step ? "w-1.5 bg-[#A5B4FC]" : "w-1.5 bg-[#DFE2EA]"}`} />
+              {Array.from({ length: total }, (_, i) => (
+                <span key={i} className={`shrink-0 h-1.5 rounded-full transition-all duration-300 ${i === at ? "w-5 bg-[#4338CA]" : i < at ? "w-1.5 bg-[#A5B4FC]" : "w-1.5 bg-[#DFE2EA]"}`} />
               ))}
             </div>
-            <span className="shrink-0 text-[12px] text-[#6B7280] tabular-nums">{step + 1} / {steps.length}</span>
+            <span className="shrink-0 text-[12px] text-[#6B7280] tabular-nums">{at + 1} / {total}</span>
           </div>}
           <div className="flex items-center gap-1 shrink-0">
             {canBack ? (
