@@ -92,11 +92,13 @@ export function StepBar({ code, eyebrow, title, watch, done, score, onScore, act
   const toTop = () => watch.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   const tab = on ? 0 : -1;
 
+  // Solid, not see-through: at 90% with a blur behind it, the page's text read through the bar wherever the browser
+  // did not draw the blur (tester report, 3 Dec 2026: T7.2, a file-name label printed over the task heading).
   return (
     <div
       ref={bar}
       aria-hidden={!on}
-      className={`sticky top-0 z-30 -mt-6 mb-[-28px] mx-[calc(50%-50cqw)] px-[calc(50cqw-50%)] flex h-[52px] items-center gap-3 border-b border-[#e7e7f0] bg-[#f6f6fb]/90 backdrop-blur-[10px] transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none ${
+      className={`sticky top-0 z-30 -mt-6 mb-[-28px] mx-[calc(50%-50cqw)] px-[calc(50cqw-50%)] flex h-[52px] items-center gap-3 border-b border-[#e7e7f0] bg-[#f6f6fb] transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none ${
         on ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2.5 opacity-0"
       }`}
     >
