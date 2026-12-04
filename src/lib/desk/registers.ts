@@ -1308,7 +1308,7 @@ const CT_ROWS = T102.ct.rows.filter((r) => T102.ct.sample.includes(r[0])).map((r
 const CFG = CFG_DATA as { cfg: string[][]; fix: Record<string, string[]>; cry: string[][]; cryOpts: Record<"alg" | "store" | "owner" | "rot", string[]> };
 const FIX_NONE = "None: matches the baseline";
 
-// T9.2: dataset VUL-40 (li-t92.json), the findings, the class and status choices; no key.
+// T9.2: dataset VUL-10 (li-t92.json; 40 findings until 4 Dec 2026), the findings, the class and status choices; no key.
 const VUL40 = T92_DATA as { test: string; classes: string[]; statuses: string[]; h: string[]; r: string[][] };
 export const REGISTERS: Record<string, Register> = {
   "T12.2 CERT": {
@@ -2219,12 +2219,12 @@ export const REGISTERS: Record<string, Register> = {
   "T9.1 CIT": citRegister("T9.1", { find: 5, status: 6, level: 7, pack: 8, first: 9, handIn: 10 }),
   "T9.1 PACK": packRegister("T9.1", 8, 8, "it is format-checked and kept with your hand-in"),
   // T9.2 · VUL-TEST, the SLA test workbook (template T-VUL), worked in Control Testing › Vulnerability Remediation Check: the
-  // 40 findings of dataset VUL-40 (li-t92.json), each classified, dated and given its status at 30 November 2026 by rule R24
+  // 10 findings of dataset VUL-10 (li-t92.json), each classified, dated and given its status at 30 November 2026 by rule R24
   // and SITL-POL-010. Then sprint 11 (steps 3–7). Platform-written, logged (T9.2); keys server-side (li101_written_T9.2.json).
   "T9.2": {
     code: "VUL-TEST",
     title: "VUL-TEST · SLA test workbook (template T-VUL)",
-    stamp: "40 sampled findings · test date 30 November 2026",
+    stamp: "10 sampled findings · test date 30 November 2026",
     on: [1],
     cols: [
       { h: "Finding", w: 80, what: "The finding's ID in dataset VUL." },
@@ -2250,7 +2250,7 @@ export const REGISTERS: Record<string, Register> = {
     // Every fact the rule reads, beside the three columns the step fills.
     view: { 1: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
     note: {
-      1: () => "Test date: 30 November 2026. For each of the 40 findings of dataset VUL-40 decide three things, by rule R24 (Ref-Test rules, in Learn › Reference pages) and SITL-POL-010 (Policies › Policy Library). Class: on an internet-facing asset, KEV-listed or Critical → class 1, 7 days; on an internal asset, Critical or KEV-listed → class 2, 14 days; otherwise High → class 3, 30 days; Medium → class 4, 90 days (Critical is CVSS 9.0 or more, High 7.0–8.9, Medium 4.0–6.9). Due date: first detected + the class's days. Status: within SLA when it was closed on or before its due date and a later scan no longer finds it; when it is open and its due date has not passed; or when it is past its due date under a valid exception (approved by the system owner and the CISO, a compensating control, not expired on 30 November). A closure that a later scan still finds is open again, with its original due date (SITL-POL-010 Section 6.1, step 4). Anything else is a breach. Class, due date and status are checked together.",
+      1: () => "Test date: 30 November 2026. For each of the 10 findings of dataset VUL-10 decide three things, by rule R24 (Ref-Test rules, in Learn › Reference pages) and SITL-POL-010 (Policies › Policy Library). Class: on an internet-facing asset, KEV-listed or Critical → class 1, 7 days; on an internal asset, Critical or KEV-listed → class 2, 14 days; otherwise High → class 3, 30 days; Medium → class 4, 90 days (Critical is CVSS 9.0 or more, High 7.0–8.9, Medium 4.0–6.9). Due date: first detected + the class's days. Status: within SLA when it was closed on or before its due date and a later scan no longer finds it; when it is open and its due date has not passed; or when it is past its due date under a valid exception (approved by the system owner and the CISO, a compensating control, not expired on 30 November). A closure that a later scan still finds is open again, with its original due date (SITL-POL-010 Section 6.1, step 4). Anything else is a breach. Class, due date and status are checked together.",
     },
     extra: { 1: [["SITL-POL-010", ["4", "6.1", "7.1", "10"]]] },
     reads: { 1: ["learn|Reference pages"] },

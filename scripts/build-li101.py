@@ -955,7 +955,7 @@ TEMPLATES["T-LI-PHY"] = ["T9.1", "PHY-WALK", "Physical security walkthrough chec
 DATASETS["PHY"] = {"h": ["Photo", "Where (floor plan)", "What it shows"], "r": PHY["photos"]}
 SPRINT_DS.add("PHY")  # read by registers.ts from li-phy.json
 
-# ---- T9.2, the vulnerability SLA test (R24) and control sprint 11 (A.8.1–A.8.8, A.8.13–A.8.17). His new item VUL-40 (40 findings
+# ---- T9.2, the vulnerability SLA test (R24) and control sprint 11 (A.8.1–A.8.8, A.8.13–A.8.17). His new item VUL-40, cut to VUL-10 on 4 Dec 2026 (owner: 10 findings, not 40; the 40 are in docs/li101/T9.2_VUL_findings.xlsx;
 # sampled from dataset VUL, with key) is web/src/lib/desk/li-t92.json, worked as VUL-TEST (template T-VUL) in Control Testing ›
 # Vulnerability Remediation Check, which held the old programme's 172 findings. The SLAs are SITL-POL-010 Section 4's for a LOW
 # organisation (SITL-ADD-16 Section 5); Ref-Test rules is rewritten to them. The tracker and packs are the sprint pattern (T3.2).
@@ -964,8 +964,8 @@ T92 = json.loads((WEB / "src" / "lib" / "desk" / "li-t92.json").read_text(encodi
 _S11 = next(s for s in SPRINTS["sprints"] if s["task"] == "T9.2")
 _S11F = [c for c in _S11["controls"] if c not in _S11["deep"]]
 STEPS["T9.2"] = {
-    1: {"tool": "Control Testing › Vulnerability Remediation Check", "ds": ["VUL-40"], "pages": ["Ref-Test rules"],
-        "w": "Open dataset VUL-40 and template T-VUL: they open in Control Testing › Vulnerability Remediation Check, the 40 findings sampled from the Manila scanner's dataset VUL, each with its asset, exposure, CVSS, KEV listing, dates and exception. For each finding record its class with the programme classification rule (rule R24, Ref-Test rules in Learn › Reference pages), its due date, and its status on the test date, 30 November 2026: fixed on time and verified by re-scan, open and not yet due, covered by a valid exception, or a breach (SITL-POL-010 Sections 4, 6.1, 7.1 and 10)."},
+    1: {"tool": "Control Testing › Vulnerability Remediation Check", "ds": ["VUL-10"], "pages": ["Ref-Test rules"],
+        "w": "Open dataset VUL-10 and template T-VUL: they open in Control Testing › Vulnerability Remediation Check, the 10 findings sampled from the Manila scanner's dataset VUL, each with its asset, exposure, CVSS, KEV listing, dates and exception. For each finding record its class with the programme classification rule (rule R24, Ref-Test rules in Learn › Reference pages), its due date, and its status on the test date, 30 November 2026: fixed on time and verified by re-scan, open and not yet due, covered by a valid exception, or a breach (SITL-POL-010 Sections 4, 6.1, 7.1 and 10)."},
     2: {"pages": ["Ref-Test rules"],
         "w": "An internet-facing, KEV-listed vulnerability was detected 10 days ago, is not fixed and has no exception. What is its status?"},
     3: {"tool": "Frameworks › Map Control", "ds": ["SPR-11"], "pages": [f"LI-{c}" for c in _S11["controls"]] + ["LI-Q fixed questions"],
@@ -983,9 +983,9 @@ STEPS["T9.2"] = {
         "w": "Security logs are kept for 7 days and administrators can delete them. Which control is affected?"},
 }
 PANELS["T9.2"] = {"tool": "Control Testing › Vulnerability Remediation Check (VUL-TEST)", "stamp": "Template", "kind": "table", "pl": {}}
-TEMPLATES["T-VUL"] = ["T9.2", "VUL-TEST", "SLA test workbook for a sample of vulnerability findings (rule R24, SITL-POL-010): each finding of dataset VUL-40 with its asset, exposure, CVSS, KEV listing, first detected, closed and last-scan dates and its exception, and the tester's Class (R24), Due date and Status at the test date", "Control Testing › Vulnerability Remediation Check"]
-DATASETS["VUL-40"] = {"h": T92["h"], "r": T92["r"]}
-SPRINT_DS.add("VUL-40")  # read by registers.ts from li-t92.json
+TEMPLATES["T-VUL"] = ["T9.2", "VUL-TEST", "SLA test workbook for a sample of vulnerability findings (rule R24, SITL-POL-010): each finding of dataset VUL-10 with its asset, exposure, CVSS, KEV listing, first detected, closed and last-scan dates and its exception, and the tester's Class (R24), Due date and Status at the test date", "Control Testing › Vulnerability Remediation Check"]
+DATASETS["VUL-10"] = {"h": T92["h"], "r": T92["r"]}
+SPRINT_DS.add("VUL-10")  # read by registers.ts from li-t92.json
 # His input "Programme classification rule (Ref-Test rules, Learn › Reference)": the pack's page held four rules of old tasks (the
 # SLA classes labelled T8.1, a SOC 2 bridge letter, vendor tiering and the test conclusion); only T9.2 cites it. Rewritten to
 # what VUL-TEST applies, each line with its source in SITL-POL-010.
@@ -1443,7 +1443,7 @@ def written(d: dict) -> None:
     _tp9["d"], _tp9["u"] = "The physical security walkthrough", 9
     # T9.2: Control Testing › Vulnerability Remediation Check held the old programme's 172 findings; it is VUL-TEST now, week 9.
     d["tp"]["testing|Vulnerability Remediation Check"] = {"tool": "Control Testing › Vulnerability Remediation Check", "stamp": "VUL-TEST", "kind": "doc", "pl": {
-        "p": ["<b>VUL-TEST</b> SLA test workbook (template T-VUL): the 40 findings of dataset VUL-40, sampled from the Manila scanner, each given its class (rule R24), its due date and its status at the test date, 30 November 2026 (SITL-POL-010)."],
+        "p": ["<b>VUL-TEST</b> SLA test workbook (template T-VUL): the 10 findings of dataset VUL-10, sampled from the Manila scanner, each given its class (rule R24), its due date and its status at the test date, 30 November 2026 (SITL-POL-010)."],
         "note": "It opens from T9.2's first step, which fills it."}}
     _vr = next(t for t in d["sections"]["testing"]["tools"] if t["n"] == "Vulnerability Remediation Check")
     _vr["d"], _vr["u"] = "The vulnerability SLA test", 9
@@ -2074,6 +2074,11 @@ def main() -> None:
                 r[1] = r[1].replace("Reminders and scripted task messages arrive", "Scripted task messages arrive")
 
     blob = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+    # T9.2: his workbook's wording says 40 findings and VUL-40; the desk gives 10 (owner, 4 Dec 2026). Every phrase is T9.2's alone.
+    for old, new in [("VUL-40", "VUL-10"), ("the 40 sampled findings", "the 10 sampled findings"), ("40 findings sampled", "10 findings sampled"),
+                     ("40 findings classified", "10 findings classified"), ("the 40 findings", "the 10 findings")]:
+        blob = blob.replace(old, new)
+    assert not re.search(r"VUL-40|40 (sampled|findings)", blob)
     assert "§" not in blob, "a section sign is left in the sample"
     assert '"best"' not in blob, "answer key leaked into the sample"
     OUT.write_text(blob, encoding="utf8")

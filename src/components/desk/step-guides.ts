@@ -520,7 +520,7 @@ const chainStudy = (col: string, asset: string) => $(`${CHAIN} button[aria-label
 const rrCell = (col: string, row: number) => $(`${RRU} [aria-label="${col}, row ${row}"]`) as HTMLSelectElement | null;
 /** A control's row in a sprint's tracker, 1-based, as the cells' labels count it (the worked row and earlier sprints first). */
 const citRow = (task: string, n: number, control: string) => (regOf(task, n)?.rows.findIndex((r) => r[1] === control) ?? -2) + 1;
-// T9.2: sheet VUL-TEST (40 findings, VUL-0007 is row 1) and sprint 11's rows of the tracker, found from the end: the worked row
+// T9.2: sheet VUL-TEST (10 findings, VUL-0007 is row 1) and sprint 11's rows of the tracker, found from the end: the worked row
 // is A.8.13 too. The deep dives' packs: LI-A.8.8-01 is row 1.
 const VULR = '[data-guide="register"][data-reg="VUL-TEST"]';
 const vulCell = (col: string, row: number) => $(`${VULR} [aria-label="${col}, row ${row}"]`) as HTMLSelectElement | HTMLInputElement | null;
@@ -5049,12 +5049,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     { title: "Finish here", icon: "check", body: "With the receipt in, click **Mark step complete**. That is the \"Done\" the step asks for.", getEl: () => $('#act-10 [data-guide="step-complete"]') },
   ],
 
-  // T9.2 step 1: VUL-TEST, class, due date and status of the 40 findings. One row worked: VUL-0007, row 1.
+  // T9.2 step 1: VUL-TEST, class, due date and status of the 10 findings. One row worked: VUL-0007, row 1.
   "T9.2-1": [
     {
       title: "The SLA test",
       icon: "table",
-      body: "This is **VUL-TEST**, template **T-VUL**: the 40 findings of dataset VUL-40, sampled from the Manila scanner. For each, record its **class**, its **due date** and its **status** on the test date, 30 November 2026. The first row, **VUL-0007**, in grey, is already filled in as a worked example.",
+      body: "This is **VUL-TEST**, template **T-VUL**: the 10 findings of dataset VUL-10, sampled from the Manila scanner. For each, record its **class**, its **due date** and its **status** on the test date, 30 November 2026. The first row, **VUL-0007**, in grey, is already filled in as a worked example.",
       getEl: () => $(VULR),
     },
     {
@@ -5094,7 +5094,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       doIt: "Fill row 2",
     },
     {
-      title: "Now the other 38",
+      title: "Now the other 8",
       icon: "edit",
       body: "The same for each finding: class, then due date, then status.",
       tips: [
@@ -5379,7 +5379,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "The files you hand in",
       icon: "file",
-      body: "Your two files: **VUL-TEST**, the SLA test of the 40 findings, and **CIT-S11**, your tracker for sprint 11. The evidence packs went in at step 6. This step saves them in **02_Working** under their own names and submits them.",
+      body: "Your two files: **VUL-TEST**, the SLA test of the 10 findings, and **CIT-S11**, your tracker for sprint 11. The evidence packs went in at step 6. This step saves them in **02_Working** under their own names and submits them.",
       getEl: () => $('#act-10 [data-guide="jobs"]') ?? $('#act-10 [data-guide="file-name"]')?.parentElement ?? null,
     },
     ...(() => {
