@@ -190,6 +190,17 @@ export default function SignUpPage() {
             <PrimaryBtn type="submit" disabled={busy || !passOk || !passwordsMatch || !accessCode.trim()} className="w-full">
               {busy ? "Sending code…" : "Continue"}
             </PrimaryBtn>
+            {/* A greyed button with no reason reads as a broken page (owner, 4 Dec 2026: taken for a wrong access code). */}
+            {!busy && (email || password) && (!passOk || !passwordsMatch || !accessCode.trim()) && (
+              <p data-signup-missing className="text-center text-[11.5px] text-slate-500">
+                To continue:{" "}
+                {[
+                  ...rules.filter((r) => !r.ok).map((r) => `password needs ${r.label.toLowerCase()}`),
+                  !passwordsMatch && passOk ? "the two passwords must match" : "",
+                  !accessCode.trim() ? "enter your access code" : "",
+                ].filter(Boolean).join("; ")}.
+              </p>
+            )}
           </form>
           <p className="mt-5 text-center text-[12.5px] text-slate-500">
             Already have an account?{" "}
