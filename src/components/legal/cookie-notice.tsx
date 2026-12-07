@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { COOKIE_NOTICE_KEY } from "@/lib/legal";
+import { COOKIE_NOTICE_KEY, COOKIE_NOTICE_VERSION } from "@/lib/legal";
 
 // A notice, not a consent wall: every cookie and storage item is strictly necessary (see /cookies). If an
 // analytics or ad cookie is ever added, this must become accept / reject before that cookie is set.
@@ -10,7 +10,7 @@ import { COOKIE_NOTICE_KEY } from "@/lib/legal";
 const noop = () => () => {};
 const seen = () => {
   try {
-    return localStorage.getItem(COOKIE_NOTICE_KEY) === "1";
+    return localStorage.getItem(COOKIE_NOTICE_KEY) === COOKIE_NOTICE_VERSION;
   } catch {
     return false; // storage blocked: show the notice; OK still hides it for this page view
   }
@@ -24,7 +24,7 @@ export function CookieNotice() {
 
   const ok = () => {
     try {
-      localStorage.setItem(COOKIE_NOTICE_KEY, "1");
+      localStorage.setItem(COOKIE_NOTICE_KEY, COOKIE_NOTICE_VERSION);
     } catch {}
     setClosed(true);
   };

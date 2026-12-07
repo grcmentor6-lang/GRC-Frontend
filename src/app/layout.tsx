@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { CookieNotice } from "@/components/legal/cookie-notice";
+import { IS_PRODUCTION } from "@/lib/flags";
+import { SITE_URL } from "@/lib/legal";
 
 // IBM Plex (2026-10-09): Sans for reading, Mono for every code, tag, label and figure — the
 // register look of the key-results strip, carried across the app. Plex was drawn for enterprise
@@ -26,6 +28,9 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  // Where the link-preview image (opengraph-image.png beside this file) is addressed from. Set for production only:
+  // on Vercel, Next works out the testing site's own address.
+  metadataBase: IS_PRODUCTION ? new URL(SITE_URL) : undefined,
   title: "grcmentor — Become a job-ready GRC professional",
   description:
     "Hands-on governance, risk and compliance experience. Work 25 tasks over 12 weeks for two simulated client organisations, against ISO 27001, SOC 2, GDPR and more.",

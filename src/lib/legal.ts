@@ -26,10 +26,15 @@ export const LEGAL = {
 
 export const PRODUCT = "GRC Mentor";
 export const SITE = "grcmentor.ai";
+export const SITE_URL = `https://${SITE}`;
 export const CONTACT = { support: "info@grcmentor.ai", privacy: "info@grcmentor.ai", partners: "partner@grcmentor.ai" } as const;
 
 /** Shown on every legal page. Change it whenever a page's substance changes. */
-export const LAST_UPDATED = "3 December 2026";
+export const LAST_UPDATED = "8 December 2026";
+
+/** The version a learner agrees to at signup; the server stores it with the time (users.terms_version). Change it
+ *  with LAST_UPDATED whenever the Terms or the Privacy Policy change in substance. */
+export const TERMS_VERSION = "2026-12-08";
 
 
 /** Services that process personal data for us. Hosting is on the company's own server, so no host is listed. */
@@ -39,6 +44,7 @@ export const PROCESSORS: { name: string; does: string; data: string }[] = [
   { name: "Groq", does: "AI models", data: "Your questions to the AI mentor, the step you have open and your first name; work that an AI model assesses." },
   { name: "NVIDIA", does: "AI models", data: "The same as Groq, when Groq is unavailable or busy." },
   { name: "Google reCAPTCHA", does: "Bot protection", data: "Device and browser signals and your IP address, on the sign-up, sign-in and password forms." },
+  { name: "Sentry", does: "Error monitoring", data: "When a page or a request fails: the error and the page address, with email addresses removed. Your browser type and IP address reach Sentry with the report. No name, account or work." },
   { name: "Stripe", does: "Payments", data: "Your card details go straight to Stripe and never reach our servers. We receive the payment result, amount and date." },
 ];
 
@@ -52,8 +58,10 @@ export const LEGAL_LINKS: [string, string][] = [
 /** The footer's one-line operator statement. */
 export const companyLine = () => `${PRODUCT} is operated by ${LEGAL.entityName ?? `a legal entity ${TBC}`}.`;
 
-/** localStorage key remembering that the cookie notice was acknowledged (components/legal/cookie-notice.tsx). */
+/** localStorage key remembering that the cookie notice was acknowledged (components/legal/cookie-notice.tsx), and
+ *  the value it holds. Change COOKIE_NOTICE_VERSION when the Cookie Policy changes, and the notice shows again. */
 export const COOKIE_NOTICE_KEY = "grc.cookie-notice.ok";
+export const COOKIE_NOTICE_VERSION = "1";
 
 /** What a certificate is not. Printed on the certificate sheet and the public verify page; the Terms say it in full. */
 export const CERT_DISCLAIMER =

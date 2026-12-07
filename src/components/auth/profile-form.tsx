@@ -21,7 +21,8 @@ const defaultTimezone =
 export function ProfileForm({
   disabled = false,
   footer,
-}: { disabled?: boolean; footer?: React.ReactNode } = {}) {
+  termsVersion,
+}: { disabled?: boolean; footer?: React.ReactNode; termsVersion?: string } = {}) {
   const { user, refreshUser } = useAuth();
   const router = useRouter();
 
@@ -61,7 +62,7 @@ export function ProfileForm({
     setBusy(true);
     setError(null);
     try {
-      await authApi.signupProfile({ ...profile, timezone: defaultTimezone, language: "en" });
+      await authApi.signupProfile({ ...profile, timezone: defaultTimezone, language: "en", termsVersion });
       sessionStorage.removeItem("grc_signup_step");
       sessionStorage.removeItem("grc_signup_email");
       // Signup is done — queue the app walkthrough for whenever they first land in the app. Signup

@@ -92,6 +92,8 @@ export interface SignupProfileRequest {
   linkedin?: string | null;
   timezone: string;
   language: string;
+  /** lib/legal.ts TERMS_VERSION, sent when the learner ticked the agreement on this form. */
+  termsVersion?: string;
 }
 
 /** PATCH /me — every field optional. */

@@ -9,6 +9,7 @@ import { authApi, passwordRules } from "@/lib/auth";
 import { catalog } from "@/lib/catalog";
 import { FOUNDATION_PRICE, PARTNER_PRICE } from "@/lib/billing";
 import { getCaptchaToken } from "@/lib/recaptcha";
+import { TERMS_VERSION } from "@/lib/legal";
 import { Field, TextInput, PrimaryBtn } from "@/components/ui/forms";
 import { Icon } from "@/components/ui/icon";
 
@@ -231,7 +232,7 @@ export default function SignUpPage() {
 
       {step === "profile" && (
         <>
-          <ProfileForm disabled={!agreedTerms} footer={
+          <ProfileForm disabled={!agreedTerms} termsVersion={TERMS_VERSION} footer={
           <div className="flex items-start gap-2">
             <input
               id="agree-terms"
