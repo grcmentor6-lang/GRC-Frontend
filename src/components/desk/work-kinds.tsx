@@ -19,7 +19,7 @@ import { useDoc, useDocs } from "./doc-text";
 import { WalkCard, WalkStep } from "./walk-card";
 import { NoteList } from "./step-text";
 import { offerWhy, missesOf, rowWhy, studyWhy, withMiss } from "@/lib/desk/mentor-help";
-import { askMentor, sheetFocus, studyFocus } from "@/lib/desk/where";
+import { askMentor, MentorNudge, sheetFocus, studyFocus } from "@/lib/desk/where";
 import { GlossText } from "./gloss-tip";
 import { ConfirmBar, asksBeforeLock } from "./confirm-lock";
 import { DateField } from "@/components/app/date-field";
@@ -1737,6 +1737,7 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
                 </div>
               )}
               {on && miss && <p className="mt-1.5 pl-7 text-[12.5px] text-[#92400E]">Not that cell. {q.hint}</p>}
+              {on && miss && offerWhy(misses) && <MentorNudge id={`${task.id}-${s.n}`} />}
               {on && miss && offerWhy(misses) && (
                 <button type="button" data-ask="why" onClick={() => askMentor({ text: studyWhy(q.ask, missCell ?? "", q.hint), task: task.id, step: s.n })} className="ml-7 mt-1.5 inline-flex h-8 items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF] focus-ring">
                   <Icon name="chat" size={13} /> Ask the mentor why
@@ -2394,6 +2395,7 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
         {chk.rule && <p className="mt-1 text-[12px] text-[#5B6474]">A practice check: it shows how you did, but it is not part of the task score.</p>}
         {scored < all.length && fb.note && <p className="mt-1 text-[12px] text-[#78350F]">{fb.note}</p>}
         {/* A check locks the rows, so there is no second miss: each row marked wrong offers the AI mentor at once (owner, 1 Dec 2026). */}
+        {all.some((x) => x.correct === false) && <MentorNudge id={`${task.id}-${s.n}`} />}
         {all.some((x) => x.correct === false) && (
           <ul data-ask="why-rows" className="mt-2 grid gap-1.5 border-t border-[#E3E6EC] pt-2">
             {Object.entries(fb.rows).filter(([, x]) => x.correct === false).map(([label, x]) => (

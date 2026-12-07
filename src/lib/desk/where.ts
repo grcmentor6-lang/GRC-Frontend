@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /** The task and step the learner has open on the desk, for "Report a problem" to send with the note (UX101 W9, G-07). */
 export type Where = { task: string; step: number } | null;
@@ -54,6 +54,13 @@ export const sheetFocus = shared<SheetFocus>();
 export type MentorAsk = { text: string; task?: string; step?: number; at: number };
 export const mentorAsk = shared<MentorAsk>();
 export const askMentor = (a: Omit<MentorAsk, "at">) => mentorAsk.set({ ...a, at: Date.now() });
+/** The place where the learner looks stuck (two wrong tries, or rows marked wrong): the corner button pulses three times
+ *  and wears a dot, once per place, and never opens by itself (owner, 7 Dec 2026). Rendered beside "Ask the mentor why". */
+export const mentorNudge = shared<string>();
+export function MentorNudge({ id }: { id: string }) {
+  useEffect(() => (mentorNudge.set(id), () => mentorNudge.set(null)), [id]);
+  return null;
+}
 
 /** How the desk opens a source the mentor names (lib/desk/mentor-help.ts sourceTarget); null off the desk. */
 export type DeskOpener = (t: import("./mentor-help").SourceTarget) => void;

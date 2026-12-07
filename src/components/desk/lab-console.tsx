@@ -10,7 +10,7 @@ import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
 import { allCaptures, captureFilters, deleteCapture, filterLabel, filterValues, keptFor, labFindings, labRows, LAB_SHOW_AFTER, partRows, rowCells, sourceView, whereParts, type Lab, type LabCapture, type LabPart, type LabRef, type LabRow, type LabState } from "@/lib/desk/labs";
 import { deepMap, toLearner } from "@/lib/desk/names";
-import { askMentor, setOpenLab } from "@/lib/desk/where";
+import { askMentor, MentorNudge, setOpenLab } from "@/lib/desk/where";
 import { labWhy, offerWhy } from "@/lib/desk/mentor-help";
 
 const NONE: LabState = { parts: {} };
@@ -413,6 +413,7 @@ function Part({ n, total, part, lab, openTab, state, setState, labId, captures }
             r?.correct === false && <p role="status" data-lab="hint" className="text-[12.5px] leading-relaxed text-[#B91C1C]">{r.hint}</p>
           )}
           {/* Two wrong checks on this question (the server's count): the AI mentor can say why, from the capture itself. */}
+          {!elsewhere && r?.correct === false && !r.released && !!r.hint && offerWhy(r.misses) && <MentorNudge id={`${lab.id}-${part.id}`} />}
           {!elsewhere && r?.correct === false && !r.released && !!r.hint && offerWhy(r.misses) && (
             <button type="button" data-ask="why" onClick={() => askMentor({ text: labWhy(lab.sim, n, part.title, r.ref ?? "", r.hint ?? "") })} className="inline-flex h-8 w-fit items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF]">
               <Icon name="chat" size={13} /> Ask the mentor why

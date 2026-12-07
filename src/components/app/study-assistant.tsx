@@ -9,7 +9,7 @@ import { ReportProblem } from "./feedback-widget";
 import { useAuth } from "@/components/auth/auth-provider";
 import { loadDesk, type Desk } from "@/lib/desk/model";
 import { stepKey, useProgress } from "@/lib/desk/progress";
-import { mentorAsk, sheetFocus, studyFocus, useDeskOpener, useOpenLab, useWhere } from "@/lib/desk/where";
+import { mentorAsk, mentorNudge, sheetFocus, studyFocus, useDeskOpener, useOpenLab, useWhere } from "@/lib/desk/where";
 import { sourceTarget } from "@/lib/desk/mentor-help";
 import { nextTask } from "@/lib/desk-plan";
 import { FAQ } from "@/lib/mentor-faq";
@@ -42,8 +42,17 @@ const when = (iso: string) => {
   return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} ${t}`;
 };
 
+// Places already nudged this visit: one nudge each, however many more wrong tries follow.
+const nudged = new Set<string>();
+
 export function StudyAssistant({ placement = "bottom-5 right-5" }: { placement?: string }) {
   const [open, setOpen] = useState(false);
+  // The desk says where the learner looks stuck (lib/desk/where.ts MentorNudge). Spent when the panel opens or the
+  // place clears. The button is never opened for them.
+  const stuck = mentorNudge.use();
+  const nudge = !!stuck && !nudged.has(stuck);
+  useEffect(() => () => { if (stuck) nudged.add(stuck); }, [stuck]);
+  useEffect(() => { if (open && stuck) nudged.add(stuck); }, [open, stuck]);
   // "Ask the mentor why" beside a check missed twice (lib/desk/where.ts askMentor): opens the panel, which takes the ask.
   useEffect(() => mentorAsk.sub(() => { if (mentorAsk.get()) setOpen(true); }), []);
   return (
@@ -52,13 +61,21 @@ export function StudyAssistant({ placement = "bottom-5 right-5" }: { placement?:
         <div className={`fixed ${placement} z-[72] print:hidden`}>
           <button
             onClick={() => setOpen(true)}
-            aria-label="Ask your AI mentor, or report a problem"
-            title="Ask your AI mentor, or report a problem"
+            aria-label={nudge ? "Stuck on this one? Ask your AI mentor" : "Ask your AI mentor, or report a problem"}
+            title={nudge ? "Stuck on this one? Ask your AI mentor" : "Ask your AI mentor, or report a problem"}
             data-ask="open"
-            className="focus-ring flex h-12 items-center gap-2 rounded-full bg-white pl-2 pr-4 text-[13.5px] font-semibold tracking-tight text-slate-900 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.45)] ring-1 ring-slate-300 transition-[background-color,transform] hover:bg-slate-50 active:scale-[0.97]"
+            data-nudge={nudge || undefined}
+            className="focus-ring relative flex h-12 items-center gap-2 rounded-full bg-white pl-2 pr-4 text-[13.5px] font-semibold tracking-tight text-slate-900 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.45)] ring-1 ring-slate-300 transition-[background-color,transform] hover:bg-slate-50 active:scale-[0.97]"
           >
             <MentorAvatar size={32} ring={false} />
             <span>Ask your mentor</span>
+            {nudge && (
+              <>
+                <span aria-hidden className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-violet-500 opacity-0 motion-safe:animate-[mentorNudge_1.2s_cubic-bezier(0.23,1,0.32,1)_3]" />
+                {/* On a phone the desk tucks half the button off the right edge (app-shell.tsx), so the dot sits on the left there. */}
+                <span aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-violet-600 ring-2 ring-white max-sm:-left-0.5 max-sm:right-auto" />
+              </>
+            )}
           </button>
         </div>
       )}
