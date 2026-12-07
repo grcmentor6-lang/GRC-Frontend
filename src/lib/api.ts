@@ -230,7 +230,9 @@ export const api = {
   content: async (path: string): Promise<Response> => {
     const get = () => {
       const token = getAccessToken();
-      return fetch(path, { cache: "no-cache", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      // 30 s for the whole file (the desk's is under 1 MB): a stalled connection ends as a failed load, which the
+      // screen can say, and not as a skeleton for ever.
+      return fetch(path, { cache: "no-cache", headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(30_000) });
     };
     // 503 is the content guard saying it could not reach the backend to check the learner (src/proxy.ts), and a thrown
     // fetch is the network: both pass. Tried three times, a second apart, before the screen is told it failed

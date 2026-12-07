@@ -35,25 +35,34 @@ const apiOrigin = (() => {
     return "";
   }
 })();
+// Browser error reports go to the Sentry DSN's host when one is set (lib/report-error.ts).
+const sentryOrigin = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SENTRY_DSN ?? "").origin;
+  } catch {
+    return "";
+  }
+})();
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.unsplash.com https://www.gstatic.com https://www.google.com",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiOrigin} https://www.google.com/recaptcha/${isDev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  `connect-src 'self' ${apiOrigin} ${sentryOrigin} https://www.google.com/recaptcha/${isDev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  // Only beside an https API: against a local http one (next start on a laptop) it would rewrite every API call.
+  ...(!isDev && apiOrigin.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
-  // Report-Only until signed-in pages and a real reCAPTCHA key have been loaded under it (only public pages were
-  // checked, with no violations). To enforce, rename this key to "Content-Security-Policy".
-  { key: "Content-Security-Policy-Report-Only", value: csp },
+  // Enforced (7 Dec 2026: the public pages, the signup form with reCAPTCHA and the signed-in desk were loaded under it
+  // with no violation). CSP_REPORT_ONLY=1 at build time turns it back to reporting only, should a page break.
+  { key: process.env.CSP_REPORT_ONLY === "1" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

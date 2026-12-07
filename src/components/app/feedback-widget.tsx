@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTACT } from "@/lib/legal";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
@@ -73,7 +74,8 @@ export function ReportProblem() {
       setShot(null);
       setTimeout(() => setSent(false), 4000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't send that — try again.");
+      // A report that cannot be sent must still reach someone: the address to write to, beside the cause.
+      setError(`${e instanceof Error && e.message ? e.message : "That could not be sent."} Try again, or write to ${CONTACT.support}.`);
     } finally {
       setBusy(false);
     }

@@ -223,7 +223,7 @@ export class ProgressStore {
         history.replaceState(null, "", url);
         this.progress = empty;
       } else {
-        const r = await api.get<{ data?: string | null }>(PATH);
+        const r = await api.get<{ data?: string | null }>(PATH, { init: { signal: AbortSignal.timeout(30_000) } }); // a stall = "did not load, try again"
         // Work saved under the group's old name is read as the new one, here and nowhere else (old-names.ts).
         const server = r?.data ? ({ ...EMPTY, ...readOldNames(JSON.parse(r.data)) } as Progress) : null;
         this.progress = await this.moveUp(server);

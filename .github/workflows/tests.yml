@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  checks:
+    name: Types, lint and test scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint src
+
+      # The test files are standalone scripts ("npx tsx file"), not a suite, so they are run the way they were written.
+      # Every *.test.ts(x) runs, so a new test is picked up without being listed here. The ones that read the backend
+      # repo (answer keys, the server's constants) are skipped while that repo is not checked out beside this one: it is
+      # private, and they run on a developer's machine, where both repos sit side by side.
+      - name: Run tests
+        run: |
+          failed=""; skipped=0
+          for f in $(find src -name '*.test.ts' -o -name '*.test.tsx' | sort); do
+            if [ ! -d ../backend ] && grep -qE '\.\./backend|backend/(_seed|app|tests|scripts)' "$f"; then
+              echo "SKIP $f (reads the backend repo)"; skipped=$((skipped+1)); continue
+            fi
+            echo "──── $f"
+            npx --yes tsx "$f" || failed="$failed $f"
+          done
+          echo "Skipped: $skipped"
+          if [ -n "$failed" ]; then
+            echo "FAILED:$failed"; exit 1
+          fi
+          echo "All good."
