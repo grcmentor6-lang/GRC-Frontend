@@ -45,8 +45,24 @@ const STEPS: TourStep[] = [
   {
     title: "Help on every step",
     icon: "help",
-    body: "Each step has a **?** in its row. It gives what to do, why it matters at work, **three hints** (a nudge, where to look, how to reason it out; never the answer) and the references. On a step you will also see a card headed **Read first** or **Sources for this step**: it names where the step's facts and rules are and opens them beside your work. **Ask your mentor**, bottom right, answers questions about the work, and its **Report a problem** sends your note with the task and step you have open.",
+    body: "Each step has a **?** in its row. It gives what to do, why it matters at work, **three hints** (a nudge, where to look, how to reason it out; never the answer) and the references. On a step you will also see a card headed **Read first** or **Sources for this step**: it names where the step's facts and rules are and opens them beside your work.",
     getEl: () => null,
+  },
+  {
+    title: "Ask your mentor",
+    icon: "help",
+    body: "This button is on every page, bottom right. It opens your **AI mentor** beside your work. It is software, not a person, and it is there when the help on the step is not enough.",
+    steps: [
+      { lead: "Ask in your own words", text: "About the programme, ISO/IEC 27001 or GRC. Use **New conversation** for a new topic. Your last three conversations are kept." },
+      { lead: "Choose Ask about this step", text: "The mentor then reads the step you have open. Before the step is done it explains and points you to the source. It gives the full answer only once the step is done." },
+      { lead: "Check where the answer comes from", text: "Each answer lists its sources under **Where this comes from**. Click one to open it beside your work." },
+      { lead: "Something broken?", text: "**Report a problem** sends your note with the task and step you have open. **Common questions** has quick answers that use up no question." },
+    ],
+    tips: [
+      { kind: "note", text: "The panel shows how many of your questions are used. The mentor is closed while a knowledge check or an exam is open." },
+    ],
+    getEl: shown('[data-ask="open"]'),
+    optional: true,
   },
   {
     title: "The platform tools",
