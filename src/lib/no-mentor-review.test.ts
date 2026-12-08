@@ -19,12 +19,13 @@ const files = [
 ];
 for (const f of files) assert.ok(!HUMAN.test(read(f)), `${f} claims a person reviews or grades the work`);
 
-// the programme as it is: one engagement at GlobalConnect Manila, 25 tasks, 12 weeks; ISO/IEC 27001 only
+// the programme as it is: one engagement at Corvane Manila (the public name; no learner is shown the canonical one), 25 tasks, 12 weeks; ISO/IEC 27001 only
 const landing = read("src/app/page.tsx");
 assert.ok(!/most of all|"SOC 2", "GDPR"/.test(landing), "landing lists standards GRC 101 does not teach");
 assert.match(landing, /GRC 301 and GRC 501/);
 const tracks = read("src/app/tracks/[slug]/page.tsx");
 assert.ok(!/three simulated|AA-00\d|CIS Controls v8|NIST CSF/.test(tracks), "tracks page still describes the old engagements");
-assert.match(tracks, /GlobalConnect/);
+assert.match(tracks, /Corvane/);
+assert.doesNotMatch(tracks + readFileSync("src/app/page.tsx", "utf8"), /GlobalConnect|LearnTech/, "public pages use the fictional public names");
 assert.match(read("src/lib/billing.ts"), /25 tasks/);
 console.log("no-mentor-review: ok");

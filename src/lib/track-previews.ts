@@ -55,7 +55,7 @@ export const TRACK_PREVIEWS: Record<string, TrackPreview> = {
         standards: ["PCI DSS", "CCPA / CPRA", "ISO 27001", "SOC 2"],
       },
       {
-        id: "globalconnect", name: "GlobalConnect Customer Solutions", initials: "GC", tone: "violet",
+        id: "corvane", name: "Corvane Customer Solutions", initials: "CC", tone: "violet",
         industry: "Business Process Outsourcing", subIndustry: "Call Centers", hq: "Phoenix, Arizona",
         blurb: "Global BPO running customer-support and help-desk operations across 35 delivery centres.",
         standards: ["SOC 2", "ISO 27001", "CCPA / CPRA", "GDPR"],

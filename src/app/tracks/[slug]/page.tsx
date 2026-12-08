@@ -37,7 +37,7 @@ const COURSES: Record<string, Course> = {
     tagline: "Learn governance, risk and compliance by doing the actual work: one simulated ISO/IEC 27001 engagement, checked automatically against answer keys, with no human mentor review.",
     teaser: "",
     overview:
-      "GRC 101 takes you from zero to job-ready through one simulated enterprise engagement: you join the GRC team at GlobalConnect Customer Solutions in Manila, a fictional call-centre operator, for 12 weeks and 25 tasks, with worked examples from LearnTech Amsterdam. You don't watch lectures. You do the work of an ISO/IEC 27001 implementation team: scope and gap analysis, risk assessment and treatment, the Statement of Applicability, control testing, internal audit and certification readiness. Every step is checked automatically against answer keys held on the server. No person grades or reviews your work.",
+      "GRC 101 takes you from zero to job-ready through one simulated enterprise engagement: you join the GRC team at Corvane Customer Solutions in Manila, a fictional call-centre operator, for 12 weeks and 25 tasks, with worked examples from Corlio Amsterdam. You don't watch lectures. You do the work of an ISO/IEC 27001 implementation team: scope and gap analysis, risk assessment and treatment, the Statement of Applicability, control testing, internal audit and certification readiness. Every step is checked automatically against answer keys held on the server. No person grades or reviews your work.",
     level: "Beginner · no prior experience",
     learn: [
       "Write the ISMS scope and rate the requirements of ISO/IEC 27001 clauses 4 to 10 against what an office actually does.",
@@ -51,7 +51,7 @@ const COURSES: Record<string, Course> = {
       {
         code: "Weeks 1–2",
         title: "Foundation: the ISMS, its context and the baseline gap",
-        org: "GlobalConnect Manila · 5 tasks",
+        org: "Corvane Manila · 5 tasks",
         standard: "ISO/IEC 27001",
         tone: "indigo",
         body: "Onboard to the programme, learn the ISO/IEC 27000 family and the ISMS cycle, write the scope and process list, and rate clauses 4 to 10 in a baseline gap analysis.",
@@ -59,7 +59,7 @@ const COURSES: Record<string, Course> = {
       {
         code: "Weeks 3–6",
         title: "Policy, roles, risk, the SoA and support",
-        org: "GlobalConnect Manila · 8 tasks",
+        org: "Corvane Manila · 8 tasks",
         standard: "Clauses 5 to 7",
         tone: "emerald",
         body: "Check the information security policy, assign roles, set the risk method and treat the risks, complete the Statement of Applicability, and cover competence, awareness and documented information.",
@@ -67,7 +67,7 @@ const COURSES: Record<string, Course> = {
       {
         code: "Weeks 7–12",
         title: "Controls, audit and certification readiness",
-        org: "GlobalConnect Manila, with LearnTech worked examples · 12 tasks",
+        org: "Corvane Manila, with Corlio worked examples · 12 tasks",
         standard: "Clauses 8 to 10",
         tone: "amber",
         body: "Test access, supplier, incident, physical, technical and change controls in control sprints, measure performance, run the internal audit, hold the management review and prepare for the certification audit.",

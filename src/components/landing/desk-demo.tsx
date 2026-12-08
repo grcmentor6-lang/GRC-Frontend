@@ -49,9 +49,9 @@ const LAST = 13; // the still frame for reduced motion
 // The Onboarding record's Assignment table as the programme office fills it: two values planted wrong.
 // [field, value My Organisation holds, planted value, verdict after the check]
 const ASSIGNMENT: [string, string, string?, string?][] = [
-  ["Org A name", "GlobalConnect Customer Solutions"],
-  ["Org A home office", "Manila, Philippines", "Warsaw, Poland", "Corrected. The file had “Warsaw, Poland”. Warsaw, Poland is one of GlobalConnect's offices, but not its home office."],
-  ["Org B name", "LearnTech Educational Solutions"],
+  ["Org A name", "Corvane Customer Solutions"],
+  ["Org A home office", "Manila, Philippines", "Warsaw, Poland", "Corrected. The file had “Warsaw, Poland”. Warsaw, Poland is one of Corvane's offices, but not its home office."],
+  ["Org B name", "Corlio Learning Systems"],
   ["Org B home office", "Amsterdam, Netherlands"],
   ["Task owner of F1.2", "Policy & Governance Analyst", "Cybersecurity Program Manager", "Corrected. The file had “Cybersecurity Program Manager”. Cybersecurity Program Manager owns F1.1, the task above F1.2."],
   ["Start date", "05-OCT-2026"],
@@ -418,8 +418,8 @@ export function DeskDemo() {
                   </span>
                 </div>
                 <div className="grid grid-cols-2 border-b border-[#DDE1E8] text-[8px]">
-                  <span className="border-b-2 border-[#4338CA] px-1.5 py-1"><span className="block text-[6.5px] text-[#5B6474]">Org A · your main organisation</span><span className="block font-semibold leading-tight text-[#111827]">GlobalConnect Customer Solutions</span></span>
-                  <span className="border-l border-[#DDE1E8] px-1.5 py-1"><span className="block text-[6.5px] text-[#5B6474]">Org B · your second organisation</span><span className="block font-semibold leading-tight text-[#5B6474]">LearnTech Educational Solutions</span></span>
+                  <span className="border-b-2 border-[#4338CA] px-1.5 py-1"><span className="block text-[6.5px] text-[#5B6474]">Org A · your main organisation</span><span className="block font-semibold leading-tight text-[#111827]">Corvane Customer Solutions</span></span>
+                  <span className="border-l border-[#DDE1E8] px-1.5 py-1"><span className="block text-[6.5px] text-[#5B6474]">Org B · your second organisation</span><span className="block font-semibold leading-tight text-[#5B6474]">Corlio Learning Systems</span></span>
                 </div>
                 <div className="flex gap-2.5 border-b border-[#DDE1E8] px-1.5 text-[7.5px] text-[#5B6474]">
                   <span className="border-b-2 border-[#111827] py-0.5 font-semibold text-[#111827]">Overview</span><span className="py-0.5">Offices</span><span className="py-0.5">Standards</span><span className="py-0.5">Records</span><span className="py-0.5">Legal</span>
@@ -437,7 +437,7 @@ export function DeskDemo() {
                   <p className="text-[9px] text-[#5B6474]">Your week and your organisation</p>
                 </div>
                 <MenuRow n="Calendar" d="Weeks and exams" />
-                <MenuRow n="My Organisation" d="GlobalConnect and LearnTech profiles" target />
+                <MenuRow n="My Organisation" d="Corvane and Corlio profiles" target />
                 <MenuRow n="My Scores" d="My scores and what the certificate needs" />
               </div>
 

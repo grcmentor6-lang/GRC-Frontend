@@ -70,7 +70,7 @@ export function SiteFooter() {
         <div className="col-span-2 md:col-span-1">
           <Logo />
           <p className="mt-3 text-[12.5px] text-slate-500 leading-relaxed tracking-tight max-w-[220px]">
-            Hands-on governance, risk and compliance mentorship that gets you hired.
+            Hands-on governance, risk and compliance practice on real tasks, checked automatically.
           </p>
         </div>
         {cols.map(([title, items]) => (
