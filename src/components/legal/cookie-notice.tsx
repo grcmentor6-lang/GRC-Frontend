@@ -38,7 +38,7 @@ export function CookieNotice() {
       className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-[400px] z-[60] flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.35)] ring-1 ring-slate-200 print:hidden"
     >
       <p className="text-[13.5px] leading-snug text-slate-600">
-        We use only strictly necessary cookies, to sign you in and keep the site secure. No analytics or ads.{" "}
+        We use only strictly necessary cookies, to sign you in and keep the site secure. No tracking or ads.{" "}
         <Link href="/cookies" className="font-medium text-indigo-600 underline underline-offset-2">
           Cookie Policy
         </Link>

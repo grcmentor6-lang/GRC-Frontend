@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { CookieNotice } from "@/components/legal/cookie-notice";
+import { VisitCount } from "@/components/visit-count";
 import { IS_PRODUCTION } from "@/lib/flags";
 import { SITE_URL } from "@/lib/legal";
 
@@ -46,6 +47,7 @@ export default function RootLayout({
       <body className="min-h-full">
         {children}
         <CookieNotice />
+        <VisitCount />
       </body>
     </html>
   );

@@ -225,7 +225,8 @@ const sections: LegalSection[] = [
     body: (
       <p>
         We use only what is strictly necessary to sign you in, keep you secure and remember your place. There are no analytics or advertising
-        cookies. The full list is in the <Link href="/cookies">Cookie Policy</Link>.
+        cookies. We count visits to our public pages as a daily total on our own server: the count holds the page and the day, and nothing about
+        you. The full list is in the <Link href="/cookies">Cookie Policy</Link>.
       </p>
     ),
   },
