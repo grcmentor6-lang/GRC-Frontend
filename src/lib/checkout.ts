@@ -16,6 +16,8 @@ export interface BillingState {
   priceTier: "early" | "partner" | "standard";
   /** Early-bird seats still open, when priceTier is "early". */
   earlyLeft: number;
+  /** The last day (YYYY-MM-DD) of the early-bird price, when it ends on a date instead of after a number of seats. */
+  earlyUntil?: string | null;
   /** The partner university whose fee applies: their email is on its student list. */
   partner: string | null;
   paymentsRequired: boolean;

@@ -104,7 +104,10 @@ export default function CheckoutPage() {
       </div>
       {billing.priceTier === "early" && (
         <p data-tier="early" className="mt-1.5 text-[12.5px] text-emerald-700">
-          Early-bird price: {billing.earlyLeft} of the first 10 places left. The standard price is {FOUNDATION_PRICE}.
+          {billing.earlyUntil
+            ? `Early-bird price until ${new Date(`${billing.earlyUntil}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.`
+            : `Early-bird price: ${billing.earlyLeft} of the first 10 places left.`}{" "}
+          The standard price is {FOUNDATION_PRICE}.
         </p>
       )}
       {billing.priceTier === "partner" && (
