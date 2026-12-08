@@ -49,7 +49,7 @@ const IDENTITIES: (DeskIdentity | null)[] = [
   // The longest names of each pool (backend services/desk_identity.py), another month's mentee ID, a later Monday start.
   { menteeId: "M2611-00042", orgs: [org("A", "Pellacor Contact Services", "Pellacor"), org("B", "Tavora Education Technologies", "Tavora")], start: "2026-11-02" },
   // The shortest, and a start that is not a Monday.
-  { menteeId: "M2606-00001", orgs: [org("A", "Kestrava Contact Group", "Kestrava"), org("B", "Mindrift Education", "Mindrift")], start: "2026-11-04" },
+  { menteeId: "M2606-00001", orgs: [org("A", "Kestrava Contact Group", "Kestrava"), org("B", "Thessary Education", "Thessary")], start: "2026-11-04" },
   { menteeId: "M2612-99999", orgs: [org("A", "Larumo Customer Solutions", "Larumo"), org("B", "Pavora Learning Technologies", "Pavora")] },
 ];
 // A key holds more rows than one learner sends where the learner chooses which rows (T11.2 step 5: one Level 1 card and

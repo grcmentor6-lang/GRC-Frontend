@@ -48,7 +48,7 @@ for (const [sid, k] of Object.entries<{ options?: string[]; rows: Record<string,
 }
 
 const A = ["Corvane Customer Solutions", "Talvo Contact Services", "Ostrell CX Partners", "Quilmere Customer Care", "Brenvik Support Services", "Kestrava Contact Group", "Larumo Customer Solutions", "Pellacor Contact Services"];
-const B = ["Scholaro Educational Solutions", "Brightquill Learning", "Tavora Education Technologies", "Edunexa Learning Solutions", "Corlio Learning Systems", "Mindrift Education", "Pavora Learning Technologies", "Velora Educational Solutions"];
+const B = ["Ilmera Educational Solutions", "Lumavik Learning", "Tavora Education Technologies", "Edunexa Learning Solutions", "Corlio Learning Systems", "Thessary Education", "Pavora Learning Technologies", "Velora Educational Solutions"];
 const STARTS = ["2026-10-05", "2026-11-04", "2026-08-31", "2027-01-31", "2026-12-30"];
 const org = (key: "A" | "B", name: string) => ({ key, name, short: name.split(" ")[0], domain: `${name.split(" ")[0].toLowerCase()}.example` });
 let checked = 0, moved = 0;

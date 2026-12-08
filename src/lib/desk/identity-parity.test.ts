@@ -11,7 +11,7 @@ import { CANONICAL, calendarTerms, swapper, type DeskIdentity } from "./names";
 
 const FILE = join(import.meta.dirname, "../../../../backend/tests/fixtures/identity_vectors.json");
 const A = [["GlobalConnect Customer Solutions", "GlobalConnect"], ["Corvane Customer Solutions", "Corvane"], ["Talvo Contact Services", "Talvo"], ["Ostrell CX Partners", "Ostrell"], ["Quilmere Customer Care", "Quilmere"], ["Brenvik Support Services", "Brenvik"], ["Kestrava Contact Group", "Kestrava"], ["Larumo Customer Solutions", "Larumo"], ["Pellacor Contact Services", "Pellacor"]];
-const B = [["LearnTech Educational Solutions", "LearnTech"], ["Scholaro Educational Solutions", "Scholaro"], ["Brightquill Learning", "Brightquill"], ["Tavora Education Technologies", "Tavora"], ["Edunexa Learning Solutions", "Edunexa"], ["Corlio Learning Systems", "Corlio"], ["Mindrift Education", "Mindrift"], ["Pavora Learning Technologies", "Pavora"], ["Velora Educational Solutions", "Velora"]];
+const B = [["LearnTech Educational Solutions", "LearnTech"], ["Ilmera Educational Solutions", "Ilmera"], ["Lumavik Learning", "Lumavik"], ["Tavora Education Technologies", "Tavora"], ["Edunexa Learning Solutions", "Edunexa"], ["Corlio Learning Systems", "Corlio"], ["Thessary Education", "Thessary"], ["Pavora Learning Technologies", "Pavora"], ["Velora Educational Solutions", "Velora"]];
 const org = (key: "A" | "B", [name, short]: string[]) => ({ key, name, short, domain: `${short.toLowerCase()}.example` });
 
 // Every kind of term, in the places content puts them, and the near misses that must not move.

@@ -1,7 +1,7 @@
 // A learner whose organisations are renamed (names.ts) must find the same cells right as the canonical learner: every
 // click-the-cell question (STUDY) has its answer row, and every register sees the same rows as the learner's own.
 // The content is rewritten in place to the learner's names, so code comparing a row with a fixed canonical name
-// silently never matched (T3.2 step 3, 30 Nov 2026: "Mindrift" on screen, "LearnTech" in the check).
+// silently never matched (T3.2 step 3, 30 Nov 2026: "Thessary" on screen, "LearnTech" in the check).
 // Run: npx tsx src/lib/desk/renamed-identity.test.ts
 import assert from "node:assert/strict";
 import { setDeskIdentity } from "./names";
@@ -12,7 +12,7 @@ const ME = {
   menteeId: "M2606-00001",
   orgs: [
     { key: "A" as const, name: "Corvane Customer Solutions", short: "Corvane", domain: "corvane.example" },
-    { key: "B" as const, name: "Mindrift Educational Solutions", short: "Mindrift", domain: "mindrift.example" },
+    { key: "B" as const, name: "Thessary Educational Solutions", short: "Thessary", domain: "thessary.example" },
   ],
 };
 const desk = { mentee: "M2610-00001", tasks: {}, order: [], tp: {} } as unknown as Desk;

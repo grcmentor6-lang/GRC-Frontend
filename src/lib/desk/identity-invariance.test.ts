@@ -21,7 +21,7 @@ import { DECISION_CONTEXT } from "./decision-context";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const POOL_A = [["GlobalConnect Customer Solutions", "GlobalConnect"], ["Corvane Customer Solutions", "Corvane"], ["Talvo Contact Services", "Talvo"], ["Ostrell CX Partners", "Ostrell"], ["Quilmere Customer Care", "Quilmere"], ["Brenvik Support Services", "Brenvik"], ["Kestrava Contact Group", "Kestrava"], ["Larumo Customer Solutions", "Larumo"], ["Pellacor Contact Services", "Pellacor"]];
-const POOL_B = [["LearnTech Educational Solutions", "LearnTech"], ["Scholaro Educational Solutions", "Scholaro"], ["Brightquill Learning", "Brightquill"], ["Tavora Education Technologies", "Tavora"], ["Edunexa Learning Solutions", "Edunexa"], ["Corlio Learning Systems", "Corlio"], ["Mindrift Education", "Mindrift"], ["Pavora Learning Technologies", "Pavora"], ["Velora Educational Solutions", "Velora"]];
+const POOL_B = [["LearnTech Educational Solutions", "LearnTech"], ["Ilmera Educational Solutions", "Ilmera"], ["Lumavik Learning", "Lumavik"], ["Tavora Education Technologies", "Tavora"], ["Edunexa Learning Solutions", "Edunexa"], ["Corlio Learning Systems", "Corlio"], ["Thessary Education", "Thessary"], ["Pavora Learning Technologies", "Pavora"], ["Velora Educational Solutions", "Velora"]];
 // The pools are backend/app/services/desk_identity.py's; a drift there fails test_desk_identity's twin of this check.
 const org = (key: "A" | "B", [name, short]: string[]) => ({ key, name, short, domain: `${short.toLowerCase()}.example` });
 const who = (a: number, b: number, menteeId = "M2606-00042", start?: string): DeskIdentity => ({ menteeId, orgs: [org("A", POOL_A[a]), org("B", POOL_B[b])], ...(start ? { start } : {}) });
