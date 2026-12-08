@@ -60,7 +60,7 @@ export function LegalPage({ path, title, intro, sections }: { path: string; titl
             {sections.map((s, i) => (
               <section key={s.id} id={s.id} className="scroll-mt-28 pt-8">
                 <h2 className="text-[19px] md:text-[21px] font-semibold tracking-[-0.02em] text-slate-900">
-                  <span className="mr-2 font-mono text-[14px] text-slate-400">{i + 1}</span>
+                  <span className="mr-2 font-mono text-[14px] text-slate-500">{i + 1}</span>
                   {s.title}
                 </h2>
                 <div className="mt-3 space-y-3 text-[15px] leading-[1.7] text-slate-700 [&_a]:text-indigo-600 [&_a]:underline [&_a]:underline-offset-2 [&_li]:pl-1 [&_strong]:font-semibold [&_strong]:text-slate-900 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">

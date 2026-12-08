@@ -220,7 +220,7 @@ function PasswordPanel() {
               <span className={`w-4 h-4 rounded-full flex items-center justify-center ${r.ok ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-300"}`}>
                 <Icon name="check" size={11} strokeWidth={2.5} />
               </span>
-              <span className={r.ok ? "text-slate-600" : "text-slate-400"}>{r.label}</span>
+              <span className={r.ok ? "text-slate-600" : "text-slate-500"}>{r.label}</span>
             </li>
           ))}
           {confirm.length > 0 && !match && (
@@ -409,9 +409,9 @@ function BillingPanel() {
                 <div className="min-w-0">
                   <div className="text-[13.5px] font-semibold tracking-tight text-slate-900 flex items-center gap-1.5">
                     {p.programCode}
-                    <span className="font-normal text-slate-400">· {p.name}</span>
+                    <span className="font-normal text-slate-500">· {p.name}</span>
                   </div>
-                  <div className="text-[11.5px] text-slate-400">{p.cycle}</div>
+                  <div className="text-[11.5px] text-slate-500">{p.cycle}</div>
                 </div>
               </div>
               <p className="text-[12px] text-slate-500 mt-2.5 leading-snug">{p.blurb}</p>
@@ -481,7 +481,7 @@ export default function SettingsPage() {
                 </span>
                 <span className="min-w-0">
                   <span className={`block text-[13.5px] tracking-tight ${on ? "font-semibold text-slate-900" : "font-medium text-slate-700"}`}>{t.label}</span>
-                  <span className="block text-[11.5px] text-slate-400 mt-0.5 leading-snug">{t.desc}</span>
+                  <span className="block text-[11.5px] text-slate-500 mt-0.5 leading-snug">{t.desc}</span>
                 </span>
               </button>
             );

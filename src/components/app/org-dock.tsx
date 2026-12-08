@@ -297,7 +297,7 @@ function DockItem({ row, current, href, onBrief, onList, onTip, onTipEnd }: {
           onClick={onBrief}
           aria-label={`About ${org.name}`}
           title="Organisation briefing"
-          className="focus-ring absolute right-[7px] top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-[#d9d9e7] bg-white text-[#8a8ba3] transition-colors hover:border-[#d2ccff] hover:bg-[#efedff] hover:text-[#5b4fe9]"
+          className="focus-ring absolute right-[7px] top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border border-[#d9d9e7] bg-white text-[#6b6c85] transition-colors hover:border-[#d2ccff] hover:bg-[#efedff] hover:text-[#5b4fe9]"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
             <path d="M12 11v6" />

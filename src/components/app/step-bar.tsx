@@ -110,7 +110,7 @@ export function StepBar({ code, eyebrow, title, watch, done, score, onScore, act
       {/* The title is the way back: the reason it is up here is that the top of the page is gone. */}
       <button onClick={toTop} tabIndex={tab} title={`${title} (back to top)`} className="group flex min-w-0 flex-1 flex-col gap-[3px] rounded-lg text-left">
         {eyebrow && (
-          <span className="truncate font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-[#8a8ba3]">
+          <span className="truncate font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-[#6b6c85]">
             {code ? `${label} ${code} · ${eyebrow}` : eyebrow}
           </span>
         )}
@@ -139,7 +139,7 @@ export function StepBar({ code, eyebrow, title, watch, done, score, onScore, act
         tabIndex={tab}
         aria-label="Back to top"
         title="Back to top"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-[#8a8ba3] transition-colors hover:bg-[#efedff] hover:text-[#5b4fe9]"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-[#6b6c85] transition-colors hover:bg-[#efedff] hover:text-[#5b4fe9]"
       >
         <Icon name="arrowLeft" size={16} className="rotate-90" />
       </button>

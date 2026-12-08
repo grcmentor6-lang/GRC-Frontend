@@ -318,23 +318,23 @@ function ProgramProgress() {
           <span className="text-[12.5px] leading-none text-[#4b4c63]">
             <b className="mr-0.5 text-[15px] font-semibold tracking-[-0.01em] text-[#191a2c]">{pct}%</b> of GRC 101
           </span>
-          <span className="text-[11.5px] leading-none text-[#8a8ba3]">
+          <span className="text-[11.5px] leading-none text-[#6b6c85]">
             <b className="font-semibold tabular-nums text-[#4b4c63]">{done}</b> of {acts} steps done
           </span>
         </span>
-        <Icon name="chevronDown" size={14} className={`hidden text-[#8a8ba3] transition-transform duration-200 lg:block ${open ? "rotate-180" : ""}`} />
+        <Icon name="chevronDown" size={14} className={`hidden text-[#6b6c85] transition-transform duration-200 lg:block ${open ? "rotate-180" : ""}`} />
       </button>
 
       <DropdownPanel open={open} className="fixed inset-x-3 top-[68px] p-4 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2.5 sm:w-[330px]">
         <div className="flex items-center gap-3.5">
           <Gauge pct={pct} size={72} stroke={3}>
             <span className="whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-[#191a2c]">
-              {pct}<small className="text-[11px] font-medium text-[#8a8ba3]">%</small>
+              {pct}<small className="text-[11px] font-medium text-[#6b6c85]">%</small>
             </span>
           </Gauge>
           <span>
             <b className="block text-[15px] font-semibold text-[#191a2c]">GRC 101 progress</b>
-            <small className="mt-0.5 block text-[12.5px] text-[#8a8ba3]">Steps completed on the Working Desk</small>
+            <small className="mt-0.5 block text-[12.5px] text-[#6b6c85]">Steps completed on the Working Desk</small>
           </span>
         </div>
 
@@ -358,7 +358,7 @@ function ProgramProgress() {
               <CertIcon size={10} />
             </span>
           </div>
-          <div className="relative mt-2.5 h-3.5 text-[11px] text-[#8a8ba3]">
+          <div className="relative mt-2.5 h-3.5 text-[11px] text-[#6b6c85]">
             <span className="absolute left-0">0</span>
             <span className="absolute left-1/4 -translate-x-1/2">25%</span>
             <span className="absolute left-1/2 -translate-x-1/2">50%</span>
@@ -369,14 +369,14 @@ function ProgramProgress() {
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-[#f3f3f9] px-3 py-2.5">
-            <small className="block text-[11.5px] text-[#8a8ba3]">Steps done</small>
+            <small className="block text-[11.5px] text-[#6b6c85]">Steps done</small>
             <b className="my-[3px] block text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#191a2c]">{done}</b>
-            <span className="whitespace-nowrap text-[11.5px] text-[#8a8ba3]">of {acts}</span>
+            <span className="whitespace-nowrap text-[11.5px] text-[#6b6c85]">of {acts}</span>
           </div>
           <div className="rounded-xl bg-[#f3f3f9] px-3 py-2.5">
-            <small className="block text-[11.5px] text-[#8a8ba3]">Left to go</small>
+            <small className="block text-[11.5px] text-[#6b6c85]">Left to go</small>
             <b className="my-[3px] block text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#191a2c]">{acts - done}</b>
-            <span className="whitespace-nowrap text-[11.5px] text-[#8a8ba3]">
+            <span className="whitespace-nowrap text-[11.5px] text-[#6b6c85]">
               {next ? `${next}% at step ${Math.ceil((acts * next) / 100)}` : "All steps done"}
             </span>
           </div>
@@ -410,7 +410,7 @@ function DashTopBar({ openMobile }: { openMobile: () => void }) {
         <Link href="/app" aria-label="GRC 101 Foundations, home" className="focus-ring hidden shrink-0 items-center gap-2.5 no-underline md:flex">
           <span className="hidden leading-tight min-[1140px]:block">
             <b className="block text-[14.5px] font-semibold tracking-[-0.005em] text-[#191a2c]">GRC 101</b>
-            <small className="block text-[12px] text-[#8a8ba3]">Foundations</small>
+            <small className="block text-[12px] text-[#6b6c85]">Foundations</small>
           </span>
         </Link>
 

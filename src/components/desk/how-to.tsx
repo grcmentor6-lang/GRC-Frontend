@@ -84,7 +84,7 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
         </span>
       </div>
       <div
-        role="row"
+        aria-hidden="true"
         className={`${cols} border-b border-[#DDE1E8] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]`}
       >
         <span className={`${cell} py-2 text-center`}>#</span>
@@ -422,7 +422,7 @@ function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: bo
               <span className="block text-[12px] text-indigo-700">{done ? "Done in" : checked ? "Do this step in" : "Opens once you check your answer"}</span>
               <span className="block text-[14px] font-semibold text-slate-900">{/* Plain here: the row's Where column already carries the path's chip. */}
                 {rmfTable(s) !== null ? `Onboarding record, ${/checked against/.test(s.o) ? "checking against" : "copying from"} ${s.tool}` : s.tool}</span>
-              <span className="block text-[12px] text-slate-500">Done when: {s.o}</span>
+              <span className="block text-[12px] text-slate-600">Done when: {s.o}</span>
             </span>
             <span className="flex items-center gap-2">
               {done ? (

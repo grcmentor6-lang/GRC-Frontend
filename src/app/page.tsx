@@ -32,7 +32,7 @@ const INDUSTRIES: { label: string; icon: IconName; tone: string; image: string; 
 // Every line here is a claim about the product as it ships: the Working Desk, 25 tasks over
 // 12 weeks, checked automatically against the answer key (no human mentor review) (backend/app/services/desk_record.py). Keep it that way.
 const PROGRAM: { title: string; icon: IconName; tone: string; body: string }[] = [
-  { title: "Real-world task experience", icon: "desk", tone: "indigo", body: "Join a Group GRC Office and work real tasks for GlobalConnect Customer Solutions, a call-centre operator in Manila — real files, inboxes, registers and policies, not slides." },
+  { title: "Real-world task experience", icon: "desk", tone: "indigo", body: "Join a Group GRC Office and work real tasks for GlobalConnect Customer Solutions, a fictional call-centre operator in Manila: real files, inboxes, registers and policies, not slides." },
   { title: "A 12-week working rhythm", icon: "calendar", tone: "violet", body: "Pick your start date and your plan sets a due date for every task, week by week, like a real engagement." },
   { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "Make 113 practitioner calls on access, privacy, risk and evidence — and see which option a professional would back, and why." },
   { title: "Feedback on every step", icon: "history", tone: "amber", body: "Each check tells you what you got right and what you missed, and every step is checked automatically against an answer key held on the server. No person grades your work." },

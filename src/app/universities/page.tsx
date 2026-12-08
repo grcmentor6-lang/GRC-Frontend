@@ -370,13 +370,13 @@ function Assessment() {
         <div className="mt-4 grid md:grid-cols-[1.1fr_1fr] gap-4">
           <div className="rounded-2xl bg-[#F4F5F8] px-6 py-5">
             <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">No person grades student work</div>
-            <p className="mt-1 text-[13.5px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
+            <p className="mt-1 text-[13.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
               A cohort of 30 and a cohort of 300 are checked the same way, and no student waits on a reviewer. You are not asked to supply markers or mentors.
             </p>
           </div>
           <div className="rounded-2xl bg-[#F4F5F8] px-6 py-5">
             <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">A certificate that can be verified</div>
-            <p className="mt-1 text-[13.5px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
+            <p className="mt-1 text-[13.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
               Issued only at 100% completion, with a public verification link and a three-year validity.
             </p>
           </div>
@@ -409,7 +409,7 @@ function Roles() {
                 </div>
               ))}
             </div>
-            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-500">
+            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-600">
               Your role complements your existing academic activities. It doesn&apos;t replace or change your curriculum, examinations, assessment or award requirements.
             </p>
           </div>
@@ -496,7 +496,7 @@ function Costs() {
                 <li key={c} className="flex items-start gap-2.5 text-[14px] text-slate-700 tracking-tight"><Check />{c}</li>
               ))}
             </ul>
-            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-500">
+            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-600">
               The payer, invoicing, taxes, payment schedule and refund or cancellation terms are confirmed in the partnership agreement.
             </p>
           </div>
@@ -511,11 +511,11 @@ function Costs() {
                 <div key={t} className="rounded-[14px] bg-[#f3f4fb] p-[18px] ring-1 ring-indigo-100">
                   <span className="grid h-7 w-7 place-items-center rounded-lg bg-white font-mono text-[12px] font-semibold text-indigo-600 ring-1 ring-indigo-100">{i + 1}</span>
                   <div className="mt-3 text-[14.5px] font-semibold tracking-tight text-slate-900">{t}</div>
-                  <div className="mt-1 text-[13px] leading-relaxed tracking-tight text-slate-500">{d}</div>
+                  <div className="mt-1 text-[13px] leading-relaxed tracking-tight text-slate-600">{d}</div>
                 </div>
               ))}
             </div>
-            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-500">
+            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-600">
               We keep the qualifying enrolment records and calculate your incentive during the cohort review, then issue an incentive statement for the cohort.
             </p>
           </div>
@@ -552,8 +552,8 @@ function Pathway() {
           {INTERNSHIP.map((s, i) => (
             <div key={s.label} className={`border-b border-slate-100 p-6 sm:border-b-0 sm:border-r last:border-0 ${i === INTERNSHIP.length - 1 ? "bg-[#F4F5F8]" : ""}`}>
               <div className="text-[30px] font-semibold leading-none tracking-[-0.035em] text-slate-900">{s.big}</div>
-              <div className="mt-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">{s.label}</div>
-              <div className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">{s.note}</div>
+              <div className="mt-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-600">{s.label}</div>
+              <div className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">{s.note}</div>
             </div>
           ))}
         </div>

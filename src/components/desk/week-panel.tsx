@@ -212,7 +212,7 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
                       <OrgMarks org={t.org} orgs={desk.orgs} />
                     </span>
                     <span className="block text-balance text-[14.5px] font-semibold leading-[1.35] tracking-[-0.005em] text-[#111827]">{t.title}</span>
-                    <span className="mt-[7px] flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] tabular-nums text-[#6B7280]">
+                    <span className="mt-[7px] flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] tabular-nums text-[#5B6474]">
                       {d ? (
                         <span className={ON_LIGHT[d.level]} title={d.title}>{d.text}</span>
                       ) : (

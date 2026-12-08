@@ -655,7 +655,7 @@ export const openKc = (id: string) => {
 export function KcChip({ id }: { id: string }) {
   const { desk, progress, free } = useDesk();
   const s = kcStatus(desk, progress, id, free);
-  const cls = s.tone === "done" ? "bg-[#DCFCE7] text-[#15803D]" : s.tone === "open" ? "bg-[#EEF0FF] text-[#3730A3]" : "bg-[#F3F4F6] text-[#6B7280]";
+  const cls = s.tone === "done" ? "bg-[#DCFCE7] text-[#15803D]" : s.tone === "open" ? "bg-[#EEF0FF] text-[#3730A3]" : "bg-[#F3F4F6] text-[#5B6474]";
   return <span data-kc-chip={s.tone} title={s.why ?? undefined} className={`shrink-0 whitespace-nowrap rounded-full px-[9px] py-1 text-[11px] font-semibold tabular-nums ${cls}`}>{s.label}</span>;
 }
 

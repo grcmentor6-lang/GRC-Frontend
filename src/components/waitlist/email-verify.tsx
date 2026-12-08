@@ -76,7 +76,7 @@ export function EmailVerify({
         <Icon name="mail" size={16} /> {hook.busy ? "Sending…" : "Verify email address"}
       </button>
       {hook.error && <p className="mt-2 text-[11.5px] text-rose-600 text-center">{hook.error}</p>}
-      {!emailOk && <p className="mt-1.5 text-[11px] text-slate-400 text-center">Enter your email above first.</p>}
+      {!emailOk && <p className="mt-1.5 text-[11px] text-slate-500 text-center">Enter your email above first.</p>}
     </div>
   );
 }

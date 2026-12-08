@@ -110,7 +110,7 @@ function TrackPreviewSection({ preview, code }: { preview: TrackPreview; code?: 
                   <span className={`inline-flex items-center gap-1 h-[19px] px-1.5 rounded-md text-[10px] font-medium tracking-tight ring-1 ${LRN_CHIP[o.tone] ?? LRN_CHIP.indigo}`}>
                     <Icon name="briefcase" size={10} /> {o.industry}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 tracking-tight truncate">
+                  <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-500 tracking-tight truncate">
                     <Icon name="mapPin" size={10} className="shrink-0" /> {o.hq}
                   </span>
                 </div>
@@ -372,7 +372,7 @@ export default function DashboardPage() {
       </Reveal>
       )}
 
-      <div className="text-center text-[11px] text-slate-400 pt-2 pb-4">grcmentor · {program?.title ?? "GRC 101 · Foundations"}</div>
+      <div className="text-center text-[11px] text-slate-500 pt-2 pb-4">grcmentor · {program?.title ?? "GRC 101 · Foundations"}</div>
     </div>
   );
 }

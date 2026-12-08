@@ -193,7 +193,7 @@ export default function WaitlistPage() {
                     className={`flex-1 h-8 rounded-lg text-[12.5px] font-medium tracking-tight transition-colors ${
                       audience === a
                         ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200/70"
-                        : "text-slate-500 hover:text-slate-700"
+                        : "text-slate-600 hover:text-slate-800"
                     }`}
                   >
                     {a === "student" ? "Individual" : "University"}
@@ -213,7 +213,7 @@ export default function WaitlistPage() {
                   <div className="flex items-baseline justify-between gap-3">
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-[30px] font-semibold tracking-[-0.03em] tabular-nums leading-none text-slate-900">{FOUNDATION_PRICE}</span>
-                      <span className="text-[12.5px] font-semibold text-slate-400">USD</span>
+                      <span className="text-[12.5px] font-semibold text-slate-500">USD</span>
                     </div>
                     <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 bg-white ring-1 ring-slate-200/70 rounded-full px-2 py-1">
                       GRC 101
@@ -235,7 +235,7 @@ export default function WaitlistPage() {
                 <div className="mt-5">
                   <LinkedInGate identity={li.identity} onStart={() => li.begin(form)} />
                   {!verified && (
-                    <p className="mt-2 text-[11.5px] text-slate-400 text-center">
+                    <p className="mt-2 text-[11.5px] text-slate-500 text-center">
                       Verify your identity with LinkedIn to join.
                     </p>
                   )}
@@ -340,7 +340,7 @@ export default function WaitlistPage() {
                       : "Enrol now"}
                 </PrimaryBtn>
               </form>
-              <p className="mt-4 text-center text-[11.5px] text-slate-400">
+              <p className="mt-4 text-center text-[11.5px] text-slate-500">
                 {audience === "university"
                   ? "We'll only use your details to discuss the partnership programme."
                   : "We'll only use your details to invite you to early access."}

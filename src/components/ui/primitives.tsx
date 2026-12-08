@@ -130,7 +130,7 @@ export function SectionHead({
       </h2>
       {sub && (
         <p
-          className={`mt-3 text-[14.5px] leading-relaxed tracking-tight ${dark ? "text-slate-300" : "text-slate-500"}`}
+          className={`mt-3 text-[14.5px] leading-relaxed tracking-tight ${dark ? "text-slate-300" : "text-slate-600"}`}
           style={{ textWrap: "pretty" }}
         >
           {sub}

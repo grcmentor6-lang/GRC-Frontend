@@ -83,7 +83,7 @@ export function SiteFooter() {
                     {l}
                   </Link>
                 ) : (
-                  <span key={l} className="px-1 py-0.5 text-[13px] text-slate-400 tracking-tight">{l}</span>
+                  <span key={l} className="px-1 py-0.5 text-[13px] text-slate-500 tracking-tight">{l}</span>
                 )
               )}
             </div>

@@ -164,7 +164,7 @@ export default function SignUpPage() {
                   <span className={`w-4 h-4 rounded-full flex items-center justify-center ${r.ok ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-300"}`}>
                     <Icon name="check" size={10} strokeWidth={2.5} />
                   </span>
-                  <span className={r.ok ? "text-slate-600" : "text-slate-400"}>{r.label}</span>
+                  <span className={r.ok ? "text-slate-600" : "text-slate-500"}>{r.label}</span>
                 </li>
               ))}
             </ul>
@@ -186,7 +186,7 @@ export default function SignUpPage() {
             </Field>
             <Field label="Access code">
               <TextInput icon="lock" type="text" autoComplete="off" required value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="Invite-only — enter your access code" />
-              <span className="mt-1.5 block text-[11.5px] text-slate-400">grcmentor is invite-only during early access. Don&apos;t have a code? Ask whoever invited you.</span>
+              <span className="mt-1.5 block text-[11.5px] text-slate-500">grcmentor is invite-only during early access. Don&apos;t have a code? Ask whoever invited you.</span>
             </Field>
             <PrimaryBtn type="submit" disabled={busy || !passOk || !passwordsMatch || !accessCode.trim()} className="w-full">
               {busy ? "Sending code…" : "Continue"}
