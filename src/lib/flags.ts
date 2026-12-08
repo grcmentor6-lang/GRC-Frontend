@@ -5,7 +5,7 @@
  * the safe value when NEXT_PUBLIC_APP_ENV=production. next.config.ts refuses to build production with a test
  * shortcut on. The backend enforces each switch on its own side too: hiding a page here is never the protection.
  */
-export const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV ?? "development";
+export const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV ?? "production";
 export const IS_PRODUCTION = APP_ENV === "production";
 
 /** "1" on, "0" off, unset: on outside production and off in production. */

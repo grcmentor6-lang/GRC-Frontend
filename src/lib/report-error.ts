@@ -51,7 +51,7 @@ export function reportError(err: unknown, where: string): void {
     if (!url || sent >= MAX_PER_PAGE || NOISE.test(message)) return;
     sent++;
     const page = `${location.origin}${location.pathname}${location.hash}`;
-    const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NEXT_PUBLIC_APP_ENV ?? "development";
+    const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NEXT_PUBLIC_APP_ENV ?? "production";
     // No Content-Type header: a plain-text POST needs no CORS preflight. keepalive: sent even as the page unloads.
     void fetch(url, { method: "POST", body: envelope(err, where, page, environment, crypto.randomUUID().replace(/-/g, "")), keepalive: true }).catch(() => {});
   } catch {

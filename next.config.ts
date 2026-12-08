@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 // development address cannot be fixed by a restart: refuse to build it at all (the backend refuses to start the same
 // way). Every problem is listed at once. See .env.production.example.
 function productionProblems(env: NodeJS.ProcessEnv): string[] {
-  if (env.NEXT_PUBLIC_APP_ENV !== "production") return [];
+  if ((env.NEXT_PUBLIC_APP_ENV ?? "production") !== "production") return [];
   const out: string[] = [];
   const api = env.NEXT_PUBLIC_API_BASE_URL ?? "";
   if (!api.startsWith("https://") || /localhost|127\.0\.0\.1|onrender\.com/.test(api)) {
@@ -18,7 +18,7 @@ function productionProblems(env: NodeJS.ProcessEnv): string[] {
 
 const problems = productionProblems(process.env);
 if (problems.length) {
-  throw new Error(`NEXT_PUBLIC_APP_ENV=production refused to build:\n  - ${problems.join("\n  - ")}`);
+  throw new Error(`A production build (NEXT_PUBLIC_APP_ENV unset or "production"; testing sets it to "development") was refused:\n  - ${problems.join("\n  - ")}`);
 }
 
 // Content-Security-Policy, built from what the app loads: its own bundle and self-hosted fonts (next/font), the API

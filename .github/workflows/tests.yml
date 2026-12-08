@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch: {}
 
+# Unset means production; the tests exercise the testing behaviour unless they set it themselves.
+env:
+  NEXT_PUBLIC_APP_ENV: development
+
 jobs:
   checks:
     name: Types, lint and test scripts
