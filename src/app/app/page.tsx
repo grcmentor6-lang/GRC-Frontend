@@ -307,7 +307,7 @@ export default function DashboardPage() {
         </Reveal>
       )}
 
-      {!locked && !noStart && state === "ready" && <MentorSessions start={start} />}
+      {!locked && !noStart && state === "ready" && user?.mentorSessions && <MentorSessions start={start} bookingUrl={user.mentorBookingUrl} />}
 
       {locked && trackPreview &&<TrackPreviewSection key={programId} preview={trackPreview} code={program?.code} />}
 
