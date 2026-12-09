@@ -37,6 +37,7 @@ export const CURRENT_PLAN: BillingPlanContent = {
   features: [
     "Complete GRC 101 engagement (25 tasks, 12 weeks)",
     "Automated checking against answer keys on every step",
+    "3 one-to-one sessions with a human mentor (30 min on Microsoft Teams, after weeks 4, 8 and 12)",
     "Auto-compiled CV, badges & certificate",
     "Job matching from your executed work",
   ],

@@ -32,7 +32,8 @@ export const SCORES_SHOWN = true;
 
 /** The support model, stated as it is (owner, 26 Nov 2026: no mentor review; 27 Nov: a 24-hour email reply when stuck). */
 export const SUPPORT_LINES = {
-  live: "No person chats with you or reviews your work. Every brief, note and message is pre-written, your work is checked automatically, and the AI mentor (bottom right) is software.",
+  // 9 Dec 2026: three booked calls with a human mentor (components/app/mentor-sessions.tsx). Still nobody grades.
+  live: "No person grades or reviews your work. Every brief, note and message is pre-written, your work is checked automatically, and the AI mentor (bottom right) is software. You do get three one-to-one sessions with a human mentor, 30 minutes on Microsoft Teams after weeks 4, 8 and 12, booked from your Dashboard, to clear doubts.",
   help: "Help with this step (the ? on a step) gives the note and references for it.",
 };
 

@@ -25,6 +25,7 @@ import { firstAction, inFirstWeek } from "@/lib/desk/first-week";
 import { CatchUpCard } from "@/components/desk/catch-up";
 import { dueDate, fmtDay } from "@/lib/desk/model";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
+import { MentorSessions } from "@/components/app/mentor-sessions";
 
 /** Counts a number up from 0 on mount (respects reduced motion). */
 function CountUp({ value }: { value: number }) {
@@ -306,7 +307,9 @@ export default function DashboardPage() {
         </Reveal>
       )}
 
-      {locked && trackPreview && <TrackPreviewSection key={programId} preview={trackPreview} code={program?.code} />}
+      {!locked && !noStart && state === "ready" && <MentorSessions start={start} />}
+
+      {locked && trackPreview &&<TrackPreviewSection key={programId} preview={trackPreview} code={program?.code} />}
 
       {!locked && (
       <Reveal delay={0.16}>

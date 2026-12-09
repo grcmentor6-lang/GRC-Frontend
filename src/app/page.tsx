@@ -36,6 +36,7 @@ const PROGRAM: { title: string; icon: IconName; tone: string; body: string }[] =
   { title: "A 12-week working rhythm", icon: "calendar", tone: "violet", body: "Pick your start date and your plan sets a due date for every task, week by week, like a real engagement." },
   { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "Make 113 practitioner calls on access, privacy, risk and evidence — and see which option a professional would back, and why." },
   { title: "Feedback on every step", icon: "history", tone: "amber", body: "Each check tells you what you got right and what you missed, and every step is checked automatically against an answer key held on the server. No person grades your work." },
+  { title: "One-to-one with a human mentor", icon: "chat", tone: "indigo", body: "Three 30-minute sessions on Microsoft Teams, one after every four weeks, to clear your doubts and deepen your understanding." },
   { title: "Real, measurable impact", icon: "chart", tone: "rose", body: "Completed work compiles into a CV, credential badges and a verifiable certificate that proves capability." },
 ];
 
