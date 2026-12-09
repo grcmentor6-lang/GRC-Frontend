@@ -36,20 +36,20 @@ const PROGRAM: { title: string; icon: IconName; tone: string; body: string }[] =
   { title: "A 12-week working rhythm", icon: "calendar", tone: "violet", body: "Pick your start date and your plan sets a due date for every task, week by week, like a real engagement." },
   { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "Make 113 practitioner calls on access, privacy, risk and evidence — and see which option a professional would back, and why." },
   { title: "Feedback on every step", icon: "history", tone: "amber", body: "Each check tells you what you got right and what you missed, and every step is checked automatically against an answer key held on the server. No person grades your work." },
-  { title: "One-to-one with a human mentor", icon: "chat", tone: "indigo", body: "Three 30-minute sessions on Microsoft Teams, one after every four weeks, to clear your doubts and deepen your understanding." },
   { title: "Real, measurable impact", icon: "chart", tone: "rose", body: "Completed work compiles into a CV, credential badges and a verifiable certificate that proves capability." },
 ];
 
 const TRACKS = [
-  { code: "GRC 101", title: "Foundations", years: "GRC Analyst · 0–2 years", price: FOUNDATION_PRICE, prep: "Prepares you for ISO/IEC 27001 Lead Implementer", body: "Works an ISO/IEC 27001 management system end to end: scope, gap analysis, risk, controls, internal audit and certification readiness." },
-  { code: "GRC 301", title: "Advanced", years: "GRC Specialist · 2–4 years", price: null, prep: null, body: "Leads risk assessments and assurance engagements across frameworks, manages third-party risk, and drives remediation to closure." },
-  { code: "GRC 501", title: "Leadership", years: "GRC Leader · 5+ years", price: null, prep: null, body: "Sets GRC strategy, designs the operating model, and reports risk posture to the board and executive leadership." },
+  { code: "GRC 101", title: "Foundations", years: "GRC Analyst · 0–2 years", price: FOUNDATION_PRICE, prep: "Prepares you for ISO/IEC 27001 Lead Implementer", mentor: "3 one-to-one sessions with a human mentor", body: "Works an ISO/IEC 27001 management system end to end: scope, gap analysis, risk, controls, internal audit and certification readiness." },
+  { code: "GRC 301", title: "Advanced", years: "GRC Specialist · 2–4 years", price: null, prep: null, mentor: null, body: "Leads risk assessments and assurance engagements across frameworks, manages third-party risk, and drives remediation to closure." },
+  { code: "GRC 501", title: "Leadership", years: "GRC Leader · 5+ years", price: null, prep: null, mentor: null, body: "Sets GRC strategy, designs the operating model, and reports risk posture to the board and executive leadership." },
 ];
 
 const FAQS: FaqEntry[] = [
   { q: "Who is the GRC mentorship programme for?", a: "Anyone starting or growing a career in governance, risk and compliance — students, career-changers and early-career analysts who want hands-on, job-ready experience." },
   { q: "Do I need prior experience?", a: "No. GRC 101 starts from the foundations and assumes no background; the advanced tracks build on the work you complete." },
   { q: "How does the programme actually work?", a: "You join the Group GRC Office of a simulated company and work on one engagement, ISO/IEC 27001 certification readiness at Corvane Customer Solutions in Manila, over 12 weeks and 25 tasks, with worked examples from a second organisation, Corlio. Each task is a short set of steps — check a file, make a decision, fill in a register, answer an inbox message — and every step gives you feedback. Everything is checked automatically against answer keys held on the server, and there is no human mentor review." },
+  { q: "Will I talk to a real person?", a: "Yes. GRC 101 includes three one-to-one sessions with a human mentor: 30 minutes each on Microsoft Teams, one after week 4, one after week 8 and one after week 12. You book a time that suits you from your Dashboard and bring your doubts and questions. The mentor does not grade your work; that stays automated." },
   { q: "Which standards and frameworks will I learn?", a: "GRC 101 is built on ISO/IEC 27001:2022 alone, worked through every task of the engagement. Other standards and frameworks, such as SOC 2, GDPR, NIS2, PCI DSS and HIPAA, come in GRC 301 and GRC 501." },
   { q: "Will this help me get hired?", a: "Yes. Your completed work compiles into a CV, credential badges and a verifiable certificate, and the Career page shows how much of each typical entry-level GRC role your work already covers, with a live search for openings." },
   { q: "How long does each track take?", a: "GRC 101 runs on a 12-week plan that starts on the date you choose." },
@@ -204,6 +204,59 @@ function Program() {
   );
 }
 
+// The three calls with a human mentor (owner, 9 Dec 2026), as their own band: the one place a person is part of
+// GRC 101. They are for doubts; nothing here may say the mentor grades or reviews work (lib/no-mentor-review.test.ts).
+const MENTOR_SESSIONS: [string, string, string][] = [
+  ["Week 4", "Your first month", "Bring what did not click in the early tasks and get it explained by someone who does this work."],
+  ["Week 8", "The hard calls", "Talk through the decisions you found difficult and how a practitioner would reason about them."],
+  ["Week 12", "The finish", "Questions on your whole engagement, and where to take it next in your career."],
+];
+
+function Mentor() {
+  return (
+    <section id="mentor" className="scroll-mt-20 bg-[#f3f4fb]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pb-20">
+        <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-14 items-center rounded-3xl bg-white ring-1 ring-slate-200/70 shadow-card px-7 py-10 md:px-12 md:py-12">
+          <div>
+            <div className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-emerald-50 ring-1 ring-emerald-200 text-[12px] font-semibold tracking-tight text-emerald-700">
+              <Icon name="chat" size={13} /> Included in GRC 101
+            </div>
+            <h2 className="mt-4 text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] text-slate-900" style={{ textWrap: "balance" }}>
+              Three one-to-one sessions with a <span className="text-emerald-600">human mentor</span>
+            </h2>
+            <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed tracking-tight text-slate-500" style={{ textWrap: "pretty" }}>
+              The work is checked automatically, but you are not left alone with it. Every four weeks you sit down with a GRC mentor, face to face on a call, to clear your doubts and deepen your understanding.
+            </p>
+            <dl className="mt-6 grid grid-cols-3 gap-3 max-w-md">
+              {[["3", "sessions"], ["30", "minutes each"], ["1:1", "on Microsoft Teams"]].map(([big, small]) => (
+                <div key={small} className="rounded-xl bg-slate-50 ring-1 ring-slate-200/70 px-3 py-3">
+                  <dt className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums leading-none">{big}</dt>
+                  <dd className="mt-1.5 text-[11.5px] text-slate-500 tracking-tight leading-snug">{small}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-5 text-[12.5px] text-slate-500 tracking-tight">You pick a time that suits you. The invitation and the Teams link arrive by email.</p>
+          </div>
+          <ol className="relative space-y-3">
+            {MENTOR_SESSIONS.map(([week, title, body], i) => (
+              <li key={week} className="flex gap-4 rounded-2xl bg-slate-50/70 ring-1 ring-slate-200/70 p-4 md:p-5">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white text-[15px] font-semibold tabular-nums">{i + 1}</span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    <h3 className="text-[15.5px] font-semibold tracking-tight text-slate-900">{title}</h3>
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700">After {week}</span>
+                  </div>
+                  <p className="mt-1 text-[13px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Tracks() {
   return (
     <section id="tracks" className="bg-white">
@@ -225,6 +278,11 @@ function Tracks() {
                 {t.prep && (
                   <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/10 ring-1 ring-white/20 px-2.5 py-1.5 text-[12px] font-semibold tracking-tight text-white">
                     <Icon name="ribbon" size={13} className="shrink-0 text-indigo-200" /> {t.prep}
+                  </div>
+                )}
+                {t.mentor && (
+                  <div className="mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-emerald-400/15 ring-1 ring-emerald-300/40 px-2.5 py-1.5 text-[12px] font-semibold tracking-tight text-emerald-100">
+                    <Icon name="chat" size={13} className="shrink-0 text-emerald-300" /> {t.mentor}
                   </div>
                 )}
                 <p className="mt-3 text-[13px] text-indigo-50/85 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{t.body}</p>
@@ -379,6 +437,7 @@ export default function LandingPage() {
       <Frameworks />
       <Industries />
       <Program />
+      <Mentor />
       <Tracks />
       <Universities />
       <section id="faq" className="bg-[#F4F5F8] border-t border-slate-200/60">
