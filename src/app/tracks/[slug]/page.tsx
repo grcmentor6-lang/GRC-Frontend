@@ -5,6 +5,8 @@ import { Logo, SectionHead } from "@/components/ui/primitives";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { LRN_CHIP } from "@/lib/tones";
 import { LEGAL_LINKS } from "@/lib/legal";
+import { MentorBand } from "@/components/landing/mentor-band";
+import { FOUNDATION_PRICE, FOUNDATION_PRICE_CAPTION } from "@/lib/billing";
 
 // ============ COURSE CONTENT ============
 interface Engagement { code: string; title: string; org: string; standard: string; tone: string; body: string }
@@ -34,10 +36,10 @@ const COURSES: Record<string, Course> = {
     title: "Foundations",
     role: "GRC Analyst · 0–2 years",
     available: true,
-    tagline: "Learn governance, risk and compliance by doing the actual work: one simulated ISO/IEC 27001 engagement, checked automatically against answer keys, with no human mentor review.",
+    tagline: "Learn governance, risk and compliance by doing the actual work: one simulated ISO/IEC 27001 engagement, checked automatically against answer keys, with three one-to-one sessions with a human mentor along the way.",
     teaser: "",
     overview:
-      "GRC 101 takes you from zero to job-ready through one simulated enterprise engagement: you join the GRC team at Corvane Customer Solutions in Manila, a fictional call-centre operator, for 12 weeks and 25 tasks, with worked examples from Corlio Amsterdam. You don't watch lectures. You do the work of an ISO/IEC 27001 implementation team: scope and gap analysis, risk assessment and treatment, the Statement of Applicability, control testing, internal audit and certification readiness. Every step is checked automatically against answer keys held on the server. No person grades or reviews your work.",
+      "GRC 101 takes you from zero to job-ready through one simulated enterprise engagement: you join the GRC team at Corvane Customer Solutions in Manila, a fictional call-centre operator, for 12 weeks and 25 tasks, with worked examples from Corlio Amsterdam. You don't watch lectures. You do the work of an ISO/IEC 27001 implementation team: scope and gap analysis, risk assessment and treatment, the Statement of Applicability, control testing, internal audit and certification readiness. Every step is checked automatically against answer keys held on the server. No person grades or reviews your work. You sit a Foundation Gate Exam in week 2 and a Final Exam in week 12, complete five Tech Labs, and meet a human mentor one-to-one after weeks 4, 8 and 12 to clear your doubts.",
     level: "Beginner · no prior experience",
     learn: [
       "Write the ISMS scope and rate the requirements of ISO/IEC 27001 clauses 4 to 10 against what an office actually does.",
@@ -189,7 +191,13 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                     <Icon name="user" size={15} /> {course.level}
                   </span>
                 )}
+                <span className="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-emerald-400/15 ring-1 ring-emerald-300/40 text-emerald-100 text-[13px] font-medium tracking-tight">
+                  <Icon name="chat" size={15} /> 3 one-to-one mentor sessions
+                </span>
               </div>
+              <p className="mt-5 text-[13.5px] text-indigo-100/85 tracking-tight">
+                <span className="text-[20px] font-semibold text-white tabular-nums">{FOUNDATION_PRICE}</span> USD · {FOUNDATION_PRICE_CAPTION}
+              </p>
             </div>
           </section>
 
@@ -236,6 +244,8 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
               </Stagger>
             </div>
           </section>
+
+          <MentorBand className="bg-[#FAFAF7] pb-20" />
 
           {/* What you'll get */}
           <section className="bg-white border-y border-slate-200/60">
