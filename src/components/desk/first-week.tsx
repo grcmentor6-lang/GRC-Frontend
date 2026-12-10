@@ -51,9 +51,23 @@ function Practice({ rule, q, options, best, why }: { /** A made-up rule to read 
       )}
       {checked && chosen !== null && (
         <div role="status" className="mt-3 text-[14px] leading-[1.5] text-[#3F4757]">
-          <p className="font-semibold text-[#111827]">{chosen === best ? "That is the best option." : `The best option is: ${options[best]}`}</p>
-          <p className="mt-1">{why[chosen]}</p>
-          <button type="button" onClick={() => { setChecked(false); setChosen(null); }} className={`mt-2 ${ghost}`}>Try again</button>
+          {chosen === best ? (
+            // Right: nothing to try again. The reason for the pick, then why each other option is weaker, as a desk decision shows.
+            <>
+              <p className="font-semibold text-[#111827]">That is the best option.</p>
+              <p className="mt-1">{why[chosen]}</p>
+              <ul data-w0-others className="mt-2 grid gap-1">
+                {options.map((o, i) => i !== best && <li key={o}><span className="font-semibold text-[#111827]">Not “{o}”. </span>{why[i]}</li>)}
+              </ul>
+            </>
+          ) : (
+            // Wrong: why this one is not it, and another go. The best option is not given away before the second try.
+            <>
+              <p className="font-semibold text-[#111827]">That is not the best option.</p>
+              <p className="mt-1">{why[chosen]}</p>
+              <button type="button" onClick={() => { setChecked(false); setChosen(null); }} className={`mt-2 ${ghost}`}>Try again</button>
+            </>
+          )}
         </div>
       )}
     </div>
