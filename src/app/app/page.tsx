@@ -316,16 +316,11 @@ export default function DashboardPage() {
       <div className="space-y-5">
         <div data-tour="dash-orgs">
         <Card>
-          <details open={!firstWeek} className="group/orgs">
-            <summary className="focus-ring list-none cursor-pointer flex items-center justify-between mb-4 rounded-lg [&::-webkit-details-marker]:hidden">
-              <h2 className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight text-slate-900">
-                <Icon name="chevronDown" size={14} className="text-slate-400 transition-transform duration-200 -rotate-90 group-open/orgs:rotate-0" />
-                Your organisations
-              </h2>
-              <span className="text-[11.5px] text-slate-500 font-medium">Click one for its full profile</span>
-            </summary>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Your organisations</h2>
+            <span className="text-[11.5px] text-slate-500 font-medium">Click one for its full profile</span>
+          </div>
           <DashboardOrgs />
-          </details>
         </Card>
         </div>
 
