@@ -2039,6 +2039,18 @@ def main() -> None:
         d["tasks"]["F1.1"] = json.loads(json.dumps(f11, ensure_ascii=False).replace(old_title, his))
         d["cards"]["F1.1"] = json.loads(json.dumps(d["cards"]["F1.1"], ensure_ascii=False).replace(old_title, his))
 
+    # ---- F1.1's three tables arrive empty (owner, 10 Dec 2026): the Assignment and Week 1 dates tables used to come filled
+    # in by the programme office with planted slips to find, which read as the platform's own answers. Each is now filled from
+    # its screen and checked once (Check my answers). Found by the old wording, so a second run changes nothing.
+    for holder in ("tasks", "notes"):
+        blob = json.dumps(d[holder]["F1.1"], ensure_ascii=False)
+        for old, new in F11_BLANK:
+            new_j = json.dumps(new, ensure_ascii=False)[1:-1]
+            if new_j not in blob:  # two of the new lines begin with their old one
+                blob = blob.replace(json.dumps(old, ensure_ascii=False)[1:-1], new_j)
+        d[holder]["F1.1"] = json.loads(blob)
+    assert not re.search(r"office (has )?filled|filled in for you|for you to check", json.dumps([d["tasks"]["F1.1"], d["notes"]["F1.1"]])), "F1.1 still says a table arrives filled in"
+
     # ---- Learn › Reference pages: only those the programme cites. A page stays when a task (its steps, inputs or card, F1.1
     # included) or a written content item names it: the registers, the step guides, the backend's written keys. The old
     # programme's pages (Ref-27000 family, Ref-Clause map, Ref-SOC checks …) answered or contradicted his steps.
@@ -2084,6 +2096,34 @@ def main() -> None:
     OUT.write_text(blob, encoding="utf8")
     print(f"{OUT} — {len(blob) // 1024} KB, {len(rebuilt)} tasks rebuilt, {sum(len(d['tasks'][t]['steps']) for t in rebuilt)} steps")
 
+
+# F1.1's wording once its tables arrive empty (see main): (old, new), over the task and its step notes.
+F11_BLANK = [
+    ("Check the Assignment table of Onboarding record against Home › My Organisation",
+     "Fill in the Assignment table of Onboarding record from Home › My Organisation"),
+    ("The programme office filled in the Assignment table from your enrolment record: the name of Org A, your office in it, the name of Org B, your office in it, the task owner of F1.2 and your start date.",
+     "Fill in the six values of the Assignment table: the name of Org A, your office in it, the name of Org B, your office in it, the task owner of F1.2 and your start date."),
+    ("Check each value against My Organisation, correct any that differ, then click Check my answers.",
+     "Write each value exactly as My Organisation shows it, then click Check my answers."),
+    ("Onboarding record · Assignment checked against My Organisation (6 values)",
+     "Onboarding record · Assignment filled from My Organisation (6 values)"),
+    ("The programme office has filled in the Assignment table of Onboarding record for you. Before you rely on a record someone else filled in, check it against the screen it comes from: compare each of the six values with My Organisation, word for word, and correct any that differ. Then click Check my answers.",
+     "Fill in the Assignment table of Onboarding record from it: six values, word for word as the screen shows them. Then click Check my answers: each row says whether it matches, and you correct any that does not."),
+    ("Check the Week 1 dates table of Onboarding record against Home › My plan",
+     "Fill in the Week 1 dates table of Onboarding record from Home › My plan"),
+    ("The programme office filled in the Week 1 dates table with the due dates of F1.2, F1.3 and the knowledge check KC-01. Check each date against My plan, correct any that differ, then click Check my answers.",
+     "In the Week 1 dates table, enter the due dates of F1.2, F1.3 and the knowledge check KC-01, as My plan shows them, then click Check my answers."),
+    ("Onboarding record · Week 1 dates checked against My plan (3 due dates)",
+     "Onboarding record · Week 1 dates filled from My plan (3 due dates)"),
+    ("The Week 1 dates table was filled in for you: check its three dates (F1.2, F1.3 and the knowledge check KC-01) against My plan and correct any that differ. The file records each date as DD-MMM-YYYY by itself. Then click Check my answers.",
+     "Enter three dates in the Week 1 dates table (F1.2, F1.3 and the knowledge check KC-01), as My plan shows them. The file records each date as DD-MMM-YYYY by itself. Then click Check my answers: each row says whether it matches, and you correct any that does not."),
+    ('"Assignment" (6 rows) and "Week 1 dates" (3 rows), filled in by the programme office for you to check; "Folders" (4 rows), empty',
+     '"Assignment" (6 rows), "Folders" (4 rows) and "Week 1 dates" (3 rows), all empty for you to fill in'),
+    ("02_Working and 03_Submission. Each path starts with your mentee ID.",
+     "02_Working and 03_Submission. Each path starts with your mentee ID. Then click Check my answers."),
+    ("as Home › My Tasks shows them under F1.1 · your folders",
+     "as Home › My Tasks shows them under F1.1 · your folders, and click Check my answers"),
+]
 
 if __name__ == "__main__":
     main()

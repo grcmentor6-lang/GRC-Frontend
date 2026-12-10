@@ -670,9 +670,12 @@ const row12 = (c: string) => [...SPRINTS].sort((a, b) => a.n - b.n).filter((x) =
 const s12Cell = (col: string, c: string) => sprintCell(12, col, row12(c));
 const ASM = "TSA-16 Asset_System_Map";
 
-export const autoGuide =(desk: { tasks: Record<string, { steps: { kind: string }[] }> }, key: string) => {
+export const autoGuide =(desk: { tasks: Record<string, { steps: { kind: string }[] }> }, key: string, part2 = false) => {
   const m = key.match(/^(.+)-(\d+)$/);
-  return !!m && desk.tasks[m[1]]?.steps[Number(m[2]) - 1]?.kind === "do";
+  const kind = m ? desk.tasks[m[1]]?.steps[Number(m[2]) - 1]?.kind : undefined;
+  // A decision's question guide ("…q", in its row) runs from "Show me how". Its second part, the activity worked in a
+  // tool's window, starts by itself like any Activity (owner, 10 Dec 2026: F1.1 step 4's Folders table did not).
+  return kind === "do" || (part2 && kind === "pick");
 };
 
 // T11.2's sheets (registers.ts): LI-AUD (the LearnTech worked audit is row 1, IA-01 … IA-23 rows 2–24, so IA-05 is row 6),
@@ -691,13 +694,13 @@ const replyBox = () => [...document.querySelectorAll<HTMLElement>('[id^="msg-"] 
 export const STEP_GUIDES: Record<string, TourStep[]> = {
   "F1.1-1": [
     {
-      title: "Six values to check",
+      title: "Six values to fill in",
       icon: "table",
-      body: "The programme office filled in the **Assignment** table of your Onboarding record. Before you rely on a record someone else filled in, you check it against its source: **Home › My Organisation**.",
+      body: "The **Assignment** table of your Onboarding record is empty. You fill it from its source, **Home › My Organisation**: a record is only as good as its copy of the source.",
       steps: [
         { lead: "Open My Organisation", text: "The next two cards walk you there." },
-        { lead: "Compare each value with the screen", text: "Six values, one per row." },
-        { lead: "Correct what differs", text: "Type the value the screen shows. Leave a matching value as it is." },
+        { lead: "Find each value on the screen", text: "Six values, one per row." },
+        { lead: "Write it exactly as shown", text: "Word for word. Then check your answers." },
       ],
       getEl: () => $('[data-guide="rmf-table"]'),
     },
@@ -715,27 +718,27 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       getEl: () => $(ORG_WINDOW),
     },
     {
-      title: "How to check a row",
+      title: "How to fill a row",
       icon: "search",
       body: "Take the first row.",
       steps: [
         { lead: "Read the name on the **Org A** tab" },
-        { lead: "Compare it with the file, word for word", fork: [{ when: "They match", then: "Leave the cell as it is." }, { when: "They differ", then: "Type the name exactly as the screen shows it." }] },
+        { lead: "Type it in the first row, word for word", text: "Nothing is marked right or wrong until you check your answers." },
       ],
       getEl: () => firstCell()?.closest("tr") ?? null,
       alsoShow: () => $(ORG_WINDOW),
     },
     {
-      title: "Check the other five",
+      title: "Fill the other five",
       icon: "edit",
-      body: "Do the same for the other five rows: compare each with My Organisation and correct it where it differs. Click **Next** when all six are checked.",
+      body: "Do the same for the other five rows: find each value in My Organisation and write it as shown. Click **Next** when all six are filled in.",
       getEl: () => $('[data-guide="rmf-table"]'),
       alsoShow: () => $(ORG_WINDOW),
     },
     {
       title: "Check your answers",
       icon: "check",
-      body: "Click **Check my answers**. Each row then says whether it was right; a row still wrong is flagged with where to read it. A line then asks you to confirm: click **Yes, lock my answers**.",
+      body: "Click **Check my answers**. A line then asks you to confirm: click **Yes, check my answers**. Each row then says whether it matches; a row that does not is flagged with where to read it.",
       getEl: () => $('[data-guide="rmf-check"]') ?? $('[data-guide="rmf-result"]'),
       nextWhen: () => !!$('[data-guide="rmf-result"]'),
       doIt: "Click Check my answers",
@@ -863,16 +866,16 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Finish here",
       icon: "check",
-      body: "Choose the other three paths the same way. **Mark step complete** unlocks once all four match My Tasks.",
-      getEl: () => $('[data-guide="mark-complete"]'),
+      body: "Choose the other three paths the same way, then click **Check my answers** under the table. Correct any row it flags. **Mark step complete** unlocks once all four match My Tasks.",
+      getEl: () => $('[data-guide="rmf-check"]') ?? $('[data-guide="mark-complete"]'),
     },
   ],
 
   "F1.1-5": [
     {
-      title: "Three dates to check",
+      title: "Three dates to enter",
       icon: "calendar",
-      body: "The **Week 1 dates** table holds the due dates of F1.2, F1.3 and the knowledge check KC-01, filled in for you. The programme sets every due date in **Home › My plan**: check the file against it.",
+      body: "The **Week 1 dates** table takes the due dates of F1.2, F1.3 and the knowledge check KC-01. The programme sets every due date in **Home › My plan**: enter them from there.",
       getEl: () => $('[data-guide="rmf-table"]'),
     },
     ...openFromHome("My plan", PLAN_WINDOW, "Step 5"),
@@ -883,16 +886,16 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       getEl: () => $(`${PLAN_WINDOW} [data-guide="plan"]`) ?? $(PLAN_WINDOW),
     },
     {
-      title: "Check all three",
+      title: "Enter all three",
       icon: "edit",
-      body: "Compare each date with the **Due** column of its row in My plan. The file writes Mon 05 Oct 2026 as **05-OCT-2026**. Where a date differs, pick the one My plan shows, then click **Next**.",
+      body: "For each row, read the **Due** column of its row in My plan and pick that date in the file. The file writes Mon 05 Oct 2026 as **05-OCT-2026**. Then click **Next**.",
       getEl: () => $('[data-guide="rmf-table"]'),
       alsoShow: () => $(PLAN_WINDOW),
     },
     {
       title: "Check your answers",
       icon: "check",
-      body: "Click **Check my answers**. Each date then says whether it was right; one still wrong is flagged with where to read it. A line then asks you to confirm: click **Yes, lock my answers**.",
+      body: "Click **Check my answers**. A line then asks you to confirm: click **Yes, check my answers**. Each date then says whether it matches; one that does not is flagged with where to read it.",
       getEl: () => $('[data-guide="rmf-check"]') ?? $('[data-guide="rmf-result"]'),
       nextWhen: () => !!$('[data-guide="rmf-result"]'),
       doIt: "Click Check my answers",

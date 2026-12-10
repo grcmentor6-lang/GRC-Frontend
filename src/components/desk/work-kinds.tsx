@@ -23,7 +23,7 @@ import { askMentor, MentorNudge, sheetFocus, studyFocus } from "@/lib/desk/where
 import { GlossText } from "./gloss-tip";
 import { ConfirmBar, asksBeforeLock } from "./confirm-lock";
 import { DateField } from "@/components/app/date-field";
-import { RMF, dmyToIso, folders, fileExts, fileNameOk, isDateRow, isoToDmy, receiptHash, rmfAt, rmfExpected, rmfGiven, rmfKey, rmfMiss, same, submitCodes } from "@/lib/desk/forms";
+import { RMF, dmyToIso, folders, fileExts, fileNameOk, isDateRow, isoToDmy, receiptHash, rmfAt, rmfExpected, rmfKey, rmfMiss, same, submitCodes } from "@/lib/desk/forms";
 
 /**
  * The row in hand: the design's indigo dot with its halo, before the row's ID. Named by aria-label, never by
@@ -191,40 +191,26 @@ export function RmfForm({ task, t, readOnly }: { task: Task; t: number; readOnly
   const gk = rmfKey(task.id);
   const cells = progress.grids?.[gk] ?? {};
   const want = rmfExpected(desk, start, t);
-  // Tables 1 and 3 arrive pre-filled (with slips) for the learner to check against the screen.
-  const given = rmfGiven(desk, start, t);
   const checked = !!cells[rmfAt(t)];
   // Paths that look right and are not: the next task's folders and one stray top-level folder, so choosing is a judgment (U-01).
   const decoys = t === 1 && desk.tasks["F1.2"] ? [...folders(desk, desk.tasks["F1.2"]).slice(1), `/${desk.mentee}/01_Inputs`] : [];
-  const screen = table.from.split("›").pop()!.trim();
+  const screen = table.from.split("›").pop()!.split(",")[0].trim();
   const set = (cell: string, v: string) => update((p) => ({ ...p, grids: { ...p.grids, [gk]: { ...(p.grids?.[gk] ?? {}), [cell]: v } } }));
-  useEffect(() => {
-    if (readOnly || !given || table.rows.some((_, i) => cells[`${t},${i}`] !== undefined)) return;
-    update((p) => ({ ...p, grids: { ...p.grids, [gk]: { ...(p.grids?.[gk] ?? {}), ...Object.fromEntries(given.v.map((v, i) => [`${t},${i}`, v])) } } }));
-    // Once, when the file is first opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
     <div className="mt-3 grid gap-1.5">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3F4757]">
         {RMF.file} · {table.title}
       </p>
       <p className="text-[12.5px] text-[#5B6474]">
-        {given && !readOnly ? (
-          <>Filled in for you by the programme office (grey, tagged &ldquo;Office entry&rdquo;): these are not your answers. Check each value against <strong className="font-semibold text-[#111827]">{table.from}</strong> and correct any that differ.</>
-        ) : (
-          <>{t === 1 ? "Choose each folder's path, as shown in " : "Copy from "}<strong className="font-semibold text-[#111827]">{table.from}</strong>{t === 1 ? "." : ", exactly as written there."}</>
-        )}
+        {t === 1 ? "Choose each folder's path, as shown in " : "Fill in each value from "}<strong className="font-semibold text-[#111827]">{table.from}</strong>{t === 1 ? "." : ", exactly as written there."}{!checked && !readOnly && " Then click Check my answers."}
       </p>
       <table className="w-full border-collapse border border-[#E3E5EA] text-[13.5px]">
         <tbody>
           {table.rows.map((r, i) => {
             const cell = `${t},${i}`;
             const v = cells[cell] ?? "";
-            // A pre-filled table shows no flag before its check: the flag would point at the slips.
-            const off = !!v.trim() && !same(v, want[i]) && (!given || checked || readOnly);
-            // The programme office's own entry, until the learner changes it: grey and tagged, so it never reads as their answer.
-            const office = !!given && !readOnly && !checked && v === given.v[i];
+            // No flag before the check: it would be the answer, row by row, as the learner types. After it, live.
+            const off = !same(v, want[i]) && (checked ? true : readOnly && !!v.trim());
             return (
               <tr key={i}>
                 <th scope="row" className="w-[38%] border-b border-r border-[#EEF0F3] bg-[#F8F9FB] px-3.5 py-3 text-left align-top text-[12.5px] font-semibold text-[#4B5563]">{r}</th>
@@ -239,7 +225,7 @@ export function RmfForm({ task, t, readOnly }: { task: Task; t: number; readOnly
                         onChange={(iso) => set(cell, isoToDmy(iso))}
                         aria-label={`${table.title}: ${r}`}
                         aria-invalid={off}
-                        className={`block min-h-[38px] w-full px-3 py-2 text-[13px] outline-none focus:shadow-[inset_0_0_0_2px_#4338CA] ${office ? "bg-[#EEEFF2] text-[#4B5563]" : v.trim() ? "bg-white text-[#111827]" : "bg-[#EEF0FF]/70 text-[#6B7280]"}`}
+                        className={`block min-h-[38px] w-full px-3 py-2 text-[13px] outline-none focus:shadow-[inset_0_0_0_2px_#4338CA] ${v.trim() ? "bg-white text-[#111827]" : "bg-[#EEF0FF]/70 text-[#6B7280]"}`}
                       />
                     </span>
                   ) : t === 1 ? (
@@ -264,10 +250,10 @@ export function RmfForm({ task, t, readOnly }: { task: Task; t: number; readOnly
                       onChange={(e) => set(cell, e.target.value)}
                       aria-label={`${table.title}: ${r}`}
                       aria-invalid={off}
-                      className={`block min-h-[38px] w-full px-3 py-2 text-[13px] outline-none placeholder:italic placeholder:text-[#6B7280] focus:shadow-[inset_0_0_0_2px_#4338CA] ${office ? "bg-[#EEEFF2] text-[#4B5563]" : v.trim() ? "bg-white text-[#111827]" : "bg-[#EEF0FF]/70"}`}
+                      placeholder={`As ${screen} shows it`}
+                      className={`block min-h-[38px] w-full px-3 py-2 text-[13px] outline-none placeholder:italic placeholder:text-[#6B7280] focus:shadow-[inset_0_0_0_2px_#4338CA] ${v.trim() ? "bg-white text-[#111827]" : "bg-[#EEF0FF]/70"}`}
                     />
                   )}
-                  {office && <span data-office-entry className="block px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6B7280]">Office entry · not yet checked by you</span>}
                   {off && isDateRow(t, i) && checked && !readOnly && dmyToIso(v) && !(cells[rmfMiss(t)] ?? "").split(",").includes(String(i)) ? (
                     // A date written and checked before the plan moved: right when it was written, so it is kept, and the
                     // learner chooses to re-date it (the start-date move does not touch typed work).
@@ -276,10 +262,8 @@ export function RmfForm({ task, t, readOnly }: { task: Task; t: number; readOnly
                       <button type="button" onClick={() => set(cell, want[i])} className="rounded border border-[#92400E] px-1.5 py-0.5 font-semibold hover:bg-[#FEF3C7]">Update to {want[i]}</button>
                     </span>
                   ) : off && <span className="block px-3 pb-1.5 text-[12px] text-[#92400E]">Not what {screen} shows. Read “{r}” there again.</span>}
-                  {given && checked && !off && !readOnly && (
-                    <span data-rmf-verdict={given.why[i] ? "fixed" : "right"} className="block px-3 pb-1.5 text-[12px] text-[#14532D]">
-                      {given.why[i] ? `Corrected. The file had “${given.v[i]}”. ${given.why[i]}` : `Right: matches ${screen}.`}
-                    </span>
+                  {checked && !off && !readOnly && (
+                    <span data-rmf-verdict="right" className="block px-3 pb-1.5 text-[12px] text-[#14532D]">Right: matches {screen}.</span>
                   )}
                 </td>
               </tr>
@@ -287,7 +271,7 @@ export function RmfForm({ task, t, readOnly }: { task: Task; t: number; readOnly
           })}
         </tbody>
       </table>
-      {given && !readOnly && <RmfCheck task={task} t={t} />}
+      {!readOnly && <RmfCheck task={task} t={t} />}
     </div>
   );
 }
@@ -1615,8 +1599,8 @@ export function RmfFile({ task, t, readOnly, handIn }: {
 }
 
 /**
- * Under a pre-filled table (F1.1 steps 1 and 5): Check my answers, then how many slips were found.
- * No count before the check (it would say how many are left); rows still wrong stay open until they match.
+ * The check of one Onboarding record table: made once, when every row has a value. It records when, and which rows were
+ * wrong then; after it the table flags its rows live, so a wrong row is corrected and its flag clears.
  */
 function RmfCheck({ task, t }: { task: Task; t: number }) {
   const { desk, progress, start, update } = useDesk();
@@ -1624,13 +1608,11 @@ function RmfCheck({ task, t }: { task: Task; t: number }) {
   const gk = rmfKey(task.id);
   const cells = progress.grids?.[gk] ?? {};
   const want = rmfExpected(desk, start, t);
-  const given = rmfGiven(desk, start, t)!;
   const right = (i: number) => !!(cells[`${t},${i}`] ?? "").trim() && same(cells[`${t},${i}`], want[i]);
+  const empty = table.rows.filter((_, i) => !(cells[`${t},${i}`] ?? "").trim()).length;
   const left = table.rows.filter((_, i) => !right(i)).length;
   const at = cells[rmfAt(t)];
-  const slips = given.why.flatMap((w, i) => (w ? [i] : []));
-  const missed = (cells[rmfMiss(t)] ?? "").split(",").filter(Boolean).map(Number);
-  const found = slips.filter((i) => !missed.includes(i)).length;
+  const missed = (cells[rmfMiss(t)] ?? "").split(",").filter(Boolean).length;
   // The verdict comes into view when it appears (on a phone it lands below the fold), not on every visit.
   const [justChecked, setJustChecked] = useState(false);
   useEffect(() => {
@@ -1641,51 +1623,49 @@ function RmfCheck({ task, t }: { task: Task; t: number }) {
     setJustChecked(true);
   };
   const [sure, setSure] = useState(false);
-  if (!at && sure) return <ConfirmBar className="mt-2" message="Check my answers locks your answers for this table. Continue?" yes="Yes, lock my answers" onYes={() => (setSure(false), check())} onNo={() => setSure(false)} />;
+  if (!at && sure) return <ConfirmBar className="mt-2" message="Your answers for this table are checked once. A row that is wrong can still be corrected after. Continue?" yes="Yes, check my answers" onYes={() => (setSure(false), check())} onNo={() => setSure(false)} />;
   if (!at)
     return (
-      <button type="button" data-guide="rmf-check" onClick={() => (asksBeforeLock(task.week) ? setSure(true) : check())} className="mt-2 inline-flex h-9 w-fit items-center gap-1.5 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white hover:brightness-90">
-        <Icon name="check" size={14} strokeWidth={2.5} /> Check my answers
-      </button>
+      <span className="mt-2 flex flex-wrap items-center gap-2.5">
+        <button type="button" data-guide="rmf-check" disabled={empty > 0} onClick={() => (asksBeforeLock(task.week) ? setSure(true) : check())} className="inline-flex h-9 w-fit items-center gap-1.5 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white hover:brightness-90 disabled:cursor-not-allowed disabled:bg-[#E3E6EC] disabled:text-[#6B7280]">
+          <Icon name="check" size={14} strokeWidth={2.5} /> Check my answers
+        </button>
+        {empty > 0 && <span className="text-[12.5px] text-[#5B6474]">Fill in {empty === table.rows.length ? `all ${empty} rows` : `the ${empty} empty ${empty === 1 ? "row" : "rows"}`} first.</span>}
+      </span>
     );
   return (
     <div data-guide="rmf-result" role="status" className="mt-2 grid gap-1 rounded border border-[#DDE1E8] bg-[#F7F8FA] px-3 py-2 text-[13px] leading-snug text-[#111827]">
       <p className="font-semibold">
-        {slips.length === 1
-          ? found ? "At your check you found the value that was wrong." : "At your check you did not find the value that was wrong."
-          : found === slips.length ? `At your check you found all ${slips.length} values that were wrong.` : `At your check you found ${found} of the ${slips.length} values that were wrong.`}
+        {missed ? `At your check ${table.rows.length - missed} of ${table.rows.length} values matched ${table.from}.` : `At your check all ${table.rows.length} values matched ${table.from}.`}
       </p>
-      {missed.some((i) => !slips.includes(i)) && <p>A value that was right was changed. It is flagged in the table.</p>}
-      <p className={left ? "text-[#92400E]" : "text-[#14532D]"}>
-        {left ? `${left} still ${left === 1 ? "differs" : "differ"} from the screen: correct the flagged ${left === 1 ? "row" : "rows"}.` : found < slips.length ? `You have corrected them since: all ${table.rows.length} values now match ${table.from}, but the check recorded what you found when you pressed it.` : `All ${table.rows.length} values match ${table.from}.`}
-      </p>
+      {(left > 0 || missed > 0) && (
+        <p className={left ? "text-[#92400E]" : "text-[#14532D]"}>
+          {left ? `${left} still ${left === 1 ? "differs" : "differ"}: correct the flagged ${left === 1 ? "row" : "rows"}. A flag clears as soon as its row matches; there is no second check.` : `You have corrected ${missed === 1 ? "it" : "them"} since: all ${table.rows.length} values match now.`}
+        </p>
+      )}
     </div>
   );
 }
 
-/** Beside the file: which table this step fills, where its values are, and how far it is. */
+/** Beside the file: how far the table is before its check, and after it where the result is. */
 export function RmfProgress({ task, t }: { task: Task; t: number }) {
-  const { desk, progress, start } = useDesk();
+  const { progress } = useDesk();
   const table = RMF.tables[t];
   const cells = progress.grids?.[rmfKey(task.id)] ?? {};
-  // Counted once a value matches its screen: a typed value that differs is not in yet.
-  const want = rmfExpected(desk, start, t);
-  const filled = table.rows.filter((_, i) => (cells[`${t},${i}`] ?? "").trim() && same(cells[`${t},${i}`], want[i])).length;
-  // A pre-filled table is checked under the table (RmfCheck); no count here, it would say how many slips are left.
-  // No note: the window's top bar names the screen the values are on, and the instruction says what to do.
-  // Once it is checked the button is gone (the check locks the table), so the instruction's "click Check my answers"
-  // is answered here: it has been done, and where the result is.
-  if (rmfGiven(desk, start, t))
-    return cells[rmfAt(t)] ? (
+  // Counted as filled, not as right: which rows match is what the check says.
+  const filled = table.rows.filter((_, i) => (cells[`${t},${i}`] ?? "").trim()).length;
+  // Once it is checked the button is gone, so the instruction's "click Check my answers" is answered here.
+  if (cells[rmfAt(t)])
+    return (
       <p data-rmf-checked className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-[#14532D]">
         <Icon name="checkCircle" size={15} className="mt-px shrink-0" />
         <span>You have already checked this table, and a check is made once. The result is under the table.</span>
       </p>
-    ) : null;
+    );
   return (
     <div className="mt-3 grid gap-2">
       <dl className="border border-[#DDE1E8] px-3 py-2">
-        <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">Values that match the screen</dt>
+        <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">Rows filled in</dt>
         <dd className="font-mono text-[15px] font-semibold tabular-nums text-[#111827]">{filled} / {table.rows.length}</dd>
       </dl>
     </div>

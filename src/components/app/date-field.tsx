@@ -24,7 +24,7 @@ export function DateField({ value, onChange, min, max, disabled, readOnly, requi
         type="text"
         inputMode="text"
         autoComplete="off"
-        placeholder="05-OCT-2026"
+        placeholder="DD-MMM-YYYY"
         value={text ?? isoDmy(value)}
         disabled={disabled}
         readOnly={readOnly}

@@ -28,7 +28,7 @@ export function folders(desk: Desk, task: Task): string[] {
 
 /**
  * What each row says on the screen it is copied from. Not an answer key: every value is on a screen
- * the step opens, and KR1 asks for an exact copy, so a mismatch is shown as the mentee types.
+ * the step opens, and KR1 asks for an exact copy. A mismatch is shown once the table is checked (RmfCheck).
  */
 export function rmfExpected(desk: Desk, start: Date, t: number): string[] {
   const { A, B } = desk.orgs;
@@ -40,35 +40,8 @@ export function rmfExpected(desk: Desk, start: Date, t: number): string[] {
   });
 }
 
-/**
- * Tables 1 and 3 arrive pre-filled by the programme office "from your enrolment record", each with
- * planted slips, so steps 1 and 5 check a record against its source instead of retyping it (REWORK
- * F1.1, owner 30 Oct: orientation steps done through a small real act). Each slip is a value from the
- * row next to the right one on the same screen: another office of Org A, F1.1's owner, F1.1's due date.
- * `why` (per row, null when the row is right) is shown only after Check my answers. Platform-written,
- * logged in docs/GRC101_Content_Corrections.md. Table 2 (folders) stays a copy: it feeds step 6.
- */
-export function rmfGiven(desk: Desk, start: Date, t: number): { v: string[]; why: (string | null)[] } | null {
-  const want = rmfExpected(desk, start, t);
-  const v = [...want];
-  const why: (string | null)[] = want.map(() => null);
-  const plant = (i: number, x: string | undefined, w: string) => {
-    if (x && !same(x, want[i])) { v[i] = x; why[i] = w; }
-  };
-  const { A } = desk.orgs;
-  const f11 = desk.tasks["F1.1"];
-  if (t === 0) {
-    const other = A.offices.find((o) => !same(o, A.office));
-    plant(1, other, `${other} is one of ${A.short}'s offices, but not the one you work for. The Overview of the Org A tab names it under Your office; the Offices tab marks it too.`);
-    plant(4, f11?.owner, `${f11?.owner} owns F1.1, the task above F1.2 in the task table. Each task has its own owner.`);
-    return { v, why };
-  }
-  if (t === 2) {
-    plant(0, f11 && dmy(dueDate(start, f11.dueDay)), "That is the due date of F1.1, the row above F1.2 in My plan.");
-    return { v, why };
-  }
-  return null;
-}
+// The three tables are empty until the learner fills them (owner, 10 Dec 2026: a file that arrives filled in, slips and
+// all, read as the platform's own answers). Each is filled from its screen, then checked once with Check my answers.
 /** Grid cells of a checked table: the time of the check and the rows still wrong then ("1,4"). */
 export const rmfAt = (t: number) => `${t},at`;
 export const rmfMiss = (t: number) => `${t},miss`;

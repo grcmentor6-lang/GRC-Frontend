@@ -289,7 +289,7 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
   // The toolbar closes its menu when a guide is started by hand: left open, it covered the note the first card lights.
   const startGuide = () => { window.dispatchEvent(new Event("desk:guide-start")); setGuideAt(0); };
   // By itself only when it is not already running: "Show me how" clicked before the delay ran out was sent back to card 1.
-  useTourOnce(`grc101.guide.${guideKey}`, user?.email, !!guide && present && !viewOnly && autoGuide(desk, guideKey), () => setGuideAt((a) => (a < 0 ? 0 : a)), 700);
+  useTourOnce(`grc101.guide.${guideKey}`, user?.email, !!guide && present && !viewOnly && autoGuide(desk, guideKey, true), () => setGuideAt((a) => (a < 0 ? 0 : a)), 700);
   // A guide card that sent the learner to another window (the Inbox, a Tech Lab) ends the walk there; when that
   // window closes, the walk starts again and its cards for jobs already done pass by (T6.1 step 8).
   const [away, setAway] = useState<{ until: string | (() => boolean) } | null>(null);

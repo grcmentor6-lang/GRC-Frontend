@@ -1,6 +1,6 @@
 import { whenDmy } from "@/lib/dates";
 import { isFillCell, rmfTable, workKind, type Desk, type Step, type Task } from "./model";
-import { ATTEST, RMF, attestDone, fileExts, fileNameOk, openBefore, rmfAt, rmfExpected, rmfFilled, rmfGiven, rmfKey, submitCodes } from "./forms";
+import { ATTEST, RMF, attestDone, fileExts, fileNameOk, openBefore, rmfAt, rmfExpected, rmfFilled, rmfKey, submitCodes } from "./forms";
 import { LADDER, STUDY, briefOf, briefStatus, compareDone, derivedAt, handedIn, liveRow, regEmpty, regKey, regOf, regRows, regStatus, reportDone } from "./registers";
 import { stepKey, type Progress } from "./progress";
 import { labWhy } from "./labs";
@@ -58,9 +58,9 @@ export function stepAnswered(desk: Desk, p: Progress, task: Task, s: Step, start
   if (regOf(task.id, s.n)?.steps[s.n]) return regStatus(desk, p, task, s.n).ok && (workKind(s, desk) !== "submit" || !!p.logs?.[key]);
   if (briefOf(task.id, s.n)?.steps[s.n] !== undefined) return briefStatus(p, task, s.n, desk).ok;
   const t = rmfTable(s);
-  // A copy is in once it matches the screen it is copied from (KR1: an exact copy), not once typed.
-  // A pre-filled table (steps 1 and 5) is done once checked too, so the learner sees each row's verdict.
-  if (t !== null) return rmfFilled(p, task.id, t, start && rmfExpected(desk, start, t)) && (!start || !rmfGiven(desk, start, t) || !!p.grids?.[rmfKey(task.id)]?.[rmfAt(t)]);
+  // A copy is in once it matches the screen it is copied from (KR1: an exact copy) and has been checked, so the learner
+  // sees each row's verdict. A step completed before every table had a check (10 Dec 2026) stays complete.
+  if (t !== null) return rmfFilled(p, task.id, t, start && rmfExpected(desk, start, t)) && (!start || !!p.grids?.[rmfKey(task.id)]?.[rmfAt(t)] || !!p.done[key]);
   if (s.kind === "each") {
     const rows = task.panel.pl.r ?? [];
     return typeof pick === "object" && rows.length > 0 ? rows.every((_, i) => pick[i]) : typeof pick === "object" && Object.keys(pick).length > 0;
@@ -181,8 +181,7 @@ function workText(desk: Desk, p: Progress, task: Task, s: Step): string {
   const t = rmfTable(s);
   if (t !== null) {
     const cells = p.grids?.[rmfKey(task.id)] ?? {};
-    // Only once checked or completed: tables 1 and 3 arrive pre-filled, and under "You submitted" before the learner had
-    // done anything the programme's values read as theirs (tester, 4 Nov, F1.1 step 1).
+    // Only once checked or completed: a half-filled table is not yet what the learner handed in.
     return rmfFilled(p, task.id, t) && (!!cells[rmfAt(t)] || !!p.done[key]) ? `${RMF.file} · ${RMF.tables[t].title}: ${RMF.tables[t].rows.map((r, i) => `${r} ${(cells[`${t},${i}`] ?? "").trim()}`).join(" · ")}` : "";
   }
   if (pick && typeof pick === "object") {

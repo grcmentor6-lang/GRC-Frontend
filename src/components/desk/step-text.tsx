@@ -155,7 +155,7 @@ const DOC_WORDS = ["Charter", "Defect Codes"];
 
 /** The platform's buttons, as the desk components label them. Marked wherever they appear. */
 const BUTTONS = [
-  "Check my answers", "Check my answer", "Mark step complete", "Mark complete", "Submit task", "Submit attempt", "Save again", "Save to 02_Working", "Yes, lock my rows", "Yes, lock my pick", "Yes, lock my answers", "Yes, lock this section", "Yes, submit and seal", "Next step",
+  "Check my answers", "Check my answer", "Mark step complete", "Mark complete", "Submit task", "Submit attempt", "Save again", "Save to 02_Working", "Yes, lock my rows", "Yes, lock my pick", "Yes, lock my answers", "Yes, check my answers", "Yes, lock this section", "Yes, submit and seal", "Next step",
   "▶ Show me how", "Show me how", "Report a problem", "Report data issue", "Check consistency again", "Check consistency", "Check this capture",
   "Put back a row", "Record Tier [N\\d]", "Record (?:Pass|Accept|Reject|Fails?)", "Try again", "Answer again", "Start the check", "Close tool",
   "Type instead", "Draw instead", "Clear filters", "Capture evidence", "Open and sign", "Back to step", "Open Inbox", "Show the \\d+ worked rows?",

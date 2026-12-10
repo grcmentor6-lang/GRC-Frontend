@@ -43,7 +43,7 @@ assert.equal(list.length, 0, `codes with no glossary entry (add to glossary.json
 // The concept codes the reports name are explained by their own entry, not the row-ID catch-all.
 for (const c of ["KR1", "KR4", "R10", "R29", "L01", "L20", "LI-Q1", "LI-Q8", "SPR-01", "SPR-13", "SEV1", "SEV4", "TTX", "PDCA", "SoA", "ISMS", "KC-01", "FGE", "FEX", "LI-FAM", "LI-SOA", "CIT-S8", "IR-TTX", "DEC-LOG", "T-LI-FAM", "T-LI-CIT", "SIEM", "DLP", "RTO", "RPO", "BIA", "RACI", "NC", "OFI", "UTC", "UTC+8", "Stage 1", "Stage 2", "maturity level", "evidence pack", "Tech Lab", "sprint", "A.5.24", "T8.1", "SITL-POL-014", "SITL-ADD-16",
   // Phase B's words: the cards, the two hand-in buttons, the locks, the score breakdown, the new documents and profiles.
-  "Read first", "Sources for this step", "Save to 02_Working", "Submit task", "Check my answer", "Office entry", "score breakdown", "written cell", "marking guide", "hazard profile", "Framework Quick Reference", "SITL-POL-022", "SITL-POL-024"]) {
+  "Read first", "Sources for this step", "Save to 02_Working", "Submit task", "Check my answer", "score breakdown", "written cell", "marking guide", "hazard profile", "Framework Quick Reference", "SITL-POL-022", "SITL-POL-024"]) {
   const e = lookup(c);
   assert.ok(e && !isRowId(e), `${c} has no specific entry`);
 }
