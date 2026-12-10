@@ -11,6 +11,7 @@ import { attemptsLine, checkOf, kcHash, kcStatus, type KcAttempt, type KcQuestio
 import type { Week } from "@/lib/desk/model";
 import { useDesk, type ViewItem } from "./desk-context";
 import { Label, press } from "./ui";
+import { NextWeek } from "./next-week";
 
 /**
  * A knowledge check, the Foundation Gate Exam or the Final Exam.
@@ -127,6 +128,8 @@ export function KnowledgeCheck({ id }: { id: string }) {
         <Fact k="Attempts">{attemptsLine(st.attemptsUsed, st.attemptsAllowed)}{st.attemptsAllowed > 1 ? "; a new form each time, the best counts" : ""}</Fact>
         {due && <Fact k="Due">{fmtDay(due)}</Fact>}
       </dl>
+      {/* Taken at least once: the way on to the next week is here too, where the learner is when the check ends. */}
+      {week && st.attempts.length > 0 && !st.form?.started && <NextWeek week={week.n} className="mt-4 rounded-lg" />}
       {st.kind === "final" && (
         <p className="mt-3 text-[14px] leading-[1.5] text-[#5B6474]">This screen holds the exam&apos;s {st.size} questions. Some of them are the practical station: rows of an access extract, each to judge for an exception. The timed 60-row extract itself is not on the desk yet.</p>
       )}
