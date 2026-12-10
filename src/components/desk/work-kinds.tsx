@@ -1673,7 +1673,15 @@ export function RmfProgress({ task, t }: { task: Task; t: number }) {
   const filled = table.rows.filter((_, i) => (cells[`${t},${i}`] ?? "").trim() && same(cells[`${t},${i}`], want[i])).length;
   // A pre-filled table is checked under the table (RmfCheck); no count here, it would say how many slips are left.
   // No note: the window's top bar names the screen the values are on, and the instruction says what to do.
-  if (rmfGiven(desk, start, t)) return null;
+  // Once it is checked the button is gone (the check locks the table), so the instruction's "click Check my answers"
+  // is answered here: it has been done, and where the result is.
+  if (rmfGiven(desk, start, t))
+    return cells[rmfAt(t)] ? (
+      <p data-rmf-checked className="mt-3 flex items-start gap-1.5 text-[13px] leading-snug text-[#14532D]">
+        <Icon name="checkCircle" size={15} className="mt-px shrink-0" />
+        <span>You have already checked this table, and a check is made once. The result is under the table.</span>
+      </p>
+    ) : null;
   return (
     <div className="mt-3 grid gap-2">
       <dl className="border border-[#DDE1E8] px-3 py-2">
