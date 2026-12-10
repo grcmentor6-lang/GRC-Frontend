@@ -1,22 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icon";
-import { dueDate, fmtDay } from "@/lib/desk/model";
+import { api, ApiError } from "@/lib/api";
+import { fmtDay } from "@/lib/desk/model";
 
 /**
  * The three one-to-one calls with a human mentor (owner, 9 Dec 2026): 30 minutes on Microsoft Teams, one after every
- * four weeks, by date. Booking, the Teams link, the invitation and the reminders are Microsoft Bookings' job; this
- * card only says which sessions are open and links to the booking page. The link is a public Bookings page, so it
- * is never in this bundle: the server sends it on GET /me (mentorBookingUrl) to an enrolled learner whose first
- * session has opened, and to nobody else.
- * ponytail: nothing is stored, so a session cannot be marked used and the limit of three is not enforced here.
- * Add a table when mentors report repeat bookings. By date for now; the owner may switch to by progress.
+ * four weeks, by date. The learner picks a time here; the server (api/mentor_sessions.py) checks they are enrolled,
+ * that the session has opened and is not used, and creates the appointment in Microsoft Bookings, which sends the
+ * Teams invitation and the reminders. There is no public booking link anywhere, so nothing can be copied and shared.
+ * ponytail: no cancel or move from here. A mentor does it in Bookings and this card follows on its next load.
  */
-export const MENTOR_SESSIONS = { count: 3, everyWeeks: 4, minutes: 30 };
+type Session = { n: number; opensOn: string; startsAt: string | null; joinUrl: string | null };
+type Sessions = { minutes: number; sessions: Session[]; bookable: number | null };
 
-/** The day session n (1 to 3) opens: the day after its fourth week ends. */
-export const sessionOpens = (start: Date, n: number) => dueDate(start, n * MENTOR_SESSIONS.everyWeeks * 7);
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const localDay = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(y, m - 1, d); };
+const message = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
-export function MentorSessions({ start, bookingUrl, now = new Date() }: { start: Date; bookingUrl?: string | null; now?: Date }) {
+export function MentorSessions() {
+  const [data, setData] = useState<Sessions | null>(null);
+  const [slots, setSlots] = useState<string[] | null>(null); // null = picker closed
+  const [pick, setPick] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [now] = useState(() => Date.now());
+
+  useEffect(() => { api.get<Sessions>("/me/mentor-sessions").then(setData).catch(() => {}); }, []);
+  if (!data || data.sessions.length === 0) return null;
+
+  const openPicker = async () => {
+    setBusy(true); setError("");
+    try {
+      const r = await api.get<{ slots: string[] }>("/me/mentor-sessions/slots");
+      setSlots(r.slots); setPick(r.slots[0] ?? "");
+    } catch (e) { setError(message(e)); } finally { setBusy(false); }
+  };
+  const book = async () => {
+    setBusy(true); setError("");
+    try {
+      setData(await api.post<Sessions>("/me/mentor-sessions/book", { start: pick, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
+      setSlots(null);
+    } catch (e) {
+      setError(message(e));
+      if (e instanceof ApiError && e.status === 409) void openPicker(); // the time went: show what is free now
+    } finally { setBusy(false); }
+  };
+
+  const days = new Map<string, string[]>();
+  for (const s of slots ?? []) {
+    const day = new Date(s).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    days.set(day, [...(days.get(day) ?? []), s]);
+  }
+  const button = "focus-ring inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-indigo-600 text-white text-[12.5px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors disabled:opacity-50";
+
   return (
     <Card>
       <div className="flex items-center gap-2 mb-1">
@@ -24,29 +63,61 @@ export function MentorSessions({ start, bookingUrl, now = new Date() }: { start:
         <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">One-to-one mentor sessions</h2>
       </div>
       <p className="text-[12.5px] text-slate-500 tracking-tight leading-relaxed mb-3.5 max-w-2xl">
-        Three 30-minute calls with a human mentor on Microsoft Teams, one after every four weeks. Bring your doubts and
+        Three {data.minutes}-minute calls with a human mentor on Microsoft Teams, one after every four weeks. Bring your doubts and
         questions. The mentor does not grade your work. Book each session once; the invitation with the Teams link comes by email.
       </p>
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[1, 2, 3].map((n) => {
-          const opens = sessionOpens(start, n);
-          const open = !!bookingUrl && now >= opens;
-          return (
-            <li key={n} className="flex flex-col gap-2 rounded-xl p-3.5 ring-1 ring-slate-200 bg-slate-50/60">
-              <div className="text-[13px] font-semibold tracking-tight text-slate-900">Session {n} · after week {n * MENTOR_SESSIONS.everyWeeks}</div>
-              {open ? (
-                <a href={bookingUrl!} target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-indigo-600 text-white text-[12.5px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors">
-                  <Icon name="calendar" size={13} /> Book session {n}
-                </a>
+        {data.sessions.map(({ n, opensOn, startsAt, joinUrl }) => (
+          <li key={n} className="flex flex-col gap-2 rounded-xl p-3.5 ring-1 ring-slate-200 bg-slate-50/60">
+            <div className="text-[13px] font-semibold tracking-tight text-slate-900">Session {n} · after week {n * 4}</div>
+            {startsAt ? (
+              new Date(startsAt).getTime() + data.minutes * 60_000 < now ? (
+                <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 tracking-tight"><Icon name="check" size={11} /> Held {when(startsAt)}</span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 tracking-tight">
-                  <Icon name="lock" size={11} /> Opens {fmtDay(opens)}
-                </span>
-              )}
-            </li>
-          );
-        })}
+                <>
+                  <span className="text-[12.5px] text-slate-700 tracking-tight">Booked for <strong className="font-semibold text-slate-900">{when(startsAt)}</strong></span>
+                  {joinUrl && (
+                    <a href={joinUrl} target="_blank" rel="noopener noreferrer" className={button}>Join on Teams</a>
+                  )}
+                </>
+              )
+            ) : n === data.bookable ? (
+              slots === null && (
+                <button type="button" onClick={openPicker} disabled={busy} className={button}>
+                  <Icon name="calendar" size={13} /> {busy ? "Finding times" : `Book session ${n}`}
+                </button>
+              )
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 tracking-tight">
+                <Icon name="lock" size={11} /> {localDay(opensOn).getTime() <= now ? `Opens after session ${n - 1} is booked` : `Opens ${fmtDay(localDay(opensOn))}`}
+              </span>
+            )}
+          </li>
+        ))}
       </ol>
+      {slots !== null && (
+        <div className="mt-3.5 flex flex-wrap items-end gap-3">
+          {slots.length === 0 ? (
+            <p className="text-[12.5px] text-slate-600 tracking-tight">No mentor has a free time in the next two weeks. Please look again tomorrow.</p>
+          ) : (
+            <>
+              <label className="flex flex-col gap-1 text-[12px] font-medium text-slate-700 tracking-tight">
+                Pick a time for session {data.bookable} (shown in your local time)
+                <select value={pick} onChange={(e) => setPick(e.target.value)} className="focus-ring h-9 rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-slate-300">
+                  {[...days].map(([day, times]) => (
+                    <optgroup key={day} label={day}>
+                      {times.map((s) => <option key={s} value={s}>{when(s)}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <button type="button" onClick={book} disabled={busy || !pick} className={button}>{busy ? "Booking" : "Confirm booking"}</button>
+            </>
+          )}
+          <button type="button" onClick={() => setSlots(null)} className="focus-ring h-9 px-2 text-[12.5px] font-medium text-slate-600 tracking-tight hover:text-slate-900">Cancel</button>
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2.5 text-[12.5px] text-rose-700 tracking-tight">{error}</p>}
     </Card>
   );
 }

@@ -45,9 +45,8 @@ export interface User {
   emailReminders: boolean;
   /** The desk's order is lifted for this account (backend DESK_OPEN_FOR, a testing shortcut). Absent = false. */
   deskOpen?: boolean;
-  /** The one-to-one mentor sessions are on for this learner; the booking page arrives once session 1 has opened. */
+  /** The one-to-one mentor sessions are on for this learner (components/app/mentor-sessions.tsx loads them). */
   mentorSessions?: boolean;
-  mentorBookingUrl?: string | null;
   createdAt: string;
   /** Their mentee ID and organisation names on the shared desk. Absent on an older backend. */
   deskIdentity?: DeskIdentity;
