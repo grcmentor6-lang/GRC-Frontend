@@ -13,6 +13,7 @@ import { planOf, dueText, type DueState, type PlanTask } from "@/lib/desk-plan";
 import { OrgMarks } from "@/lib/desk/org-tone";
 import { ExamsCard } from "@/components/app/exams-card";
 import type { Desk } from "@/lib/desk/model";
+import { useMentorSessions, type MentorSession } from "@/lib/mentor-sessions";
 
 const MotionLink = motion.create(Link);
 
@@ -79,6 +80,28 @@ function EventCard({ t, reduce, orgs }: { t: PlanTask; reduce: boolean; orgs: De
   );
 }
 
+/** A mentor session on its day: the booked call at its local time, or the first day an unbooked one can be booked.
+ *  Sky, a hue no due state uses, so a call with a person never reads as a hand-in. */
+function SessionCard({ s }: { s: MentorSession }) {
+  const time = s.startsAt && new Date(s.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const link = "focus-ring mt-1.5 inline-flex items-center gap-1 rounded text-[11.5px] font-semibold text-sky-700 no-underline hover:text-sky-900";
+  return (
+    <div className="relative flex gap-3 overflow-hidden rounded-xl bg-white p-3 pl-4 ring-1 ring-slate-200">
+      <span className="absolute bottom-0 left-0 top-0 w-1 bg-sky-500" />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100"><Icon name="chat" size={15} /></span>
+      <div className="min-w-0 flex-1">
+        <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{time ? "Mentor session booked" : "Mentor session opens"}</span>
+        <div className="mt-0.5 text-[12.5px] font-medium leading-snug tracking-tight text-slate-800">
+          {time ? `Session ${s.n} at ${time}, on Microsoft Teams` : `Session ${s.n} can be booked from this day`}
+        </div>
+        {s.joinUrl
+          ? <a href={s.joinUrl} target="_blank" rel="noopener noreferrer" className={link}>Join on Teams<Icon name="arrowRight" size={11} /></a>
+          : <Link href="/app#mentor-sessions" className={link}>{time ? "See it on your Dashboard" : "Book on your Dashboard"}<Icon name="arrowRight" size={11} /></Link>}
+      </div>
+    </div>
+  );
+}
+
 /** The desk's own timeline: each task's hand-in date (your start date + its due day), from this account's desk work. */
 export default function CalendarPage() {
   const { user } = useAuth();
@@ -102,8 +125,20 @@ export default function CalendarPage() {
     return map;
   }, [plan]);
 
+  // Mentor sessions: a booked call on its own day (the reader's time zone), an unbooked one on the day it opens.
+  const mentor = useMentorSessions().data;
+  const sessionsByDate = useMemo(() => {
+    const map = new Map<string, MentorSession[]>();
+    for (const s of mentor?.sessions ?? []) {
+      const k = s.startsAt ? toISO(new Date(s.startsAt)) : s.opensOn;
+      map.set(k, [...(map.get(k) ?? []), s]);
+    }
+    return map;
+  }, [mentor]);
+
   const cells = useMemo(() => buildCells(cursor.y, cursor.m), [cursor]);
   const selectedEvents = selected ? byDate.get(selected) ?? [] : [];
+  const selectedSessions = selected ? sessionsByDate.get(selected) ?? [] : [];
   const monthCount = useMemo(() => plan.filter((t) => t.due.getFullYear() === cursor.y && t.due.getMonth() === cursor.m).length, [plan, cursor]);
   const overdue = plan.filter((t) => t.state === "overdue");
 
@@ -159,6 +194,7 @@ export default function CalendarPage() {
           {(["upcoming", "today", "submitted", "overdue", "not-reached", ...(plan.some((t) => t.state === "not-open") ? ["not-open"] : [])] as DueState[]).map((s) => (
             <span key={s} className="inline-flex items-center gap-1.5 text-slate-500"><span className={`w-2 h-2 rounded-full ${TONE[s].dot}`} /> {TONE[s].label}</span>
           ))}
+          {sessionsByDate.size > 0 && <span className="inline-flex items-center gap-1.5 text-slate-500"><span className="w-2 h-2 rounded-full bg-sky-500" /> Mentor session</span>}
         </div>
       </div>
 
@@ -192,6 +228,7 @@ export default function CalendarPage() {
               const inMonth = dt.getMonth() === cursor.m;
               const weekend = dt.getDay() === 0 || dt.getDay() === 6;
               const dayEvents = byDate.get(iso) ?? [];
+              const daySessions = sessionsByDate.get(iso) ?? [];
               const isToday = iso === todayISO;
               const isSel = iso === selected;
               const bg = !inMonth ? "bg-slate-50/50" : weekend ? "bg-slate-50/40" : "bg-white";
@@ -213,9 +250,17 @@ export default function CalendarPage() {
                   <div className="relative z-10">
                     <div className="flex items-center justify-between">
                       <span className={`inline-flex items-center justify-center min-w-[24px] h-6 px-1 rounded-full text-[11.5px] tabular-nums transition-colors ${isToday ? "bg-indigo-600 text-white font-semibold" : isSel ? "bg-indigo-100 text-indigo-700 font-semibold" : inMonth ? "text-slate-700 group-hover:text-slate-900" : "text-slate-300"}`}>{dt.getDate()}</span>
-                      {dayEvents.length > 0 && !isSel && <span className={`w-1.5 h-1.5 rounded-full mr-0.5 xl:hidden ${TONE[dayEvents[0].state].dot}`} />}
+                      <span className="flex items-center gap-0.5">
+                        {daySessions.length > 0 && !isSel && <span className="w-1.5 h-1.5 rounded-full mr-0.5 xl:hidden bg-sky-500" />}
+                        {dayEvents.length > 0 && !isSel && <span className={`w-1.5 h-1.5 rounded-full mr-0.5 xl:hidden ${TONE[dayEvents[0].state].dot}`} />}
+                      </span>
                     </div>
                     <div className="mt-1 space-y-1">
+                      {daySessions.map((s) => (
+                        <div key={s.n} className={`hidden xl:flex items-center gap-1 px-1.5 h-[17px] rounded-md text-[9.5px] font-medium ring-1 truncate ${s.startsAt ? "bg-sky-600 text-white ring-sky-600" : "bg-sky-50 text-sky-700 ring-sky-100"}`}>
+                          <span className="truncate">{s.startsAt ? `Mentor session ${s.n}` : `Session ${s.n} opens`}</span>
+                        </div>
+                      ))}
                       {dayEvents.slice(0, 3).map((t) => (
                         <div key={t.id} className={`hidden xl:flex items-center gap-1 px-1.5 h-[17px] rounded-md text-[9.5px] font-medium ring-1 ${TONE[t.state].bar} truncate`}>
                           <span className={`w-1 h-1 rounded-full shrink-0 ${TONE[t.state].dot}`} />
@@ -257,7 +302,8 @@ export default function CalendarPage() {
                   <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 leading-tight mt-0.5">{selected ? parseISO(selected).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : "Select a day"}</h2>
                 </div>
               </div>
-              {selectedEvents.length === 0 ? (
+              {selectedSessions.length > 0 && <div className={`space-y-2.5 ${selectedEvents.length ? "mb-2.5" : ""}`}>{selectedSessions.map((s) => <SessionCard key={s.n} s={s} />)}</div>}
+              {selectedSessions.length > 0 && selectedEvents.length === 0 ? null : selectedEvents.length === 0 ? (
                 <div className="flex flex-col items-center text-center py-6">
                   <div className="w-10 h-10 rounded-xl bg-slate-50 ring-1 ring-slate-200 flex items-center justify-center text-slate-300 mb-2.5"><Icon name="calendar" size={18} /></div>
                   <div className="text-[12.5px] font-medium text-slate-600">No task due this day</div>
