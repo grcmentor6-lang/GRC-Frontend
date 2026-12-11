@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { userKey } from "@/lib/token";
+import { useMentorSessions } from "@/lib/mentor-sessions";
 import { Card } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icon";
 import { api, ApiError } from "@/lib/api";
@@ -13,22 +16,25 @@ import { fmtDay } from "@/lib/desk/model";
  * Teams invitation and the reminders. There is no public booking link anywhere, so nothing can be copied and shared.
  * ponytail: no cancel or move from here. A mentor does it in Bookings and this card follows on its next load.
  */
-type Session = { n: number; opensOn: string; startsAt: string | null; joinUrl: string | null };
-type Sessions = { minutes: number; sessions: Session[]; bookable: number | null };
+type Sessions = import("@/lib/mentor-sessions").MentorSessionsData;
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const localDay = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(y, m - 1, d); };
 const message = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 export function MentorSessions() {
-  const [data, setData] = useState<Sessions | null>(null);
+  const { data, set: setData } = useMentorSessions();
   const [slots, setSlots] = useState<string[] | null>(null); // null = picker closed
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now] = useState(() => Date.now());
 
-  useEffect(() => { api.get<Sessions>("/me/mentor-sessions").then(setData).catch(() => {}); }, []);
+  // The bell and the desk banner link to /app#mentor-sessions, and this card is not on the page until its data is.
+  const shown = !!data && data.sessions.length > 0;
+  useEffect(() => {
+    if (shown && location.hash === "#mentor-sessions") document.getElementById("mentor-sessions")?.scrollIntoView({ block: "start" });
+  }, [shown]);
   if (!data || data.sessions.length === 0) return null;
 
   const openPicker = async () => {
@@ -57,6 +63,7 @@ export function MentorSessions() {
   const button = "focus-ring inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-indigo-600 text-white text-[12.5px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors disabled:opacity-50";
 
   return (
+    <div id="mentor-sessions" className="scroll-mt-20">
     <Card>
       <div className="flex items-center gap-2 mb-1">
         <Icon name="chat" size={15} className="text-indigo-500" />
@@ -119,5 +126,27 @@ export function MentorSessions() {
       )}
       {error && <p role="alert" className="mt-2.5 text-[12.5px] text-rose-700 tracking-tight">{error}</p>}
     </Card>
+    </div>
+  );
+}
+
+/**
+ * On the Working Desk while a session has opened and is not booked (owner, 11 Dec 2026): learners live on the desk
+ * and may not open the Dashboard for days. A plain notice like AccessBanner, not one of the fourteen forms. "Hide"
+ * is remembered per session and account, because the sessions are optional and a notice that cannot be put away
+ * turns into wallpaper.
+ */
+export function MentorSessionBanner() {
+  const { data } = useMentorSessions();
+  const n = data?.bookable ?? null;
+  const key = `grcmentor:mentor-session-hidden:${userKey()}:${n}`;
+  const [hidden, setHidden] = useState<string | null>(null);
+  if (n === null || hidden === key || (typeof window !== "undefined" && localStorage.getItem(key))) return null;
+  return (
+    <div role="status" data-mentor-session={n} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2 text-[13px] text-[#374151]">
+      <span>Mentor session {n} is open: a {data!.minutes}-minute call with a human mentor on Microsoft Teams, to clear your doubts.</span>
+      <Link href="/app#mentor-sessions" className="focus-ring rounded font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900">Book it on your Dashboard</Link>
+      <button type="button" onClick={() => { localStorage.setItem(key, "1"); setHidden(key); }} className="focus-ring ml-auto rounded px-1.5 text-[12.5px] font-medium text-[#6B7280] hover:text-[#111827]">Hide</button>
+    </div>
   );
 }

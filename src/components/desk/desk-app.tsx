@@ -1,6 +1,7 @@
 "use client";
 
 import { AccessBanner } from "@/components/app/access-banner";
+import { MentorSessionBanner } from "@/components/app/mentor-sessions";
 import { ALL_WEEKS_OPEN, deskOpenFor } from "@/lib/flags";
 import { stepGate, taskGate } from "@/lib/desk/locks";
 import { Icon } from "@/components/ui/icon";
@@ -385,6 +386,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
             </div>
             {/* Above the scrolling sheet, so a step scrolled into view never hides it. */}
             {!locked && <AccessBanner desk />}
+            {!locked && !testView && <MentorSessionBanner />}
             {!locked && !testView && !orient && <CatchUpOffer accessEnd={accessEnd} />}
             {!locked && !testView && !orient && resume && !weekView && (
               <ResumeCard onGo={() => { const a = firstAction(desk, progress); if (a) openTask(a.task.id, a.n); }} onClose={() => setResume(false)} />

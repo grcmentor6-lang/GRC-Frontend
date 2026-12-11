@@ -11,6 +11,7 @@ import { useDeskRecord } from "@/lib/desk-record";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
 import { planOf, dueText, workWeek } from "@/lib/desk-plan";
 import { fmtDay } from "@/lib/desk/model";
+import { useMentorSessions } from "@/lib/mentor-sessions";
 
 /** Only look this far ahead; beyond it is the Calendar page's job. */
 const HORIZON_DAYS = 7;
@@ -44,9 +45,21 @@ export function UpNext() {
 
   useDismiss(ref, open, useCallback(() => setOpen(false), []));
 
+  const session = useMentorSessions().data?.bookable ?? null;
+
   const items: Item[] = useMemo(() => {
-    if (!desk || !user?.startDate) return [];
-    return planOf(desk, progress, start, ALL_WEEKS_OPEN || user.role === "admin")
+    // A mentor session that has opened (by date) and is not booked yet, first: it is the one thing here with no due date.
+    const mentor: Item[] = session === null ? [] : [{
+      id: `mentor-session-${session}`,
+      icon: "chat",
+      tone: "indigo",
+      title: `Mentor session ${session} is open`,
+      detail: "A 30-minute call with a human mentor",
+      when: "Book it",
+      href: "/app#mentor-sessions",
+    }];
+    if (!desk || !user?.startDate) return mentor;
+    return mentor.concat(planOf(desk, progress, start, ALL_WEEKS_OPEN || user.role === "admin")
       // Only the week the learner is working in: a later week's date is no reminder to someone who has not reached it.
       .filter((t) => (t.state === "overdue" || t.state === "today" || t.state === "upcoming") && t.left <= HORIZON_DAYS && t.week <= workWeek(desk, progress))
       .map((t) => ({
@@ -58,8 +71,8 @@ export function UpNext() {
         detail: `Due ${fmtDay(t.due)} · ${t.stepsDone} of ${t.steps} steps done`,
         when: dueText(t),
         href: `/app/desk#${t.id}`,
-      }));
-  }, [desk, progress, start, user]);
+      })));
+  }, [desk, progress, start, user, session]);
   // The badge counts everything in the list not yet seen, so "due tomorrow" lights the bell too; red when one is late.
   const unseen = items.reduce((n, x) => n + (seen.has(x.id) ? 0 : 1), 0);
   const late = items.some((x) => x.tone === "rose" && !seen.has(x.id));
