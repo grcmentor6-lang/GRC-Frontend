@@ -26,3 +26,19 @@ export function useMentorSessions() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- mutate is recreated each render and only writes
   return { data, set: (next: MentorSessionsData) => window.dispatchEvent(new CustomEvent(CHANGED, { detail: next })) };
 }
+
+/** The booked session that has not ended yet and starts within `days`, soonest first, or null. Pure. */
+export function comingSession(data: MentorSessionsData | undefined, now: number, days: number): (MentorSession & { startsAt: string }) | null {
+  const soon = (data?.sessions ?? [])
+    .filter((s): s is MentorSession & { startsAt: string } => !!s.startsAt)
+    .filter((s) => { const t = new Date(s.startsAt).getTime(); return t + data!.minutes * 60_000 > now && t - now <= days * 86_400_000; })
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return soon[0] ?? null;
+}
+
+/** "Today, 3:00 PM", "Tomorrow, 3:00 PM" or "Tue 15 Dec, 3:00 PM", in the reader's own time zone. */
+export function sessionWhen(iso: string, now: number): string {
+  const d = new Date(iso), time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  return `${days === 0 ? "Today" : days === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
+}

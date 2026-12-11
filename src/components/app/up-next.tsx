@@ -11,7 +11,7 @@ import { useDeskRecord } from "@/lib/desk-record";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
 import { planOf, dueText, workWeek } from "@/lib/desk-plan";
 import { fmtDay } from "@/lib/desk/model";
-import { useMentorSessions } from "@/lib/mentor-sessions";
+import { comingSession, sessionWhen, useMentorSessions } from "@/lib/mentor-sessions";
 
 /** Only look this far ahead; beyond it is the Calendar page's job. */
 const HORIZON_DAYS = 7;
@@ -45,7 +45,9 @@ export function UpNext() {
 
   useDismiss(ref, open, useCallback(() => setOpen(false), []));
 
-  const session = useMentorSessions().data?.bookable ?? null;
+  const sessions = useMentorSessions().data;
+  const session = sessions?.bookable ?? null;
+  const [now] = useState(() => Date.now());
 
   const items: Item[] = useMemo(() => {
     // A mentor session that has opened (by date) and is not booked yet, first: it is the one thing here with no due date.
@@ -58,6 +60,17 @@ export function UpNext() {
       when: "Book it",
       href: "/app#mentor-sessions",
     }];
+    // A booked call in the next week: the reminder on the platform, beside the ones Microsoft emails.
+    const coming = comingSession(sessions, now, HORIZON_DAYS);
+    if (coming) mentor.unshift({
+      id: `mentor-session-${coming.n}-${coming.startsAt}`,
+      icon: "chat",
+      tone: now + 86_400_000 > new Date(coming.startsAt).getTime() ? "amber" : "indigo",
+      title: `Your mentor session ${coming.n}`,
+      detail: `Microsoft Teams call, ${sessions!.minutes} minutes`,
+      when: sessionWhen(coming.startsAt, now),
+      href: "/app#mentor-sessions",
+    });
     if (!desk || !user?.startDate) return mentor;
     return mentor.concat(planOf(desk, progress, start, ALL_WEEKS_OPEN || user.role === "admin")
       // Only the week the learner is working in: a later week's date is no reminder to someone who has not reached it.
@@ -72,7 +85,7 @@ export function UpNext() {
         when: dueText(t),
         href: `/app/desk#${t.id}`,
       })));
-  }, [desk, progress, start, user, session]);
+  }, [desk, progress, start, user, session, sessions, now]);
   // The badge counts everything in the list not yet seen, so "due tomorrow" lights the bell too; red when one is late.
   const unseen = items.reduce((n, x) => n + (seen.has(x.id) ? 0 : 1), 0);
   const late = items.some((x) => x.tone === "rose" && !seen.has(x.id));

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { userKey } from "@/lib/token";
-import { useMentorSessions } from "@/lib/mentor-sessions";
+import { comingSession, sessionWhen, useMentorSessions } from "@/lib/mentor-sessions";
 import { Card } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icon";
 import { api, ApiError } from "@/lib/api";
@@ -131,21 +131,35 @@ export function MentorSessions() {
 }
 
 /**
- * On the Working Desk while a session has opened and is not booked (owner, 11 Dec 2026): learners live on the desk
- * and may not open the Dashboard for days. A plain notice like AccessBanner, not one of the fourteen forms. "Hide"
- * is remembered per session and account, because the sessions are optional and a notice that cannot be put away
- * turns into wallpaper.
+ * On the Working Desk (owner, 11 Dec 2026), because learners live there and may not open the Dashboard for days:
+ * a booked session in the day before it starts, with its Teams link, and otherwise a session that has opened and is
+ * not booked. A plain notice like AccessBanner, not one of the fourteen forms. "Hide" on the second is remembered per
+ * session and account, because the sessions are optional and a notice that cannot be put away turns into wallpaper;
+ * the reminder of a call the learner booked themselves cannot be hidden and goes when the call is over.
  */
 export function MentorSessionBanner() {
   const { data } = useMentorSessions();
+  const [now] = useState(() => Date.now());
   const n = data?.bookable ?? null;
   const key = `grcmentor:mentor-session-hidden:${userKey()}:${n}`;
   const [hidden, setHidden] = useState<string | null>(null);
+  const bar = "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2 text-[13px] text-[#374151]";
+  const link = "focus-ring rounded font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900";
+  const coming = comingSession(data, now, 1);
+  if (coming)
+    return (
+      <div role="status" data-mentor-session-soon={coming.n} className={bar}>
+        <span>Your mentor session {coming.n} is <strong className="font-semibold text-[#111827]">{sessionWhen(coming.startsAt, now).replace(/^T/, "t").replace(", ", " at ")}</strong> on Microsoft Teams.</span>
+        {coming.joinUrl
+          ? <a href={coming.joinUrl} target="_blank" rel="noopener noreferrer" className={link}>Join on Teams</a>
+          : <Link href="/app#mentor-sessions" className={link}>See it on your Dashboard</Link>}
+      </div>
+    );
   if (n === null || hidden === key || (typeof window !== "undefined" && localStorage.getItem(key))) return null;
   return (
-    <div role="status" data-mentor-session={n} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2 text-[13px] text-[#374151]">
+    <div role="status" data-mentor-session={n} className={bar}>
       <span>Mentor session {n} is open: a {data!.minutes}-minute call with a human mentor on Microsoft Teams, to clear your doubts.</span>
-      <Link href="/app#mentor-sessions" className="focus-ring rounded font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900">Book it on your Dashboard</Link>
+      <Link href="/app#mentor-sessions" className={link}>Book it on your Dashboard</Link>
       <button type="button" onClick={() => { localStorage.setItem(key, "1"); setHidden(key); }} className="focus-ring ml-auto rounded px-1.5 text-[12.5px] font-medium text-[#6B7280] hover:text-[#111827]">Hide</button>
     </div>
   );
