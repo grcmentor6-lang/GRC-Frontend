@@ -139,10 +139,11 @@ function JobsSummary({ jobs, submitted, totalTasks }: { jobs: DerivedJob[]; subm
   );
 }
 
+// Posted in the last week, newest first (owner, 15 Dec 2026): the learner lands on fresh openings, not year-old ones.
 const search = (site: "linkedin" | "indeed", title: string) =>
   site === "linkedin"
-    ? `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(title)}`
-    : `https://www.indeed.com/jobs?q=${encodeURIComponent(title)}`;
+    ? `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(title)}&f_TPR=r604800&sortBy=DD`
+    : `https://www.indeed.com/jobs?q=${encodeURIComponent(title)}&fromage=7&sort=date`;
 
 // ---- role card ----
 function JobCard({ job, desk, saved, onToggleSave }: { job: DerivedJob; desk: Desk; saved: boolean; onToggleSave: () => void }) {
