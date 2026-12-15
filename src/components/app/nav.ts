@@ -6,23 +6,25 @@ export interface NavItem {
   icon: IconName;
   href: string;
   badge?: number;
+  /** Heading of the group this item starts. */
+  group?: string;
   /** Not yet built (Phase 3+) — rendered but not navigable. */
   soon?: boolean;
 }
 
-/** Primary dashboard navigation, ported from the mockup shell. */
+/** Primary dashboard navigation. `group` is the heading shown above the item that starts a group (owner, 15 Dec 2026). */
 export const DASH_NAV: NavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: "home", href: "/app" },
   { id: "desk", label: "Working Desk", icon: "desk", href: "/app/desk" },
   { id: "calendar", label: "Calendar", icon: "calendar", href: "/app/calendar" },
-  { id: "submissions", label: "My Submissions", icon: "inbox", href: "/app/submissions" },
-  { id: "library", label: "Standards Library", icon: "book", href: "/app/library" },
+  { id: "submissions", label: "My Submissions", icon: "inbox", href: "/app/submissions", group: "Your record" },
+  { id: "reports", label: "Reports", icon: "chart", href: "/app/reports" },
   { id: "badges", label: "Badges", icon: "star", href: "/app/badges" },
   { id: "certificate", label: "Certificate", icon: "ribbon", href: "/app/certificate" },
   { id: "cv", label: "My CV", icon: "file", href: "/app/cv" },
+  { id: "library", label: "Standards Library", icon: "book", href: "/app/library", group: "Reference" },
   { id: "career", label: "Career", icon: "rocket", href: "/app/career" },
   { id: "certification", label: "Certification", icon: "shield", href: "/app/certification" },
-  { id: "reports", label: "Reports", icon: "chart", href: "/app/reports" },
   { id: "jobs", label: "Matching Roles", icon: "briefcase", href: "/app/jobs" },
   { id: "guide", label: "User Guide", icon: "help", href: "/app/guide" },
 ];

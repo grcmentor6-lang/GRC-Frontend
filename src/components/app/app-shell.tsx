@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
@@ -84,18 +84,19 @@ function DashSidebar({
           const active = isActive(item.href);
           const dim = item.id === "certificate" && !certIssued && !active;
           return (
+            <Fragment key={item.id}>
+            {item.group && (
+              <>
+                <div className={`px-3 pt-3 pb-1 text-[11.5px] font-medium tracking-tight text-slate-500 ${hideWhenCollapsed}`}>{item.group}</div>
+                {collapsed && <div aria-hidden className="mx-2 my-1.5 hidden h-px shrink-0 bg-slate-200 md:block" />}
+              </>
+            )}
             <Link
-              key={item.id}
               href={item.href}
               onClick={closeMobile}
               data-tour={`nav-${item.id}`}
               title={item.soon ? `${item.label} — coming soon` : dim ? `${item.label} — not issued yet` : item.label}
-              // The rail is far taller than 11 links on a big screen, so the last one is pushed to
-              // the floor — the column is then anchored at both ends and the slack reads as a gap
-              // between groups instead of a blank band under the buttons.
               className={`focus-ring group w-full flex-1 min-h-0 max-h-10 px-3 rounded-lg flex items-center gap-3 transition-all no-underline ${
-                item.id === DASH_NAV[DASH_NAV.length - 1].id ? "mt-auto" : ""
-              } ${
                 active ? "bg-indigo-50/80 text-indigo-700" : dim ? "text-slate-300 hover:bg-slate-50 hover:text-slate-400" : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
               }`}
             >
@@ -113,6 +114,7 @@ function DashSidebar({
                 )}
               </span>
             </Link>
+            </Fragment>
           );
         })}
       </nav>
