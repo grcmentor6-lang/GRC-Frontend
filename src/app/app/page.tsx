@@ -274,6 +274,8 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
+        {/* In the banner (owner, 15 Dec 2026), so the calls are seen on arrival and not below the counters. */}
+        {!locked && !noStart && state === "ready" && user?.mentorSessions && <div className="relative mt-4 empty:hidden"><MentorSessions /></div>}
       </div>
       </Reveal>
 
@@ -288,7 +290,7 @@ export default function DashboardPage() {
 
       {!locked && counts && (
         <Reveal delay={0.08}>
-        <div data-tour="dash-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div data-tour="dash-stats" className={`grid grid-cols-1 sm:grid-cols-2 ${liModules.length > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-3`}>
           <Stat icon="checkSquare" tone="indigo" value={counts.stepsDone} sub={`/ ${counts.steps}`} label="Steps done" />
           <Stat icon="bullseye" tone="emerald" value={counts.decisionsDone} sub={`/ ${counts.decisions}`} label="Decisions made" />
           {noStart ? (
@@ -306,8 +308,6 @@ export default function DashboardPage() {
         </div>
         </Reveal>
       )}
-
-      {!locked && !noStart && state === "ready" && user?.mentorSessions && <MentorSessions />}
 
       {locked && trackPreview &&<TrackPreviewSection key={programId} preview={trackPreview} code={program?.code} />}
 
