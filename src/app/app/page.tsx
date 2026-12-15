@@ -235,8 +235,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="relative flex flex-col md:flex-row md:items-center gap-6">
-          <div className="flex-1 min-w-0">
+        <div className="relative flex flex-col lg:flex-row lg:items-stretch gap-4">
+          <div className="flex-1 min-w-0 lg:self-center">
             <h1 className="text-[24px] md:text-[27px] font-semibold tracking-[-0.02em] leading-tight">Good to see you, {first}.</h1>
             <p className="text-[13.5px] text-indigo-100/90 mt-1 mb-3 tracking-tight max-w-xl">{headline}</p>
             <div className="flex flex-wrap items-center gap-3">
@@ -260,9 +260,10 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
+          {!locked && !noStart && state === "ready" && user?.mentorSessions && <MentorSessions />}
           {!locked && counts && !(firstWeek && !started) && (
-            <div className="shrink-0 md:w-[210px]">
-              <div className="rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur-sm p-4 flex items-center gap-3">
+            <div className="shrink-0 lg:w-[170px]">
+              <div className="h-full rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur-sm p-4 flex lg:flex-col items-center lg:justify-center lg:text-center gap-3">
                 <Ring pct={pctTasks} size={64} stroke={8}>
                   <span className="text-[13px] font-semibold text-white">{pctTasks}%</span>
                 </Ring>
@@ -274,8 +275,6 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-        {/* In the banner (owner, 15 Dec 2026), so the calls are seen on arrival and not below the counters. */}
-        {!locked && !noStart && state === "ready" && user?.mentorSessions && <div className="relative mt-4 empty:hidden"><MentorSessions /></div>}
       </div>
       </Reveal>
 

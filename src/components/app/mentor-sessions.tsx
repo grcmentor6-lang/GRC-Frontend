@@ -5,10 +5,8 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { userKey } from "@/lib/token";
 import { comingSession, sessionWhen, useMentorSessions } from "@/lib/mentor-sessions";
-import { Card } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icon";
 import { api, ApiError } from "@/lib/api";
-import { fmtDay } from "@/lib/desk/model";
 
 /**
  * The three one-to-one calls with a human mentor (owner, 9 Dec 2026): 30 minutes on Microsoft Teams, one after every
@@ -61,60 +59,65 @@ export function MentorSessions() {
     const day = new Date(s).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
     days.set(day, [...(days.get(day) ?? []), s]);
   }
-  const button = "focus-ring inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg bg-indigo-600 text-white text-[12.5px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors disabled:opacity-50";
+  // Next = the first session not yet held. All held: the last one stays on show.
+  const held = (x: { startsAt: string | null }) => !!x.startsAt && new Date(x.startsAt).getTime() + data.minutes * 60_000 < now;
+  const next = data.sessions.find((x) => !held(x));
+  const cur = next ?? data.sessions[data.sessions.length - 1];
+  const booked = !!next?.startsAt;
+  const open = !!next && !booked && next.n === data.bookable;
+  const date = cur.startsAt ? new Date(cur.startsAt) : open ? new Date(now) : localDay(cur.opensOn);
+  const inDays = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  const rel = inDays <= 0 ? "today" : inDays === 1 ? "tomorrow" : `in ${inDays} days`;
+  const pill = !next ? "All held" : booked ? rel : open ? "Open now" : inDays > 0 ? `Opens ${rel}` : "Opening soon";
+  const short = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const others = data.sessions.filter((x) => x !== cur).map((x) =>
+    held(x) ? `Session ${x.n} held ${short(new Date(x.startsAt!))}`
+      : x.startsAt ? `Session ${x.n} booked ${short(new Date(x.startsAt))}`
+      : localDay(x.opensOn).getTime() > now ? `Session ${x.n} opens ${short(localDay(x.opensOn))}`
+      : `Session ${x.n} opens after session ${x.n - 1}`).join(" · ");
+  const button = "focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 text-[12.5px] font-semibold tracking-tight text-indigo-700 no-underline transition-[background-color,transform] duration-150 hover:bg-indigo-50 active:scale-[0.97] disabled:opacity-60";
 
+  // The spotlight in the Dashboard banner (owner's reference, 15 Dec 2026): one session at a time, the next one.
   return (
-    <div id="mentor-sessions" className="scroll-mt-20">
-    <Card>
-      <div className="flex items-center gap-2 mb-1">
-        <Icon name="chat" size={15} className="text-indigo-500" />
-        <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">One-to-one mentor sessions</h2>
+    <div id="mentor-sessions" className="shrink-0 scroll-mt-20 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-sm lg:w-[440px] xl:w-[540px]">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15"><Icon name="chat" size={15} /></span>
+        <h2 className="min-w-0 flex-1 text-[14px] font-semibold tracking-tight">{next ? "Your next mentor session" : "Your mentor sessions"}</h2>
+        <span className="shrink-0 rounded-full bg-amber-200 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.06em] text-amber-900">{pill}</span>
       </div>
-      <p className="text-[12.5px] text-slate-500 tracking-tight leading-relaxed mb-3.5 max-w-2xl">
-        Three {data.minutes}-minute calls with a human mentor on Microsoft Teams, one after every four weeks. Bring your doubts and
-        questions. The mentor does not grade your work. Book each session once; the invitation with the Teams link comes by email.
-      </p>
-      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {data.sessions.map(({ n, opensOn, startsAt, joinUrl }) => (
-          <li key={n} className="flex flex-col gap-2 rounded-xl p-3.5 ring-1 ring-slate-200 bg-slate-50/60">
-            <div className="text-[13px] font-semibold tracking-tight text-slate-900">Session {n} · after week {n * 4}</div>
-            {startsAt ? (
-              new Date(startsAt).getTime() + data.minutes * 60_000 < now ? (
-                <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 tracking-tight"><Icon name="check" size={11} /> Held {when(startsAt)}</span>
-              ) : (
-                <>
-                  <span className="text-[12.5px] text-slate-700 tracking-tight">Booked for <strong className="font-semibold text-slate-900">{when(startsAt)}</strong></span>
-                  {joinUrl && (
-                    <a href={joinUrl} target="_blank" rel="noopener noreferrer" className={button}>Join on Teams</a>
-                  )}
-                </>
-              )
-            ) : n === data.bookable ? (
-              slots === null && (
-                <button type="button" onClick={openPicker} disabled={busy} className={button}>
-                  <Icon name="calendar" size={13} /> {busy ? "Finding times" : `Book session ${n}`}
-                </button>
-              )
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600 tracking-tight">
-                <Icon name="lock" size={11} /> {localDay(opensOn).getTime() <= now ? `Opens after session ${n - 1} is booked` : `Opens ${fmtDay(localDay(opensOn))}`}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
+      <div className="mt-3.5 flex flex-wrap items-center gap-3.5">
+        <div className="w-[62px] shrink-0 overflow-hidden rounded-xl bg-white text-center shadow-sm">
+          <div className="bg-amber-500 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">{date.toLocaleDateString(undefined, { month: "short" })}</div>
+          <div className="pt-1 text-[23px] font-bold leading-none tabular-nums text-indigo-900">{String(date.getDate()).padStart(2, "0")}</div>
+          <div className="pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-indigo-600">{date.toLocaleDateString(undefined, { weekday: "short" })}</div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold tracking-tight">Session {cur.n} · after week {cur.n * 4}</div>
+          <div className="mt-0.5 text-[12.5px] tracking-tight text-indigo-100/90">
+            {cur.startsAt
+              ? `${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · ${data.minutes}-min 1:1 on Microsoft Teams`
+              : `${data.minutes}-min 1:1 on Microsoft Teams · bring your doubts`}
+          </div>
+        </div>
+        {booked && next?.joinUrl && <a href={next.joinUrl} target="_blank" rel="noopener noreferrer" className={`${button} max-sm:w-full`}>Join on Teams</a>}
+        {open && slots === null && (
+          <button type="button" onClick={openPicker} disabled={busy} className={`${button} max-sm:w-full`}>
+            <Icon name="calendar" size={13} /> {busy ? "Finding times" : `Book session ${cur.n}`}
+          </button>
+        )}
+      </div>
       {slots !== null && (
-        <div className="mt-3.5 flex flex-wrap items-end gap-3">
+        <div className="mt-3.5 flex flex-wrap items-end gap-2.5">
           {slots.length === 0 ? (
-            <p className="text-[12.5px] text-slate-600 tracking-tight">No mentor has a free time in the next two weeks. Please look again tomorrow.</p>
+            <p className="text-[12.5px] tracking-tight text-indigo-100">No mentor has a free time in the next two weeks. Please look again tomorrow.</p>
           ) : (
             <>
-              <label className="flex flex-col gap-1 text-[12px] font-medium text-slate-700 tracking-tight">
-                Pick a time for session {data.bookable} (shown in your local time)
-                <select value={pick} onChange={(e) => setPick(e.target.value)} className="focus-ring h-9 rounded-lg bg-white px-2.5 text-[13px] text-slate-900 ring-1 ring-slate-300">
+              <label className="flex flex-col gap-1 text-[12px] font-medium tracking-tight text-indigo-100">
+                Pick a time (cur in your local time)
+                <select value={pick} onChange={(e) => setPick(e.target.value)} className="focus-ring h-9 rounded-lg bg-white px-2.5 text-[13px] text-slate-900">
                   {[...days].map(([day, times]) => (
                     <optgroup key={day} label={day}>
-                      {times.map((s) => <option key={s} value={s}>{when(s)}</option>)}
+                      {times.map((x) => <option key={x} value={x}>{when(x)}</option>)}
                     </optgroup>
                   ))}
                 </select>
@@ -122,11 +125,16 @@ export function MentorSessions() {
               <button type="button" onClick={book} disabled={busy || !pick} className={button}>{busy ? "Booking" : "Confirm booking"}</button>
             </>
           )}
-          <button type="button" onClick={() => setSlots(null)} className="focus-ring h-9 px-2 text-[12.5px] font-medium text-slate-600 tracking-tight hover:text-slate-900">Cancel</button>
+          <button type="button" onClick={() => setSlots(null)} className="focus-ring h-9 rounded-lg px-2 text-[12.5px] font-medium tracking-tight text-indigo-100 hover:text-white">Cancel</button>
         </div>
       )}
-      {error && <p role="alert" className="mt-2.5 text-[12.5px] text-rose-700 tracking-tight">{error}</p>}
-    </Card>
+      {error && <p role="alert" className="mt-2.5 text-[12.5px] tracking-tight text-rose-100">{error}</p>}
+      <div className="mt-3.5 flex items-center gap-3">
+        <span className="flex shrink-0 gap-1" aria-hidden>
+          {data.sessions.map((x) => <span key={x.n} className={`h-1.5 w-6 rounded-full ${held(x) ? "bg-emerald-400" : x === next ? "bg-amber-300" : "bg-white/30"}`} />)}
+        </span>
+        <span className="min-w-0 text-[12px] tracking-tight text-indigo-100/90">{others}</span>
+      </div>
     </div>
   );
 }
