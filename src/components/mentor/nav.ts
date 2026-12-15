@@ -4,7 +4,7 @@ import type { IconName } from "@/components/ui/icon";
  * The mentor's primary navigation, deliberately shaped like the learner's (`components/app/nav.ts`)
  * so the two consoles feel like one product — but only carrying what a reviewer actually has.
  *
- * Dropped from the learner's rail: Calendar, Badges, Certificate, My CV, Career, Matching Jobs.
+ * Dropped from the learner's rail: Calendar, Badges, Certificate, My CV, Career, Matching Roles.
  * Those are credential surfaces a mentor never earns. Reports is folded into the Dashboard rather
  * than given its own item — the figures already exist in `build_stats` and a second analytics page
  * is one more place to check for the same numbers.

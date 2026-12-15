@@ -80,7 +80,7 @@ const COURSES: Record<string, Course> = {
       { icon: "file", title: "A real CV", body: "Every completed task compiles into a structured, evidence-backed CV section recruiters can verify." },
       { icon: "ribbon", title: "Credential badges", body: "Earn credential badges as you complete each method category of the track." },
       { icon: "shield", title: "Verifiable certificate", body: "Finish the track to unlock a GRC 101 certificate with a verifiable public link." },
-      { icon: "briefcase", title: "Job matches", body: "Completed work maps to real GRC role requirements and surfaces matching jobs." },
+      { icon: "briefcase", title: "Role match", body: "Completed work maps to the duties of real GRC roles, with links to search live openings." },
     ],
     forWho:
       "Career changers and early-career professionals (0–2 years) targeting a GRC Analyst role. No prior experience or certifications required — the track starts from the foundations.",

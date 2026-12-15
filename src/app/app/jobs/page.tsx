@@ -281,7 +281,7 @@ export default function JobsPage() {
           <Icon name="briefcase" size={20} />
         </span>
         <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-slate-900">Matching jobs</h1>
+          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-slate-900">Matching roles</h1>
           <p className="text-[13px] text-slate-500 tracking-tight mt-0.5 max-w-2xl" style={{ textWrap: "pretty" }}>
             Common entry-level GRC roles, with the duties their job posts usually list, matched to the Working Desk tasks you have submitted.
             These are role profiles, not vacancies: use the links on each to search live openings.
