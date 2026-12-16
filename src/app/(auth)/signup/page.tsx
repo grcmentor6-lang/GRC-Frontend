@@ -10,6 +10,7 @@ import { catalog } from "@/lib/catalog";
 import { FOUNDATION_PRICE, PARTNER_PRICE } from "@/lib/billing";
 import { getCaptchaToken } from "@/lib/recaptcha";
 import { TERMS_VERSION } from "@/lib/legal";
+import { SIGNUP_CODE } from "@/lib/flags";
 import { Field, TextInput, PrimaryBtn } from "@/components/ui/forms";
 import { Icon } from "@/components/ui/icon";
 
@@ -32,6 +33,7 @@ export default function SignUpPage() {
   const rules = passwordRules(password);
   const passOk = rules.every((r) => r.ok);
   const passwordsMatch = password.length > 0 && password === confirmPassword;
+  const needCode = SIGNUP_CODE && !accessCode.trim();
 
   // terms
   const [showTerms, setShowTerms] = useState(false);
@@ -184,21 +186,21 @@ export default function SignUpPage() {
                 <span className="mt-1.5 block text-[11.5px] text-rose-600">Passwords don&apos;t match</span>
               )}
             </Field>
-            <Field label="Access code">
+            {SIGNUP_CODE && <Field label="Access code">
               <TextInput icon="lock" type="text" autoComplete="off" required value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="Invite-only — enter your access code" />
               <span className="mt-1.5 block text-[11.5px] text-slate-500">grcmentor is invite-only during early access. Don&apos;t have a code? Ask whoever invited you.</span>
-            </Field>
-            <PrimaryBtn type="submit" disabled={busy || !passOk || !passwordsMatch || !accessCode.trim()} className="w-full">
+            </Field>}
+            <PrimaryBtn type="submit" disabled={busy || !passOk || !passwordsMatch || needCode} className="w-full">
               {busy ? "Sending code…" : "Continue"}
             </PrimaryBtn>
             {/* A greyed button with no reason reads as a broken page (owner, 4 Dec 2026: taken for a wrong access code). */}
-            {!busy && (email || password) && (!passOk || !passwordsMatch || !accessCode.trim()) && (
+            {!busy && (email || password) && (!passOk || !passwordsMatch || needCode) && (
               <p data-signup-missing className="text-center text-[11.5px] text-slate-500">
                 To continue:{" "}
                 {[
                   ...rules.filter((r) => !r.ok).map((r) => `password needs ${r.label.toLowerCase()}`),
                   !passwordsMatch && passOk ? "the two passwords must match" : "",
-                  !accessCode.trim() ? "enter your access code" : "",
+                  needCode ? "enter your access code" : "",
                 ].filter(Boolean).join("; ")}.
               </p>
             )}
@@ -275,7 +277,7 @@ export default function SignUpPage() {
 }
 
 // Each clause restates part of /terms or /privacy; the full pages are linked under the clauses (new tab, so the form keeps its state).
-const TERMS = [
+const ALL_TERMS = [
   {
     title: "Over 18",
     body: "I am 18 or over.",
@@ -305,6 +307,7 @@ const TERMS = [
     body: "I accept the Terms of Service and understand accounts may be suspended for abuse or misuse of the platform.",
   },
 ];
+const TERMS = SIGNUP_CODE ? ALL_TERMS : ALL_TERMS.filter((t) => t.title !== "Personal access code");
 
 function TermsModal({ onClose, onAccept }: { onClose: () => void; onAccept: () => void }) {
   const [checked, setChecked] = useState<boolean[]>(() => TERMS.map(() => false));

@@ -41,6 +41,12 @@ export const MENTOR_CONSOLE_ENABLED = onUnlessProduction(process.env.NEXT_PUBLIC
 export const ALL_WEEKS_OPEN = onUnlessProduction(process.env.NEXT_PUBLIC_ALL_WEEKS_OPEN);
 
 /**
+ * The access code field on signup. Unset = shown outside production (testing is invite-only), hidden in production
+ * (open signup). "1" shows it in production too: only with the backend's SIGNUP_ACCESS_CODE set.
+ */
+export const SIGNUP_CODE = onUnlessProduction(process.env.NEXT_PUBLIC_SIGNUP_CODE);
+
+/**
  * TESTING ONLY. Every knowledge check and exam open regardless of the week's submissions. Off since 12 Nov 2026
  * (owner: "enable the locking now"). The backend's KC_ALL_OPEN must say the same, since the server enforces the rule.
  */
