@@ -37,4 +37,7 @@ export interface BillingState {
 export const billingApi = {
   get: () => api.get<BillingState>("/me/billing"),
   startCheckout: () => api.post<{ url: string }>("/me/billing/checkout", { program: "grc101" }),
+  /** Asks Stripe about this checkout (the success URL's session_id) and records it if paid. */
+  confirm: (sessionId: string) =>
+    api.post<{ state: "paid" | "pending" | "unpaid" | "not_found"; enrolled: boolean }>("/me/billing/confirm", { sessionId }),
 };

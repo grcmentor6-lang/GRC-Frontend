@@ -106,25 +106,37 @@ function Enrolled() {
   );
 }
 
-/** Stripe sends the learner here before the webhook may have landed. We only ask the server (GET /me/billing) until it
- *  says enrolled, for a bounded time; access is never granted from this page or its URL. */
+/** Stripe sends the learner here before the webhook may have landed. With the session id Stripe put in the URL we ask
+ *  the server to check that checkout with Stripe itself (POST /me/billing/confirm); without one, we only read
+ *  GET /me/billing. Bounded either way. The URL proves nothing: the server reads the session from Stripe and checks it
+ *  belongs to this account. */
 export default function CheckoutSuccessPage() {
   const { user, loading, refreshUser } = useAuth();
   const router = useRouter();
-  const [phase, setPhase] = useState<"checking" | "confirmed" | "unconfirmed">("checking");
+  const [phase, setPhase] = useState<"checking" | "confirmed" | "unconfirmed" | "unpaid">("checking");
   const run = useRef(0);
 
   const poll = useCallback(() => {
     const id = ++run.current;
     let attempts = 0;
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
     const tick = async () => {
       let enrolled: boolean | null = null;
-      try { enrolled = (await billingApi.get()).enrolled; } catch { /* retried */ }
+      let unpaid = false;
+      try {
+        if (sessionId) {
+          const r = await billingApi.confirm(sessionId);
+          enrolled = r.enrolled;
+          unpaid = r.state === "unpaid" || r.state === "not_found";
+        } else {
+          enrolled = (await billingApi.get()).enrolled;
+        }
+      } catch { /* retried */ }
       if (id !== run.current) return;
-      const d = pollDecision(enrolled, ++attempts);
+      const d = pollDecision(enrolled, ++attempts, unpaid);
       if (d === "again") setTimeout(tick, POLL_INTERVAL_MS);
       else if (d === "confirmed") { await refreshUser(); if (id === run.current) setPhase("confirmed"); }
-      else setPhase("unconfirmed");
+      else setPhase(d);
     };
     void tick();
   }, [refreshUser]);
@@ -143,12 +155,24 @@ export default function CheckoutSuccessPage() {
   if (!ready) return <SkeletonForm fields={3} />;
 
   if (phase === "confirmed") return <Enrolled />;
+  if (phase === "unpaid") {
+    return (
+      <div className={CARD}>
+        <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">No payment for this checkout</h1>
+        <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
+          Stripe has no completed payment for this checkout on your account, so nothing was charged. You can start the checkout again.
+          If money has left your account, write to <a className="underline" href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a> and we will sort it out.
+        </p>
+        <Link href="/checkout" className={BTN}>Back to checkout</Link>
+      </div>
+    );
+  }
   if (phase === "unconfirmed") {
     return (
       <div className={CARD}>
-        <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Payment received, still confirming</h1>
+        <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Your payment is still processing</h1>
         <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
-          Your bank has told Stripe, but it has not reached us yet. This usually clears within a few minutes. You have not been charged twice.
+          Some payment methods take a little longer to clear. GRC 101 opens as soon as it does, and you will not be charged twice.
           If it is still not open after ten minutes, write to <a className="underline" href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>.
         </p>
         <button onClick={() => { setPhase("checking"); poll(); }} className={BTN}>Check again</button>

@@ -25,6 +25,8 @@ assert.equal(pollDecision(false, 1), "again");
 assert.equal(pollDecision(null, POLL_MAX_ATTEMPTS - 1), "again", "a failed call is retried");
 assert.equal(pollDecision(false, POLL_MAX_ATTEMPTS), "unconfirmed", "bounded");
 assert.equal(pollDecision(true, POLL_MAX_ATTEMPTS), "confirmed", "the last answer still counts");
+assert.equal(pollDecision(false, 1, true), "unpaid", "an unpaid checkout stops at once");
+assert.equal(pollDecision(true, 1, true), "confirmed", "enrolled wins");
 
 assert.equal(safeNext("/checkout"), "/checkout");
 assert.equal(safeNext("//evil.com"), null);

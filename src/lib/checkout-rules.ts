@@ -21,11 +21,13 @@ export function shouldSendToCheckout(status: number, enrollmentHeader: string | 
 export const POLL_INTERVAL_MS = 2500;
 export const POLL_MAX_ATTEMPTS = 12; // about 30 seconds
 
-export type PollDecision = "confirmed" | "again" | "unconfirmed";
+export type PollDecision = "confirmed" | "again" | "unconfirmed" | "unpaid";
 
-/** `attempts` = how many answers we have had so far, including this one. `enrolled` null = the call failed. */
-export function pollDecision(enrolled: boolean | null, attempts: number): PollDecision {
+/** `attempts` = how many answers we have had so far, including this one. `enrolled` null = the call failed.
+ *  `unpaid` = Stripe says this checkout was never paid (or is not theirs): stop at once, there is nothing to wait for. */
+export function pollDecision(enrolled: boolean | null, attempts: number, unpaid = false): PollDecision {
   if (enrolled) return "confirmed";
+  if (unpaid) return "unpaid";
   return attempts >= POLL_MAX_ATTEMPTS ? "unconfirmed" : "again";
 }
 

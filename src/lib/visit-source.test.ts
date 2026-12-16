@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { visitSource } from "./visit-source";
+
+const own = "grcmentor.ai";
+assert.equal(visitSource("", "", own), "direct");
+assert.equal(visitSource("https://grcmentor.ai/tracks/grc-101", "", own), "direct", "our own pages are not a source");
+assert.equal(visitSource("https://www.grcmentor.ai/", "", own), "direct", "www is the same site");
+assert.equal(visitSource("https://www.google.com/", "", own), "google");
+assert.equal(visitSource("https://www.google.co.in/", "", own), "google");
+assert.equal(visitSource("https://mail.google.com/mail/u/0/", "", own), "email");
+assert.equal(visitSource("https://www.linkedin.com/feed/", "", own), "linkedin");
+assert.equal(visitSource("https://lnkd.in/abc", "", own), "linkedin");
+assert.equal(visitSource("https://t.co/xyz", "", own), "x");
+assert.equal(visitSource("https://chatgpt.com/", "", own), "chatgpt");
+assert.equal(visitSource("https://some-blog.example/post", "", own), "other");
+assert.equal(visitSource("https://notgoogle.com/", "", own), "other", "a lookalike host is not google");
+assert.equal(visitSource("https://www.google.com/", "?utm_source=LinkedIn", own), "linkedin", "the link's tag wins");
+assert.equal(visitSource("", "?utm_source=newsletter-dec", own), "other", "an unknown tag is other, never stored as typed");
+assert.equal(visitSource("not a url", "", own), "direct");
+console.log("visit-source.test.ts: ok");
