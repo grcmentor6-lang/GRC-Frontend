@@ -68,13 +68,13 @@ function Hero() {
         <div className="absolute top-10 right-10 w-[380px] h-[380px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.14), transparent 70%)" }} />
         <div className="absolute -bottom-10 left-10 w-[320px] h-[320px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.10), transparent 70%)" }} />
       </div>
-      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
+      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-10 md:pt-14 pb-12 grid lg:grid-cols-[0.92fr_1.08fr] gap-10 lg:gap-12 items-center">
         <div>
         <div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Hands-on GRC experience
         </div>
-        <h1 className="mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
-          Become a job-ready <span className="text-indigo-600">GRC professional</span> through real work.
+        <h1 className="mt-5 text-[40px] md:text-[54px] lg:text-[50px] xl:text-[54px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
+          Become a <span className="whitespace-nowrap">job-ready</span> <span className="text-indigo-600">GRC professional</span> through real work.
         </h1>
         <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
           Work real tasks for a simulated call-centre operator in Manila — checked automatically against an answer key, aligned to the standards employers ask for, and mapped straight to the roles you want.
@@ -87,9 +87,12 @@ function Hero() {
             Explore tracks
           </a>
         </div>
+        </div>
+        <div className="min-w-0">
+          <DemoVideo />
         {/* What GRC 101 leads to, where the counts used to sit (owner, 16 Nov 2026). The Lead Implementer topics are the
             desk's own LI-01 to LI-18 extension steps; the certificate itself is an exam body's, and the card says so. */}
-        <div className="mt-9 max-w-xl rounded-2xl bg-white ring-1 ring-indigo-200 shadow-[0_18px_40px_-24px_rgba(79,70,229,0.55)] overflow-hidden">
+        <div className="mt-5 rounded-2xl bg-white ring-1 ring-indigo-200 shadow-[0_18px_40px_-24px_rgba(79,70,229,0.55)] overflow-hidden">
           <div className="flex items-start gap-4 p-4 md:p-5">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-indigo-600 text-white shadow-[0_8px_18px_-8px_rgba(79,70,229,0.8)]">
               <Icon name="ribbon" size={22} />
@@ -107,21 +110,43 @@ function Hero() {
           </div>
         </div>
         </div>
-        <DemoVideo />
       </div>
     </section>
   );
 }
 
+const DESK_MOVES: [IconName, string, string][] = [
+  ["folder", "Open the file", "Each step says where to work and opens the record you need."],
+  ["search", "Find what is wrong", "Check it against the organisation's own data and fix the slips planted in it."],
+  ["checkCircle", "Check your answers", "Every row is checked against the answer key as soon as you ask."],
+  ["target", "Make the call", "Pick an option, then read why each one is right or wrong and what it would lead to."],
+];
+
 // The Working Desk animation, moved down from the hero when the video took its place (owner, 17 Dec 2026).
 function DeskWalkthrough() {
   return (
-    <section className="bg-[#FAFAF7]">
-      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-20 grid lg:grid-cols-[1fr_1.05fr] gap-12 lg:gap-14 items-center">
+    <section className="bg-[#f3f4fb]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-2 pb-16 md:pb-20 grid lg:grid-cols-[1fr_1.05fr] gap-10 lg:gap-14 items-center">
         <div>
-          <SectionHead center={false} eyebrow="The Working Desk" icon="desk" sub="Task F1.1 played out the way a new mentee meets it: open the file, fix what is wrong, check your answers, then make a decision and see why each option is right or wrong.">
+          <SectionHead center={false} eyebrow="The Working Desk" icon="desk" sub="Task F1.1, the first task, played out the way a new mentee meets it.">
             Where the <span className="text-indigo-600">work</span> happens
           </SectionHead>
+          {/* The four moves the animation beside it plays, in its order (components/landing/desk-demo.tsx). */}
+          <ol className="mt-8 grid gap-3">
+            {DESK_MOVES.map(([icon, title, body], i) => (
+              <li key={title} className="flex items-start gap-4 rounded-2xl bg-white ring-1 ring-slate-200/70 px-4 py-3.5">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                  <Icon name={icon} size={18} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold tracking-tight text-slate-900">
+                    <span className="mr-2 font-mono text-[12px] font-semibold text-slate-400">{i + 1}</span>{title}
+                  </span>
+                  <span className="mt-0.5 block text-[13.5px] text-slate-500 leading-relaxed tracking-tight">{body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
         <DeskDemo />
       </div>
@@ -225,7 +250,7 @@ function Program() {
 function Tracks() {
   return (
     <section id="tracks" className="bg-white">
-      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-20">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-16 pb-20">
         <SectionHead eyebrow="Career tracks" icon="rocket" sub="A progression from practitioner to leader — start where you are and build a portfolio of checked work.">
           Choose your <span className="text-indigo-600">track</span>
         </SectionHead>
@@ -370,7 +395,7 @@ function CtaFooter() {
   return (
     <>
       <section className="bg-white">
-        <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-16">
+        <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-12">
           <div className="bg-brand-gradient relative overflow-hidden rounded-3xl text-white px-8 py-12 md:px-14 md:py-14 text-center">
             <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
             <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
@@ -403,11 +428,11 @@ export default function LandingPage() {
       <Industries />
       <Program />
       <DeskWalkthrough />
-      <MentorBand />
+      <MentorBand className="bg-[#f3f4fb] pb-16" />
       <Tracks />
       <Universities />
       <section id="faq" className="bg-[#F4F5F8] border-t border-slate-200/60">
-        <div className="max-w-[760px] mx-auto px-6 py-20">
+        <div className="max-w-[760px] mx-auto px-6 pt-16 pb-14">
           <SectionHead eyebrow="FAQs" icon="info" sub="Everything you need to know before you start.">
             Frequently asked <span className="text-indigo-600">questions</span>
           </SectionHead>
