@@ -107,18 +107,23 @@ function Hero() {
           </div>
         </div>
         </div>
-        <DeskDemo />
+        <DemoVideo />
       </div>
     </section>
   );
 }
 
-function Demo() {
+// The Working Desk animation, moved down from the hero when the video took its place (owner, 17 Dec 2026).
+function DeskWalkthrough() {
   return (
-    <section id="demo" className="scroll-mt-20 bg-[#FAFAF7]">
-      {/* First on the page (owner, 17 Dec 2026): the video is the introduction, the hero follows it. */}
-      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-8 md:pt-10">
-        <DemoVideo />
+    <section className="bg-[#FAFAF7]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-20 grid lg:grid-cols-[1fr_1.05fr] gap-12 lg:gap-14 items-center">
+        <div>
+          <SectionHead center={false} eyebrow="The Working Desk" icon="desk" sub="Task F1.1 played out the way a new mentee meets it: open the file, fix what is wrong, check your answers, then make a decision and see why each option is right or wrong.">
+            Where the <span className="text-indigo-600">work</span> happens
+          </SectionHead>
+        </div>
+        <DeskDemo />
       </div>
     </section>
   );
@@ -392,12 +397,12 @@ export default function LandingPage() {
     <div className="site-zoom min-h-screen bg-[#FAFAF7]">
       <UniversityRibbon />
       <Nav active="/" />
-      <Demo />
       <Hero />
       <Inception />
       <Frameworks />
       <Industries />
       <Program />
+      <DeskWalkthrough />
       <MentorBand />
       <Tracks />
       <Universities />

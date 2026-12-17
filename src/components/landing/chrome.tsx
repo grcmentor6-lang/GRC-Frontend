@@ -11,7 +11,8 @@ import { CONTACT, LEGAL_LINKS, companyLine } from "@/lib/legal";
 export const CTA_HREF = WAITLIST_MODE ? "/waitlist" : "/signup";
 
 // "/#…" links scroll the landing page (from another page they load it, then scroll); "/", "/features", "/universities" and
-// "/team" are pages of their own. Both kinds behave as ordinary links, so they can sit together.
+// "/team" are pages of their own. All are <Link>s, so moving between pages never reloads the site (a plain <a> did:
+// Features → Industries flashed a blank page before scrolling).
 const NAV_LINKS: [string, string][] = [
   ["/", "Home"],
   ["/features", "Features"],
@@ -29,9 +30,9 @@ export function Nav({ active, cta }: { active?: string; cta?: { href: string; la
     <header className="sticky top-0 z-50 bg-[#FAFAF7]/80 backdrop-blur-xl border-b border-slate-200">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 h-[72px] md:h-20 flex items-center justify-between">
         <Logo large />
-        <nav className="hidden lg:flex items-center gap-4 xl:gap-7 mx-4">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-7 ml-4 mr-6">
           {NAV_LINKS.map(([href, label]) => (
-            <a
+            <Link
               key={href}
               href={href}
               className={`focus-ring rounded-md px-1 py-1 text-[14.5px] xl:text-[15.5px] tracking-tight whitespace-nowrap no-underline transition-colors ${
@@ -41,10 +42,10 @@ export function Nav({ active, cta }: { active?: string; cta?: { href: string; la
               }`}
             >
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 lg:pl-6 lg:border-l lg:border-slate-200">
           {/* No mentor entry point on the public site: mentors go to /mentor directly. */}
           {!WAITLIST_MODE && !cta && (
             <Link href="/signin" className="focus-ring rounded-md px-1 py-1 text-[15.5px] font-medium text-slate-600 hover:text-slate-900 tracking-tight no-underline">

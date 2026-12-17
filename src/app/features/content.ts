@@ -1,7 +1,6 @@
 // Markup for /features, from the owner's grcmentor-features.html. Static and ours, so it is set as HTML;
-// features-client.tsx puts the demo video at __VIDEO__ and wires up the tabs, lightbox and badge explorer. __CTA__ is the sign-up link.
-export const FEATURES_HTML = `__VIDEO__
-<!-- HERO + VIDEO -->
+// features-client.tsx wires up the montage, tabs, lightbox and badge explorer. __CTA__ is the sign-up link.
+export const FEATURES_HTML = `<!-- HERO + VIDEO -->
 <section class="hero">
   <div class="wrap">
     <span class="label p reveal">grcmentor features</span>
@@ -11,9 +10,39 @@ export const FEATURES_HTML = `__VIDEO__
       <a class="btn btn-p" href="#features">See the features <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn btn-o" href="__CTA__">Start GRC 101</a>
     </div>
+
+    <!-- Intro video: set data-src (and optional data-captions .vtt / data-poster) to replace the screenshot montage -->
+    <div class="player reveal" id="player" data-src="" data-captions="" data-poster="">
+      <video id="video" muted autoplay loop playsinline preload="metadata" aria-label="grcmentor features introduction" hidden></video>
+      <div class="montage" id="montage" role="img" aria-label="Tour of grcmentor features: engagements, scored tasks, method badges, CV, matching jobs and certificate">
+        <div class="slide on" data-cap="Work simulated client engagements, step by step."><span class="slide-tag">Engagements</span><img src="/features/engagement-mapping.webp" alt=""></div>
+        <div class="slide" data-cap="Every task you submit is scored against an answer key."><span class="slide-tag">Scored tasks</span><img src="/features/scored-tasks.webp" alt=""></div>
+        <div class="slide" data-cap="Scores earn nine method badges. Nothing is awarded by hand."><span class="slide-tag">Method badges</span><img src="/features/badges.webp" alt=""></div>
+        <div class="slide" data-cap="Your CV updates itself from the work you hand in."><span class="slide-tag">My CV</span><img src="/features/cv.webp" alt=""></div>
+        <div class="slide" data-cap="See which GRC roles your work backs, and search live openings."><span class="slide-tag">Matching jobs</span><img src="/features/matching-jobs.webp" alt=""></div>
+        <div class="slide" data-cap="Finish all 25 tasks and the exams for a verifiable certificate."><span class="slide-tag">Certificate</span><img src="/features/certificate.webp" alt=""></div>
+      </div>
+      
+      <div class="cap" aria-hidden="true"><span id="capText">Work simulated client engagements, step by step.</span></div>
+      <div class="ctrls">
+        <button class="ctl" id="playBtn" aria-label="Pause video"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+        <div class="bars" id="bars" aria-hidden="true"><b><i></i></b><b><i></i></b><b><i></i></b><b><i></i></b><b><i></i></b><b><i></i></b></div>
+        <button class="ctl" id="ccBtn" aria-pressed="true" aria-label="Captions">CC</button>
+      </div>
+    </div>
+    <details class="transcript">
+      <summary>Read the video as text</summary>
+      <ol>
+        <li>Work simulated client engagements, step by step.</li>
+        <li>Every task you submit is scored against an answer key.</li>
+        <li>Scores earn nine method badges. Nothing is awarded by hand.</li>
+        <li>Your CV updates itself from the work you hand in.</li>
+        <li>See which GRC roles your work backs, and search live openings.</li>
+        <li>Finish all 25 tasks and the exams for a verifiable certificate.</li>
+      </ol>
+    </details>
   </div>
 </section>
-
 
 <!-- SHORT PROBLEM STRIP -->
 <section class="problem">
@@ -95,9 +124,7 @@ export const FEATURES_HTML = `__VIDEO__
         <div class="example"><b>EXAMPLE</b>Submit F2.2, see a score of 81, and know which tasks to push to reach distinction.</div>
       </div>
       <div class="visual reveal">
-        <span class="tag" style="left:-14px;top:22%">Progress at a glance</span>
-        <span class="tag" style="right:-12px;top:52%">The scoring rule, in plain words</span>
-        <div class="shot crop" style="--ar:16/10" tabindex="0" role="button" aria-label="Enlarge: badges overview and scoring rules"><img loading="lazy" src="/features/scored-tasks.webp" alt="Badges page header: counters for method badges earned, distinctions, tasks submitted (5 of 25) and method portfolio, with the rules for earning a badge and how a task's score is released."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
+        <div class="shot" tabindex="0" role="button" aria-label="Enlarge: badges overview and scoring rules"><img loading="lazy" src="/features/scored-tasks.webp" alt="Badges page header: counters for method badges earned, distinctions, tasks submitted (5 of 25) and method portfolio, with the rules for earning a badge and how a task's score is released."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
       </div>
     </article>
 
@@ -109,10 +136,7 @@ export const FEATURES_HTML = `__VIDEO__
         <p class="what">Each badge is one family of GRC work, from risk to control testing to third-party risk, earned automatically from your scored tasks. Earn all nine and you get the capstone. Pick a badge below.</p>
       </div>
       <div class="explorer reveal">
-        <div class="ex-grid">
-          <div class="hexes" id="hexes" role="tablist" aria-label="Method badges"></div>
-          <div class="ex-detail" id="exDetail" role="tabpanel" aria-live="polite"></div>
-        </div>
+        <div class="ex-grid" id="badgeExplorer"></div>
       </div>
     </article>
 
@@ -130,7 +154,6 @@ export const FEATURES_HTML = `__VIDEO__
         <div class="example"><b>EXAMPLE</b>Before an interview, use your engagement timeline to answer "tell me about a gap analysis you've done".</div>
       </div>
       <div class="visual reveal">
-        <span class="tag" style="right:-10px;top:6%">Auto-synced from your work</span>
         <div class="shot" tabindex="0" role="button" aria-label="Enlarge: My CV"><img loading="lazy" src="/features/cv.webp" alt="My CV page marked auto-synced from your work, with download and share buttons, a professional summary, knowledge areas and method badge progress."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
       </div>
     </article>
@@ -150,8 +173,6 @@ export const FEATURES_HTML = `__VIDEO__
         <p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>These are role profiles, not vacancies. grcmentor links you to live openings on job sites.</p>
       </div>
       <div class="visual reveal">
-        <span class="tag" style="right:-10px;top:30%">Match score per role</span>
-        <span class="tag" style="left:-12px;bottom:22%">Search live openings in one click</span>
         <div class="shot" tabindex="0" role="button" aria-label="Enlarge: Matching jobs"><img loading="lazy" src="/features/matching-jobs.webp" alt="Matching jobs page: 5 of 25 desk tasks submitted, 3 of 8 roles your work backs, 0 strong matches. Role cards for GRC Analyst (40, emerging match), Policy and Governance Analyst (25), Compliance Analyst (20) and others, each with Find openings on LinkedIn, Indeed, Save and Why this match."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
       </div>
     </article>
@@ -199,7 +220,6 @@ export const FEATURES_HTML = `__VIDEO__
         <p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>A grcmentor training credential, not an ISO/IEC 27001 certification, and not issued or endorsed by ISO, IEC or any accreditation body.</p>
       </div>
       <div class="visual reveal">
-        <span class="tag" style="left:-12px;bottom:18%">Credential ID + QR to verify</span>
         <div class="shot" tabindex="0" role="button" aria-label="Enlarge: certificate of completion"><img loading="lazy" src="/features/certificate.webp" alt="grcmentor Certificate of Completion, Foundation Programme: 25 of 25 tasks, average score 72, Foundation Gate Exam 87 percent passed, Final Exam and Practical Station 82 percent passed, with credential ID and QR code."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
       </div>
     </article>
