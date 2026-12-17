@@ -810,7 +810,7 @@ function Partner() {
 export default function UniversitiesPage() {
   return (
     <div className="site-zoom min-h-screen bg-[#FAFAF7]">
-      <Nav cta={{ href: "#partner", label: "Partner with us" }} />
+      <Nav active="/universities" cta={{ href: "#partner", label: "Partner with us" }} />
       <Hero />
       <section className="bg-white">
         <div className={`${W} py-20`}>

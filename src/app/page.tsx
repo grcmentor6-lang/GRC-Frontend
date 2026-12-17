@@ -5,6 +5,7 @@ import { SectionHead } from "@/components/ui/primitives";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { Faq, type FaqEntry } from "@/components/landing/faq";
 import { DeskDemo } from "@/components/landing/desk-demo";
+import { DemoVideo } from "@/components/landing/demo-video";
 import { CTA_HREF, Nav, SiteFooter } from "@/components/landing/chrome";
 import { GLOW, SOFT_TONES } from "@/lib/tones";
 import { WAITLIST_MODE } from "@/lib/flags";
@@ -107,6 +108,21 @@ function Hero() {
         </div>
         </div>
         <DeskDemo />
+      </div>
+    </section>
+  );
+}
+
+function Demo() {
+  return (
+    <section id="demo" className="scroll-mt-20 bg-[#FAFAF7]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-14 md:py-16">
+        <SectionHead eyebrow="See it in a minute" icon="play" sub="What you do on grcmentor, and what you come away with.">
+          From degree to <span className="text-indigo-600">job-ready</span>
+        </SectionHead>
+        <div className="mt-10">
+          <DemoVideo />
+        </div>
       </div>
     </section>
   );
@@ -263,7 +279,7 @@ function Tracks() {
   );
 }
 
-// The university partnership is its own page (/universities), not a header tab. These two are how a visitor finds it:
+// The university partnership is its own page (/universities), linked from the header. These two also lead to it:
 // a ribbon above the nav, and a band between the tracks and the FAQ.
 function UniversityRibbon() {
   return (
@@ -381,6 +397,7 @@ export default function LandingPage() {
       <UniversityRibbon />
       <Nav />
       <Hero />
+      <Demo />
       <Inception />
       <Frameworks />
       <Industries />

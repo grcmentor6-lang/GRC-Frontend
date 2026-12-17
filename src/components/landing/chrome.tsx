@@ -10,11 +10,15 @@ import { CONTACT, LEGAL_LINKS, companyLine } from "@/lib/legal";
 // Pre-launch the app isn't reachable, so every CTA points at the waitlist instead of signup.
 export const CTA_HREF = WAITLIST_MODE ? "/waitlist" : "/signup";
 
+// "/#…" links scroll the landing page (from another page they load it, then scroll); "/features" and
+// "/universities" are pages of their own. Both kinds behave as ordinary links, so they can sit together.
 const NAV_LINKS: [string, string][] = [
+  ["/features", "Features"],
   ["/#industries", "Industries"],
   ["/#program", "Program"],
   ["/#tracks", "Tracks"],
   ["/#faq", "FAQ"],
+  ["/universities", "Universities"],
 ];
 
 /** `cta` replaces the sign-up button, for a page with its own call to action (/universities). */
@@ -23,7 +27,7 @@ export function Nav({ active, cta }: { active?: string; cta?: { href: string; la
     <header className="sticky top-0 z-50 bg-[#FAFAF7]/80 backdrop-blur-xl border-b border-slate-200">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 h-[72px] md:h-20 flex items-center justify-between">
         <Logo large />
-        <nav className="hidden md:flex items-center gap-8 lg:gap-9">
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
           {NAV_LINKS.map(([href, label]) => (
             <a
               key={href}
@@ -59,7 +63,7 @@ export function SiteFooter() {
   const cols: [string, [string, string | null][]][] = [
     // Pre-launch, the track pages and auth routes are unreachable — don't link into a redirect.
     ["Programme", [["GRC 101", WAITLIST_MODE ? null : "/tracks/grc-101"], ["GRC 301 — coming soon", null], ["GRC 501 — coming soon", null]]],
-    ["Explore", [["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"], ["Universities", "/universities"]]],
+    ["Explore", [["Features", "/features"], ["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"], ["Universities", "/universities"]]],
     WAITLIST_MODE
       ? ["Access", [["Enrol now", "/waitlist"]]]
       : ["Account", [["Sign in", "/signin"], ["Create account", "/signup"]]],
