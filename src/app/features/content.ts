@@ -124,7 +124,9 @@ export const FEATURES_HTML = `<!-- HERO + VIDEO -->
         <div class="example"><b>EXAMPLE</b>Submit F2.2, see a score of 81, and know which tasks to push to reach distinction.</div>
       </div>
       <div class="visual reveal">
-        <div class="shot" tabindex="0" role="button" aria-label="Enlarge: badges overview and scoring rules"><img loading="lazy" src="/features/scored-tasks.webp" alt="Badges page header: counters for method badges earned, distinctions, tasks submitted (5 of 25) and method portfolio, with the rules for earning a badge and how a task's score is released."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
+        <span class="tag" style="left:-14px;top:22%">Progress at a glance</span>
+        <span class="tag" style="right:-12px;top:52%">The scoring rule, in plain words</span>
+        <div class="shot crop" style="--ar:16/10" tabindex="0" role="button" aria-label="Enlarge: badges overview and scoring rules"><img loading="lazy" src="/features/scored-tasks.webp" alt="Badges page header: counters for method badges earned, distinctions, tasks submitted (5 of 25) and method portfolio, with the rules for earning a badge and how a task's score is released."><span class="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></span></div>
       </div>
     </article>
 
