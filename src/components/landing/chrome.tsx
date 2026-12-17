@@ -10,9 +10,10 @@ import { CONTACT, LEGAL_LINKS, companyLine } from "@/lib/legal";
 // Pre-launch the app isn't reachable, so every CTA points at the waitlist instead of signup.
 export const CTA_HREF = WAITLIST_MODE ? "/waitlist" : "/signup";
 
-// "/#…" links scroll the landing page (from another page they load it, then scroll); "/features" and
+// "/#…" links scroll the landing page (from another page they load it, then scroll); "/", "/features" and
 // "/universities" are pages of their own. Both kinds behave as ordinary links, so they can sit together.
 const NAV_LINKS: [string, string][] = [
+  ["/", "Home"],
   ["/features", "Features"],
   ["/#industries", "Industries"],
   ["/#program", "Program"],

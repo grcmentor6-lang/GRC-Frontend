@@ -116,13 +116,9 @@ function Hero() {
 function Demo() {
   return (
     <section id="demo" className="scroll-mt-20 bg-[#FAFAF7]">
-      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-14 md:py-16">
-        <SectionHead eyebrow="See it in a minute" icon="play" sub="What you do on grcmentor, and what you come away with.">
-          From degree to <span className="text-indigo-600">job-ready</span>
-        </SectionHead>
-        <div className="mt-10">
-          <DemoVideo />
-        </div>
+      {/* First on the page (owner, 17 Dec 2026): the video is the introduction, the hero follows it. */}
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-8 md:pt-10">
+        <DemoVideo />
       </div>
     </section>
   );
@@ -395,9 +391,9 @@ export default function LandingPage() {
   return (
     <div className="site-zoom min-h-screen bg-[#FAFAF7]">
       <UniversityRibbon />
-      <Nav />
-      <Hero />
+      <Nav active="/" />
       <Demo />
+      <Hero />
       <Inception />
       <Frameworks />
       <Industries />

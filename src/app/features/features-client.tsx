@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { DemoVideo } from "@/components/landing/demo-video";
 import { FEATURES_HTML } from "./content";
 
 // Behaviour from the owner's grcmentor-features.html, run once against the static markup and torn
-// down on leave (rAF, observers and the window listener would otherwise outlive the page).
+// down on leave (observers and the window listener would otherwise outlive the page). The demo video leads the page.
 export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -12,7 +13,6 @@ export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
     const root = ref.current!;
     const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T & Element>(sel)! as unknown as T;
     const $$ = <T extends Element = HTMLElement>(sel: string) => [...root.querySelectorAll(sel)] as unknown as T[];
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // reveal on scroll
     const io = new IntersectionObserver(
@@ -20,43 +20,6 @@ export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
       { threshold: 0.12 },
     );
     $$(".reveal").forEach((el) => io.observe(el));
-
-    // screenshot montage (stands in for the intro video until one is supplied)
-    const slides = $$(".slide"), bars = $$("#bars i");
-    const cap = $("#capText"), playBtn = $<HTMLButtonElement>("#playBtn"), ccBtn = $<HTMLButtonElement>("#ccBtn"), player = $("#player");
-    const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
-    const PLAY = '<path d="M7 4.5v15l13-7.5z"/>';
-    const DUR = 6000;
-    let playing = !reduce, idx = 0, el = 0, t0 = performance.now(), raf = 0;
-    const tick = (now: number) => {
-      if (playing) {
-        el += now - t0;
-        if (el >= DUR) {
-          el = 0;
-          slides[idx].classList.remove("on");
-          idx = (idx + 1) % slides.length;
-          slides[idx].classList.add("on");
-          cap.textContent = slides[idx].dataset.cap ?? "";
-          bars.forEach((b, j) => (b.style.width = j < idx ? "100%" : "0"));
-        }
-        bars[idx].style.width = (el / DUR) * 100 + "%";
-      }
-      t0 = now;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    const setPlay = (p: boolean) => {
-      playing = p;
-      playBtn.querySelector("svg")!.innerHTML = p ? PAUSE : PLAY;
-      playBtn.setAttribute("aria-label", p ? "Pause slideshow" : "Play slideshow");
-    };
-    setPlay(playing);
-    playBtn.onclick = () => setPlay(!playing);
-    ccBtn.onclick = () => {
-      const on = ccBtn.getAttribute("aria-pressed") !== "true";
-      ccBtn.setAttribute("aria-pressed", String(on));
-      player.classList.toggle("no-cc", !on);
-    };
 
     // feature nav highlight
     const links = $$<HTMLAnchorElement>(".fnav a");
@@ -159,7 +122,6 @@ export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
     pick(0);
 
     return () => {
-      cancelAnimationFrame(raf);
       io.disconnect();
       spy.disconnect();
       removeEventListener("keydown", onKey);
@@ -167,9 +129,18 @@ export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
     };
   }, []);
 
+  const rest = FEATURES_HTML.replace("__VIDEO__", "").replaceAll("__CTA__", ctaHref);
+
   return (
     <div ref={ref} className="fp">
-      <main dangerouslySetInnerHTML={{ __html: FEATURES_HTML.replaceAll("__CTA__", ctaHref) }} />
+      <main>
+        <div className="pt-8 md:pt-10">
+          <section className="wrap">
+            <DemoVideo />
+          </section>
+        </div>
+        <div dangerouslySetInnerHTML={{ __html: rest }} />
+      </main>
       <div className="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Screenshot preview">
         <button id="lbX" type="button" aria-label="Close">×</button>
         {/* eslint-disable-next-line @next/next/no-img-element */}

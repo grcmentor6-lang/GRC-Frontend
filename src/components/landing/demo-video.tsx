@@ -35,20 +35,20 @@ export function DemoVideo() {
       <video
         ref={ref}
         className="block aspect-video w-full"
-        src="/videos/grcmentor-demo.mp4"
-        poster="/videos/grcmentor-demo-poster.jpg"
+        src="/videos/grcmentor-feature-video.mp4"
+        poster="/videos/grcmentor-feature-video-poster.jpg"
         muted
         playsInline
         controls
         preload="metadata"
         onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
-        aria-label="grcmentor in a minute: what you do on the platform and what you come away with"
+        aria-label="grcmentor feature video: the real screens, from first task to CV"
       />
       {muted && (
         <button
           type="button"
           onClick={soundOn}
-          className="focus-ring absolute right-4 top-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-slate-900/85 text-white text-[13.5px] font-semibold tracking-tight hover:bg-slate-900 active:scale-[0.98] transition-[background-color,transform]"
+          className="focus-ring absolute right-2 top-2 sm:right-4 sm:top-4 inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-10 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-slate-900/85 text-white text-[12px] sm:text-[13.5px] font-semibold tracking-tight hover:bg-slate-900 active:scale-[0.98] transition-[background-color,transform]"
         >
           <Icon name="play" size={14} /> Turn sound on
         </button>
