@@ -76,7 +76,7 @@ function Hero() {
           Become a job-ready <span className="text-indigo-600">GRC professional</span> through real work.
         </h1>
         <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
-          Join the GRC office of a simulated BPO in Manila and take its ISO/IEC 27001 programme from scope to certification readiness. Every step is checked against an answer key, and your work builds your CV and matches you to GRC roles.
+          From anywhere in the world, work real tasks for a simulated global call-centre operator — checked automatically against an answer key, aligned to the standards employers ask for, and mapped straight to the roles you want.
         </p>
         <div className="mt-7 flex items-center gap-3 flex-wrap">
           <Link href={CTA_HREF} className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]">
