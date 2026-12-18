@@ -5,7 +5,6 @@ import { SectionHead } from "@/components/ui/primitives";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { Faq, type FaqEntry } from "@/components/landing/faq";
 import { DeskDemo } from "@/components/landing/desk-demo";
-import { DemoVideo } from "@/components/landing/demo-video";
 import { CTA_HREF, Nav, SiteFooter } from "@/components/landing/chrome";
 import { GLOW, SOFT_TONES } from "@/lib/tones";
 import { WAITLIST_MODE } from "@/lib/flags";
@@ -34,7 +33,7 @@ const INDUSTRIES: { label: string; icon: IconName; tone: string; image: string; 
 // Every line here is a claim about the product as it ships: the Working Desk, 25 tasks over
 // 12 weeks, checked automatically against the answer key (no human mentor review) (backend/app/services/desk_record.py). Keep it that way.
 const PROGRAM: { title: string; icon: IconName; tone: string; body: string }[] = [
-  { title: "Real-world task experience", icon: "desk", tone: "indigo", body: "Join a Group GRC Office and work real tasks for Corvane Customer Solutions, a fictional call-centre operator in Manila: real files, inboxes, registers and policies, not slides." },
+  { title: "Real-world task experience", icon: "desk", tone: "indigo", body: "Join a Group GRC Office and work real tasks for a simulated BPO that runs call centres from Manila: real files, inboxes, registers and policies, not slides." },
   { title: "A 12-week working rhythm", icon: "calendar", tone: "violet", body: "Pick your start date and your plan sets a due date for every task, week by week, like a real engagement." },
   { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "Make 113 practitioner calls on access, privacy, risk and evidence — and see which option a professional would back, and why." },
   { title: "Feedback on every step", icon: "history", tone: "amber", body: "Each check tells you what you got right and what you missed, and every step is checked automatically against an answer key held on the server. No person grades your work." },
@@ -50,7 +49,7 @@ const TRACKS = [
 const FAQS: FaqEntry[] = [
   { q: "Who is the GRC mentorship programme for?", a: "Anyone starting or growing a career in governance, risk and compliance — students, career-changers and early-career analysts who want hands-on, job-ready experience." },
   { q: "Do I need prior experience?", a: "No. GRC 101 starts from the foundations and assumes no background; the advanced tracks build on the work you complete." },
-  { q: "How does the programme actually work?", a: "You join the Group GRC Office of a simulated company and work on one engagement, ISO/IEC 27001 certification readiness at Corvane Customer Solutions in Manila, over 12 weeks and 25 tasks, with worked examples from a second organisation, Corlio. Each task is a short set of steps — check a file, make a decision, fill in a register, answer an inbox message — and every step gives you feedback. Everything is checked automatically against answer keys held on the server, and there is no human mentor review." },
+  { q: "How does the programme actually work?", a: "You join the Group GRC Office of a simulated BPO in Manila and work on one engagement, ISO/IEC 27001 certification readiness, over 12 weeks and 25 tasks, with worked examples from a second organisation, an EdTech company. Each task is a short set of steps — check a file, make a decision, fill in a register, answer an inbox message — and every step gives you feedback. Everything is checked automatically against answer keys held on the server, and there is no human mentor review." },
   { q: "Will I talk to a real person?", a: "Yes. GRC 101 includes three one-to-one sessions with a human mentor: 30 minutes each on Microsoft Teams, one after week 4, one after week 8 and one after week 12. You book a time that suits you from your Dashboard and bring your doubts and questions. The mentor does not grade your work; that stays automated." },
   { q: "Which standards and frameworks will I learn?", a: "GRC 101 is built on ISO/IEC 27001:2022 alone, worked through every task of the engagement. Other standards and frameworks, such as SOC 2, GDPR, NIS2, PCI DSS and HIPAA, come in GRC 301 and GRC 501." },
   { q: "Will this help me get hired?", a: "Yes. Your completed work compiles into a CV, credential badges and a verifiable certificate, and the Career page shows how much of each typical entry-level GRC role your work already covers, with a live search for openings." },
@@ -68,16 +67,16 @@ function Hero() {
         <div className="absolute top-10 right-10 w-[380px] h-[380px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.14), transparent 70%)" }} />
         <div className="absolute -bottom-10 left-10 w-[320px] h-[320px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.10), transparent 70%)" }} />
       </div>
-      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-10 md:pt-14 pb-12 grid lg:grid-cols-[0.92fr_1.08fr] gap-10 lg:gap-12 items-center">
+      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
         <div>
         <div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Hands-on GRC experience
         </div>
-        <h1 className="mt-5 text-[40px] md:text-[54px] lg:text-[50px] xl:text-[54px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
-          Become a <span className="whitespace-nowrap">job-ready</span> <span className="text-indigo-600">GRC professional</span> through real work.
+        <h1 className="mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
+          Become a job-ready <span className="text-indigo-600">GRC professional</span> through real work.
         </h1>
         <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
-          Work real tasks for a simulated call-centre operator in Manila — checked automatically against an answer key, aligned to the standards employers ask for, and mapped straight to the roles you want.
+          Join the GRC office of a simulated BPO in Manila and take its ISO/IEC 27001 programme from scope to certification readiness. Every step is checked against an answer key, and your work builds your CV and matches you to GRC roles.
         </p>
         <div className="mt-7 flex items-center gap-3 flex-wrap">
           <Link href={CTA_HREF} className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]">
@@ -87,12 +86,9 @@ function Hero() {
             Explore tracks
           </a>
         </div>
-        </div>
-        <div className="min-w-0">
-          <DemoVideo />
         {/* What GRC 101 leads to, where the counts used to sit (owner, 16 Nov 2026). The Lead Implementer topics are the
             desk's own LI-01 to LI-18 extension steps; the certificate itself is an exam body's, and the card says so. */}
-        <div className="mt-5 rounded-2xl bg-white ring-1 ring-indigo-200 shadow-[0_18px_40px_-24px_rgba(79,70,229,0.55)] overflow-hidden">
+        <div className="mt-9 max-w-xl rounded-2xl bg-white ring-1 ring-indigo-200 shadow-[0_18px_40px_-24px_rgba(79,70,229,0.55)] overflow-hidden">
           <div className="flex items-start gap-4 p-4 md:p-5">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-indigo-600 text-white shadow-[0_8px_18px_-8px_rgba(79,70,229,0.8)]">
               <Icon name="ribbon" size={22} />
@@ -109,44 +105,6 @@ function Hero() {
             Practice for the role and its exam. The certificate itself is awarded by an accredited exam body.
           </div>
         </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const DESK_MOVES: [IconName, string, string][] = [
-  ["folder", "Open the file", "Each step says where to work and opens the record you need."],
-  ["search", "Find what is wrong", "Check it against the organisation's own data and fix the slips planted in it."],
-  ["checkCircle", "Check your answers", "Every row is checked against the answer key as soon as you ask."],
-  ["target", "Make the call", "Pick an option, then read why each one is right or wrong and what it would lead to."],
-];
-
-// The Working Desk animation, moved down from the hero when the video took its place (owner, 17 Dec 2026).
-function DeskWalkthrough() {
-  return (
-    <section className="bg-[#f3f4fb]">
-      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-2 pb-16 md:pb-20 grid lg:grid-cols-[1fr_1.05fr] gap-10 lg:gap-14 items-center">
-        <div>
-          <SectionHead center={false} eyebrow="The Working Desk" icon="desk" sub="Task F1.1, the first task, played out the way a new mentee meets it.">
-            Where the <span className="text-indigo-600">work</span> happens
-          </SectionHead>
-          {/* The four moves the animation beside it plays, in its order (components/landing/desk-demo.tsx). */}
-          <ol className="mt-8 grid gap-3">
-            {DESK_MOVES.map(([icon, title, body], i) => (
-              <li key={title} className="flex items-start gap-4 rounded-2xl bg-white ring-1 ring-slate-200/70 px-4 py-3.5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-                  <Icon name={icon} size={18} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold tracking-tight text-slate-900">
-                    <span className="mr-2 font-mono text-[12px] font-semibold text-slate-400">{i + 1}</span>{title}
-                  </span>
-                  <span className="mt-0.5 block text-[13.5px] text-slate-500 leading-relaxed tracking-tight">{body}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
         </div>
         <DeskDemo />
       </div>
@@ -427,7 +385,6 @@ export default function LandingPage() {
       <Frameworks />
       <Industries />
       <Program />
-      <DeskWalkthrough />
       <MentorBand className="bg-[#f3f4fb] pb-16" />
       <Tracks />
       <Universities />
