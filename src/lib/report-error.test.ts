@@ -1,7 +1,7 @@
 // Browser error reports (report-error.ts): the endpoint a DSN gives, and what an event carries.
 // Run: npx tsx src/lib/report-error.test.ts
 import assert from "node:assert/strict";
-import { envelope, envelopeUrl, scrub } from "./report-error";
+import { browserName, envelope, envelopeUrl, scrub } from "./report-error";
 
 assert.equal(envelopeUrl("https://abc123@o1.ingest.us.sentry.io/456"), "https://o1.ingest.us.sentry.io/api/456/envelope/?sentry_key=abc123&sentry_version=7");
 for (const bad of [undefined, "", "not a url", "https://o1.ingest.sentry.io/456", "https://abc@o1.ingest.sentry.io/"]) assert.equal(envelopeUrl(bad), null);
@@ -25,3 +25,10 @@ assert.equal(JSON.parse(envelope("plain text", "promise", "p", "e", "1").split("
 assert.equal(JSON.parse(envelope({ code: 7 }, "promise", "p", "e", "1").split("\n")[2]).exception.values[0].value, '{"code":7}');
 
 console.log("report-error: ok");
+
+// The browser tag names the browser and its major version, nothing more of the user agent.
+assert.equal(browserName("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"), "Chrome 131");
+assert.equal(browserName("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"), "Edge 131");
+assert.equal(browserName("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"), "Safari 18");
+assert.equal(browserName("curl/8"), "other");
+assert.deepEqual(JSON.parse(envelope("x", "window", "p", "e", "1", 0, { name: "Chrome 131", lang: "hi-IN" }).split("\n")[2]).tags, { where: "window", browser: "Chrome 131", lang: "hi-IN" });

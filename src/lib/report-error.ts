@@ -4,7 +4,8 @@
  * = off. The backend reports its own errors (backend app/core/sentry.py); the same DSN may be used for both.
  *
  * What leaves the browser: the error's name, message and stack with email addresses removed, the page's path and hash
- * (the task and step), and the environment. No cookies, no token, no query string, no user.
+ * (the task and step), the environment, and the browser's name and language (to tell an error a page translator
+ * caused from our own). No cookies, no token, no query string, no user.
  *
  * ponytail: no source maps, so a production stack names minified files; no breadcrumbs. @sentry/nextjs if either is missed.
  */
@@ -27,7 +28,7 @@ export function envelopeUrl(dsn: string | undefined): string | null {
 }
 
 /** The envelope's three lines: header, item header, event. */
-export function envelope(err: unknown, where: string, page: string, environment: string, id: string, now = Date.now()): string {
+export function envelope(err: unknown, where: string, page: string, environment: string, id: string, now = Date.now(), browser: { name?: string; lang?: string } = {}): string {
   const e = err instanceof Error ? err : new Error(typeof err === "string" ? err : JSON.stringify(err) ?? "Unknown error");
   const event = {
     event_id: id,
@@ -35,7 +36,7 @@ export function envelope(err: unknown, where: string, page: string, environment:
     platform: "javascript",
     level: "error",
     environment,
-    tags: { where },
+    tags: { where, ...(browser.name ? { browser: browser.name } : {}), ...(browser.lang ? { lang: browser.lang } : {}) },
     request: { url: page },
     exception: { values: [{ type: e.name || "Error", value: scrub(e.message).slice(0, 1000) }] },
     extra: { stack: scrub(e.stack ?? "").slice(0, 6000) },
@@ -53,8 +54,19 @@ export function reportError(err: unknown, where: string): void {
     const page = `${location.origin}${location.pathname}${location.hash}`;
     const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NEXT_PUBLIC_APP_ENV ?? "production";
     // No Content-Type header: a plain-text POST needs no CORS preflight. keepalive: sent even as the page unloads.
-    void fetch(url, { method: "POST", body: envelope(err, where, page, environment, crypto.randomUUID().replace(/-/g, "")), keepalive: true }).catch(() => {});
+    const browser = { name: browserName(navigator.userAgent), lang: navigator.language };
+    void fetch(url, { method: "POST", body: envelope(err, where, page, environment, crypto.randomUUID().replace(/-/g, ""), Date.now(), browser), keepalive: true }).catch(() => {});
   } catch {
     /* reporting must never be the error */
   }
+}
+
+/** "Chrome 131", "Safari 18", "Firefox 133", "Edge 131": the browser and major version, nothing else from the user agent. */
+export function browserName(ua: string): string {
+  // Order matters: Edge and Opera also say "Chrome/", and Chrome also says "Safari/".
+  for (const [token, name] of [["Edg", "Edge"], ["OPR", "Opera"], ["Firefox", "Firefox"], ["Chrome", "Chrome"], ["Version", "Safari"]]) {
+    const m = new RegExp(`${token}/(\\d+)`).exec(ua);
+    if (m) return `${name} ${m[1]}`;
+  }
+  return "other";
 }

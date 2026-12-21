@@ -44,7 +44,7 @@ export const PROCESSORS: { name: string; does: string; data: string }[] = [
   { name: "Groq", does: "AI models", data: "Your questions to the AI mentor, the step you have open and your first name; work that an AI model assesses." },
   { name: "NVIDIA", does: "AI models", data: "The same as Groq, when Groq is unavailable or busy." },
   { name: "Google reCAPTCHA", does: "Bot protection", data: "Device and browser signals and your IP address, on the sign-up, sign-in and password forms." },
-  { name: "Sentry", does: "Error monitoring", data: "When a page or a request fails: the error and the page address, with email addresses removed. Your browser type and IP address reach Sentry with the report. No name, account or work." },
+  { name: "Sentry", does: "Error monitoring", data: "When a page or a request fails: the error and the page address, with email addresses removed. Your browser type, its language setting and your IP address reach Sentry with the report. No name, account or work." },
   { name: "Stripe", does: "Payments", data: "Your card details go straight to Stripe and never reach our servers. We receive the payment result, amount and date." },
 ];
 
