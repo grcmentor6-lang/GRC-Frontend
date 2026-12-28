@@ -6,7 +6,7 @@ import { useTilt } from "@/components/app/tilt-stage";
 import s from "./page-band.module.css";
 
 // The head of every inside page (docs/site-redesign/PLAN.md): the title, one or two lines, the page's own figures and
-// its one action on ONE navy band, with ONE object standing in it that belongs to that page. The object is drawn in
+// its one action on ONE deep-indigo band, with ONE object standing in it that belongs to that page. The object is drawn in
 // CSS 3D from the learner's real data and hidden from readers: everything it shows is also said in words beside it.
 // The band replaces the old page head; nothing on it is said again below.
 

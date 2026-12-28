@@ -20,7 +20,7 @@ import { display } from "@/components/landing/display-font";
 import { nextStep, planOf } from "@/lib/desk-plan";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
 
-// The frame is light and recedes: a cool surface one step under the page sheet, ink labels, steel for where you are
+// The frame is light and recedes: a cool surface one step under the page sheet, ink labels, the brand indigo for where you are
 // (docs/site-redesign/PLAN.md). The work surface leads; the only dark object on a screen is the page's own band.
 const iconBtn = "stage-press focus-ring flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--frame-dim)] hover:bg-[var(--frame-hover)] hover:text-[var(--frame-ink)] md:h-9 md:w-9";
 
@@ -66,7 +66,7 @@ function DashSidebar({
         "frame flex flex-col print:hidden",
         // Mobile: an off-canvas drawer that slides in over the content.
         "fixed inset-y-0 left-0 z-50 w-[272px] transition-transform duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-        mobileOpen ? "translate-x-0 shadow-[0_24px_60px_-20px_rgba(22,38,77,0.5)]" : "-translate-x-full max-md:invisible",
+        mobileOpen ? "translate-x-0 shadow-[0_24px_60px_-20px_rgba(30,27,75,0.5)]" : "-translate-x-full max-md:invisible",
         // Desktop: part of the flex flow, collapsible, never translated. The width snaps: nothing in the page waits on it.
         "md:static md:z-auto md:h-full md:shrink-0 md:translate-x-0 md:shadow-none md:transition-none",
         collapsed ? "md:w-[68px]" : "md:w-[252px] 2xl:w-[276px]",
@@ -101,7 +101,7 @@ function DashSidebar({
                 title={item.soon ? `${item.label}, coming soon` : dim ? `${item.label}: not issued yet` : item.label}
                 /* The items share the menu's full height: never under 44px (36px with a mouse, then the menu scrolls), never over 76px. */
                 className={`stage-press focus-ring relative flex max-h-[76px] min-h-11 flex-1 shrink-0 items-center gap-3.5 rounded-lg px-3 text-[16px] no-underline md:min-h-9 md:[@media(min-height:760px)]:text-[19px] ${collapsed ? "md:justify-center md:px-0" : ""} ${
-                  active ? "bg-[var(--frame-active)] font-medium text-[var(--frame-ink)]" : dim ? "text-[#7483a2] hover:bg-[var(--frame-hover)]" : "text-[var(--frame-dim)] hover:bg-[var(--frame-hover)] hover:text-[var(--frame-ink)]"
+                  active ? "bg-[var(--frame-active)] font-medium text-[var(--frame-ink)]" : dim ? "text-[#8283a3] hover:bg-[var(--frame-hover)]" : "text-[var(--frame-dim)] hover:bg-[var(--frame-hover)] hover:text-[var(--frame-ink)]"
                 }`}
               >
                 {/* Where you are: the mark the landing page's bar puts under its current section, turned on its side. */}
@@ -252,11 +252,11 @@ function Gauge({ pct, size, stroke, children }: { pct: number; size: number; str
       <svg width={size} height={size} viewBox="0 0 36 36" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#5a94ca" />
-            <stop offset="1" stopColor="#1f6fb2" />
+            <stop offset="0" stopColor="#8b7cf8" />
+            <stop offset="1" stopColor="#5b4fe9" />
           </linearGradient>
         </defs>
-        <circle cx="18" cy="18" r="14" fill="none" stroke="#cbd9ee" strokeWidth={stroke} />
+        <circle cx="18" cy="18" r="14" fill="none" stroke="#e5e1ff" strokeWidth={stroke} />
         <circle
           cx="18" cy="18" r="14" fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={`${((pct / 100) * 87.96).toFixed(2)} 87.96`} transform="rotate(-90 18 18)"
@@ -305,58 +305,58 @@ function ProgramProgress() {
         aria-label={`GRC 101 ${pct}% done, ${done} of ${acts} steps done. Show progress details`}
         className={`stage-press focus-ring flex h-11 items-center gap-2.5 rounded-full border px-1 lg:h-12 lg:pl-1 lg:pr-3 ${
           open
-            ? "border-[#a9c3e3] bg-white"
-            : "border-[var(--frame-hair)] bg-white hover:border-[#a9c3e3]"
+            ? "border-[#d2ccff] bg-white"
+            : "border-[var(--frame-hair)] bg-white hover:border-[#d2ccff]"
         }`}
       >
         <Gauge pct={pct} size={34} stroke={3.2}>
-          <CertIcon size={14} className="text-[#1f6fb2]" />
+          <CertIcon size={14} className="text-[#5b4fe9]" />
         </Gauge>
         <span className="hidden flex-col gap-1 whitespace-nowrap text-left lg:flex">
-          <span className="text-[13.5px] leading-none text-[#3a4a69]">
-            <b className="mr-0.5 font-mono text-[16px] font-semibold tracking-[-0.01em] text-[#15233f]">{pct}%</b> of GRC 101
+          <span className="text-[13.5px] leading-none text-[#4b4c63]">
+            <b className="mr-0.5 font-mono text-[16px] font-semibold tracking-[-0.01em] text-[#191a2c]">{pct}%</b> of GRC 101
           </span>
-          <span className="text-[12.5px] leading-none text-[#566584]">
-            <b className="font-mono font-semibold tabular-nums text-[#3a4a69]">{done}</b> of {acts} steps done
+          <span className="text-[12.5px] leading-none text-[#6b6c85]">
+            <b className="font-mono font-semibold tabular-nums text-[#4b4c63]">{done}</b> of {acts} steps done
           </span>
         </span>
-        <Icon name="chevronDown" size={14} className={`hidden text-[#566584] transition-transform duration-200 lg:block ${open ? "rotate-180" : ""}`} />
+        <Icon name="chevronDown" size={14} className={`hidden text-[#6b6c85] transition-transform duration-200 lg:block ${open ? "rotate-180" : ""}`} />
       </button>
 
       <DropdownPanel open={open} className="fixed inset-x-3 top-[68px] p-4 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2.5 sm:w-[330px]">
         <div className="flex items-center gap-3.5">
           <Gauge pct={pct} size={72} stroke={3}>
-            <span className="whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-[#15233f]">
-              {pct}<small className="text-[11px] font-medium text-[#566584]">%</small>
+            <span className="whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-[#191a2c]">
+              {pct}<small className="text-[11px] font-medium text-[#6b6c85]">%</small>
             </span>
           </Gauge>
           <span>
-            <b className="block text-[15px] font-semibold text-[#15233f]">GRC 101 progress</b>
-            <small className="mt-0.5 block text-[12.5px] text-[#566584]">Steps completed on the Working Desk</small>
+            <b className="block text-[15px] font-semibold text-[#191a2c]">GRC 101 progress</b>
+            <small className="mt-0.5 block text-[12.5px] text-[#6b6c85]">Steps completed on the Working Desk</small>
           </span>
         </div>
 
         <div className="mx-1 mb-1 mt-[18px]" aria-label="Milestones">
-          <div className="relative h-1.5 rounded-full bg-[#cbd9ee]">
-            <i className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#5a94ca] to-[#1f6fb2]" style={{ width: `${pct}%` }} />
+          <div className="relative h-1.5 rounded-full bg-[#e5e1ff]">
+            <i className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#8b7cf8] to-[#5b4fe9]" style={{ width: `${pct}%` }} />
             {[25, 50, 75].map((q) => (
               <span
                 key={q}
                 className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 ${
-                  pct >= q ? "border-white bg-[#1f6fb2] shadow-[0_0_0_1.5px_#1f6fb2]" : "border-[#a9c3e3] bg-white"
+                  pct >= q ? "border-white bg-[#5b4fe9] shadow-[0_0_0_1.5px_#5b4fe9]" : "border-[#d2ccff] bg-white"
                 }`}
                 style={{ left: `${q}%` }}
               />
             ))}
             <span
               className={`absolute left-full top-1/2 grid h-5 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 ${
-                pct >= 100 ? "border-white bg-[#1f6fb2] text-white" : "border-[#a9c3e3] bg-white text-[#1f6fb2]"
+                pct >= 100 ? "border-white bg-[#5b4fe9] text-white" : "border-[#d2ccff] bg-white text-[#5b4fe9]"
               }`}
             >
               <CertIcon size={10} />
             </span>
           </div>
-          <div className="relative mt-2.5 h-3.5 text-[11px] text-[#566584]">
+          <div className="relative mt-2.5 h-3.5 text-[11px] text-[#6b6c85]">
             <span className="absolute left-0">0</span>
             <span className="absolute left-1/4 -translate-x-1/2">25%</span>
             <span className="absolute left-1/2 -translate-x-1/2">50%</span>
@@ -366,15 +366,15 @@ function ProgramProgress() {
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-[#f4f7fb] px-3 py-2.5">
-            <small className="block text-[11.5px] text-[#566584]">Steps done</small>
-            <b className="my-[3px] block text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#15233f]">{done}</b>
-            <span className="whitespace-nowrap text-[11.5px] text-[#566584]">of {acts}</span>
+          <div className="rounded-xl bg-[#f3f3f9] px-3 py-2.5">
+            <small className="block text-[11.5px] text-[#6b6c85]">Steps done</small>
+            <b className="my-[3px] block text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#191a2c]">{done}</b>
+            <span className="whitespace-nowrap text-[11.5px] text-[#6b6c85]">of {acts}</span>
           </div>
-          <div className="rounded-xl bg-[#f4f7fb] px-3 py-2.5">
-            <small className="block text-[11.5px] text-[#566584]">Left to go</small>
-            <b className="my-[3px] block text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#15233f]">{acts - done}</b>
-            <span className="whitespace-nowrap text-[11.5px] text-[#566584]">
+          <div className="rounded-xl bg-[#f3f3f9] px-3 py-2.5">
+            <small className="block text-[11.5px] text-[#6b6c85]">Left to go</small>
+            <b className="my-[3px] block text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[#191a2c]">{acts - done}</b>
+            <span className="whitespace-nowrap text-[11.5px] text-[#6b6c85]">
               {next ? `${next}% at step ${Math.ceil((acts * next) / 100)}` : "All steps done"}
             </span>
           </div>
@@ -397,7 +397,7 @@ function Resume() {
   const next = nextStep(desk, progress, planOf(desk, progress, start, ALL_WEEKS_OPEN || user.role === "admin"));
   if (!next) return null;
   return (
-    <Link href={next.href} title="Go to your next step" data-bar-next className="stage-press focus-ring hidden min-w-0 shrink-[4] items-center gap-3 rounded-lg border border-[var(--frame-hair)] bg-white py-1 pl-3.5 pr-1.5 no-underline hover:border-[#a9c3e3] max-[899px]:shrink-0 md:flex xl:min-w-[235px]">
+    <Link href={next.href} title="Go to your next step" data-bar-next className="stage-press focus-ring hidden min-w-0 shrink-[4] items-center gap-3 rounded-lg border border-[var(--frame-hair)] bg-white py-1 pl-3.5 pr-1.5 no-underline hover:border-[#d2ccff] max-[899px]:shrink-0 md:flex xl:min-w-[235px]">
       <span className="min-w-0 leading-tight">
         <span className="flex items-baseline gap-1.5 text-[12px] text-[var(--frame-muted)] lg:text-[13px]">Next<span className="font-mono font-medium text-indigo-700">{next.task.id}</span><span className="truncate max-[899px]:hidden">step {next.n} of {next.task.steps}</span></span>
         <span className="block truncate text-[13px] font-medium text-[var(--frame-ink)] max-[899px]:sr-only lg:max-w-[340px] lg:text-[15px] xl:max-w-[460px]">{next.task.title}</span>
@@ -493,7 +493,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-[#16264d]/35 md:hidden print:hidden"
+          className="fixed inset-0 z-40 bg-[#1e1b4b]/35 md:hidden print:hidden"
           aria-hidden="true"
         />
       )}

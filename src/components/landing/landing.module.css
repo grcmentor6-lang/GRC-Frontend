@@ -1,12 +1,12 @@
 /* The landing page's own surface (docs/site-redesign/PLAN.md). Everything here is scoped to the public pages that use
-   it: the navy hero, the bar, and the motion. One curve; interface changes stay under 300ms, and the larger scene moves
+   it: the indigo hero, the bar, and the motion. One curve; interface changes stay under 300ms, and the larger scene moves
    (a card swinging in from the field) take longer because they travel further. */
 
 .root {
-  --ld-bg: #101c3a; /* deep navy: the stage's hue, a step deeper for a full-width ground */
-  --ld-hair: #263a66;
-  --ld-muted: #a4b3d2;
-  --ld-text: #dfe6f5;
+  --ld-bg: #1a1740; /* deep indigo: the stage's hue, a step deeper for a full-width ground */
+  --ld-hair: #2f2b66;
+  --ld-muted: #aeabdf;
+  --ld-text: #e8e7fb;
   --ld-ease: cubic-bezier(0.23, 1, 0.32, 1);
   /* The page is drawn with CSS zoom twice on desktop: the root's --app-zoom, then .site-zoom on the public pages
      (globals.css). --ld-zoom is their product, so a viewport height can be divided back out. */
@@ -31,7 +31,7 @@
   }
 }
 .root ::selection {
-  background: #1f6fb2;
+  background: #4f46e5;
   color: #fff;
 }
 
@@ -58,7 +58,7 @@
 .cta {
   position: relative;
   overflow: hidden;
-  background: #1f6fb2;
+  background: #4f46e5;
   color: #fff;
 }
 /* a light that crosses the button when it is pointed at */
@@ -70,7 +70,7 @@
   transform: translateX(-101%);
 }
 .ghost {
-  border: 1px solid #3d5890;
+  border: 1px solid #4a45a8;
   color: #fff;
 }
 .cta:active,
@@ -80,16 +80,16 @@
 .cta:focus-visible,
 .ghost:focus-visible,
 .navlink:focus-visible {
-  outline: 2px solid #9cc3e8;
+  outline: 2px solid #c7d2fe;
   outline-offset: 3px;
 }
 @media (hover: hover) and (pointer: fine) {
   .cta:hover {
-    background: #2a7fc6;
+    background: #6058ec;
   }
   .ghost:hover {
-    border-color: #5a94ca;
-    background: rgba(90, 148, 202, 0.1);
+    border-color: #818cf8;
+    background: rgba(129, 140, 248, 0.1);
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -113,7 +113,7 @@
   padding: 6px 0;
   font-size: 15px;
   font-weight: 500;
-  color: #b4c1dc;
+  color: #bdbbe6;
   white-space: nowrap;
   text-decoration: none;
   transition: color 150ms var(--ld-ease);
@@ -125,7 +125,7 @@
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: #5a94ca;
+  background: #818cf8;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 220ms var(--ld-ease);
@@ -148,7 +148,7 @@
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: #5a94ca;
+  background: #818cf8;
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -225,19 +225,19 @@
   inset: 0;
   border-radius: 8px;
   border: 1px solid var(--ld-hair);
-  background: #1a2d59;
+  background: #25226a;
   padding: 16px 20px;
 }
 .ghostCard i {
   display: block;
   height: 8px;
   border-radius: 2px;
-  background: #2e4577;
+  background: #37338a;
   margin-bottom: 14px;
 }
 .front {
   position: relative;
-  box-shadow: 0 40px 80px -30px rgba(8, 14, 34, 0.75), 0 12px 28px -14px rgba(31, 111, 178, 0.4);
+  box-shadow: 0 40px 80px -30px rgba(12, 10, 40, 0.75), 0 12px 28px -14px rgba(79, 70, 229, 0.4);
 }
 
 /* The light on the open control: an oversized soft spot moved by the pointer (hero-card.tsx). */
@@ -251,7 +251,7 @@
 .glare i {
   position: absolute;
   inset: -40%;
-  background: radial-gradient(closest-side, rgba(156, 195, 232, 0.16), transparent 70%);
+  background: radial-gradient(closest-side, rgba(199, 210, 254, 0.16), transparent 70%);
 }
 
 /* On load: the headline's words stand up in turn and the control swings in from the field. */

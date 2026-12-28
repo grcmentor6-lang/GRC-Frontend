@@ -7,7 +7,7 @@ import { WAITLIST_MODE } from "@/lib/flags";
 import { CTA_HREF } from "./chrome";
 import css from "./landing.module.css";
 
-// The landing page's own bar: navy, like the hero under it. It marks the section being read, and a thin line along its
+// The landing page's own bar: deep indigo, like the hero under it. It marks the section being read, and a thin line along its
 // lower edge shows how far down the page you are (CSS scroll timeline, landing.module.css: no scroll listener).
 
 const WRAP = "mx-auto w-full max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] px-6";

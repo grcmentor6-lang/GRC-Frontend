@@ -19,9 +19,9 @@ export function Logo({ light = false, large = false }: { light?: boolean; /** Th
       >
         grc
       </span>
-      {/* On navy the steel is taken two steps lighter, so the word reads (6.9:1 on the landing bar). */}
-      <span className={`${size} font-semibold tracking-[-0.02em] ${light ? "text-indigo-300" : "text-indigo-600"}`}>mentor</span>
-      <span className={`ml-1 rounded-full self-center mt-1 ${light ? "bg-indigo-300" : "bg-indigo-600"} ${large ? "w-2 h-2" : "w-1.5 h-1.5"}`} />
+      {/* On the deep-indigo bar the word is taken two steps lighter, so it reads. */}
+      <span className={`${size} font-semibold tracking-[-0.02em] ${light ? "text-indigo-300" : "text-indigo-500"}`}>mentor</span>
+      <span className={`ml-1 rounded-full self-center mt-1 ${light ? "bg-indigo-300" : "bg-indigo-500"} ${large ? "w-2 h-2" : "w-1.5 h-1.5"}`} />
     </Link>
   );
 }

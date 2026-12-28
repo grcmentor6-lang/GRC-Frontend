@@ -30,7 +30,7 @@
   transform-origin: 50% 100%;
   transform: translate3d(var(--x), var(--y), var(--z)) rotateY(var(--turn)) rotateX(var(--lean));
   border-radius: 5px;
-  box-shadow: 0 22px 30px -16px rgba(8, 14, 34, 0.8);
+  box-shadow: 0 22px 30px -16px rgba(12, 10, 40, 0.8);
 }
 @keyframes rise {
   from {
@@ -68,9 +68,9 @@
   background: var(--lit);
   transform: translateY(calc(var(--d) / -2)) rotateX(90deg);
 }
-.pose [data-tone="steel"] { --front: #1f6fb2; --lit: #5a94ca; --shade: #174b78; --ink: #fff; }
-.pose [data-tone="blank"] { --front: #2b4682; --lit: #3d5890; --shade: #21386c; --ink: #a4b3d2; }
-.pose [data-tone="light"] { --front: #e6ecf8; --lit: #fff; --shade: #b7c6e4; --ink: #16264d; }
+.pose [data-tone="steel"] { --front: #4f46e5; --lit: #818cf8; --shade: #3730a3; --ink: #fff; }
+.pose [data-tone="blank"] { --front: #37338a; --lit: #4a45a8; --shade: #2c2874; --ink: #aeabdf; }
+.pose [data-tone="light"] { --front: #ebeafb; --lit: #fff; --shade: #c3c1ec; --ink: #1e1b4b; }
 .pose [data-tone="green"] { --front: #059669; --lit: #34d399; --shade: #047857; --ink: #fff; }
 .pose [data-tone="amber"] { --front: #d97706; --lit: #fbbf24; --shade: #a65a05; --ink: #fff; }
 .pose [data-tone="rose"] { --front: #e11d48; --lit: #fb7185; --shade: #a81438; --ink: #fff; }

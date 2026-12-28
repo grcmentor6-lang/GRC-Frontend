@@ -439,49 +439,33 @@ body {
 
 /* ============================================================================
    app redesign (28 Dec 2026). Shared tokens and utilities for the landing page, the account pages and the signed-in
-   app. Plan: docs/site-redesign/PLAN.md. Same system as SOC Mentor; the hue is GRC's own navy and steel (the pack's
-   capstone badge #1F3864 and badge A #1F6FB2). The Working Desk's forms keep docs/FORM_LANGUAGE.md: nothing here
+   app. Plan: docs/site-redesign/PLAN.md. Same system as SOC Mentor; the colours are GRC Mentor's own indigo and violet,
+   as before the redesign (owner, 28 Dec 2026). The Working Desk's forms keep docs/FORM_LANGUAGE.md: nothing here
    restyles them. Nothing above this line was changed.
    ========================================================================== */
 :root {
-  --frame: #e7edf6; /* the shell: sidebar and top bar. One step darker than the sheet */
-  --frame-hover: #dae3f1; /* a menu item or bar control under the pointer */
-  --frame-active: #cbd9ee; /* the current menu item, an open bar control */
-  --frame-hair: #d0daea; /* the sheet's edge against the frame, rules on the frame */
-  --frame-ink: #15233f; /* the current item, names, figures on the frame */
-  --frame-dim: #3a4a69; /* menu labels at rest */
-  --frame-muted: #566584; /* group names, meta. Lightest text allowed on the frame (5.1:1) */
-  --sheet: #f4f7fb; /* the page ground inside the frame. Surfaces on it are white */
-  --accent: #1f6fb2; /* the one steel for marks and the main action. White on it is 5.3:1 */
-  --accent-hover: #2a7fc6;
+  --frame: #ebebf7; /* the shell: sidebar and top bar. One step darker than the sheet */
+  --frame-hover: #dfdef3; /* a menu item or bar control under the pointer */
+  --frame-active: #d3d1f1; /* the current menu item, an open bar control */
+  --frame-hair: #d6d5ea; /* the sheet's edge against the frame, rules on the frame */
+  --frame-ink: #191a2c; /* the current item, names, figures on the frame */
+  --frame-dim: #45466a; /* menu labels at rest */
+  --frame-muted: #5d5e80; /* group names, meta. Lightest text allowed on the frame (5.4:1) */
+  --sheet: #f6f6fb; /* the page ground inside the frame. Surfaces on it are white */
+  --accent: #4f46e5; /* the brand's indigo, as before the redesign. White on it is 6.3:1 */
+  --accent-hover: #6058ec;
 
-  --stage: #16264d; /* the one dark band a page. Deep navy, never near-black */
-  --stage-top: #1f3564; /* the band's soft light, at its top edge: the form language's navy */
-  --stage-raise: #21386c; /* a card on the band */
-  --stage-active: #2b4682; /* the row in hand on the band */
-  --stage-well: #111f40; /* a field set into the band */
-  --stage-hair: #2e4577;
-  --stage-edge: #3d5890; /* the edge of a card on the band */
-  --stage-text: #e6ecf8;
-  --stage-dim: #c0cce4;
-  --stage-muted: #a4b3d2; /* labels, meta. Lightest text allowed on the band (6.6:1 on the band, 5.4:1 on raise) */
+  --stage: #1e1b4b; /* the one dark band a page: the brand's indigo at its deep end, never near-black */
+  --stage-top: #2a2670; /* the band's soft light, at its top edge */
+  --stage-raise: #2c2874; /* a card on the band */
+  --stage-active: #3a3596; /* the row in hand on the band */
+  --stage-well: #171540; /* a field set into the band */
+  --stage-hair: #37338a;
+  --stage-edge: #4a45a8; /* the edge of a card on the band */
+  --stage-text: #e8e7fb;
+  --stage-dim: #c7c5ee;
+  --stage-muted: #aeabdf; /* labels, meta. Lightest text allowed on the band (7.4:1 on the band, 5.9:1 on raise) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* the one curve */
-}
-
-/* The accent, wherever the app already said "indigo": buttons, links, focus, current items. One scale, redefined, in
-   place of a thousand class edits. Violet is not touched: it is the machine-output hue (FORM_LANGUAGE.md). */
-@theme {
-  --color-indigo-50: #eef4fa;
-  --color-indigo-100: #dce9f5;
-  --color-indigo-200: #bdd4ea;
-  --color-indigo-300: #8fb6dc;
-  --color-indigo-400: #5a94ca;
-  --color-indigo-500: #2f7dc0;
-  --color-indigo-600: #1f6fb2;
-  --color-indigo-700: #1a5c95;
-  --color-indigo-800: #174b78;
-  --color-indigo-900: #153c5f;
-  --color-indigo-950: #0e2740;
 }
 
 /* Archivo, set a little wide: page titles and the wordmark. Never labels, buttons or data. The face is loaded by
@@ -492,7 +476,7 @@ body {
   font-stretch: 112%;
 }
 
-/* The one dark surface: deep navy with a soft light from the top. */
+/* The one dark surface: deep indigo with a soft light from the top. */
 @utility stage {
   background-color: var(--stage);
   background-image: linear-gradient(180deg, var(--stage-top) 0%, var(--stage) 62%);
@@ -504,16 +488,16 @@ body {
 @utility frame {
   background-color: var(--frame);
   color: var(--frame-dim);
-  scrollbar-color: #b7c4dc transparent;
+  scrollbar-color: #bcbbdf transparent;
   scrollbar-width: thin;
 }
 .app-frame ::selection {
-  background: #1f6fb2;
+  background: #4f46e5;
   color: #fff;
 }
 @utility focus-ring-stage {
   &:focus-visible {
-    outline: 2px solid #9cc3e8;
+    outline: 2px solid #c7d2fe;
     outline-offset: 2px;
   }
 }
@@ -548,13 +532,13 @@ body {
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 14px 28px -12px rgba(8, 14, 34, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: 0 14px 28px -12px rgba(12, 10, 40, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
   &:active {
     transform: scale(0.97);
   }
   &:focus-visible {
-    outline: 2px solid #9cc3e8;
+    outline: 2px solid #c7d2fe;
     outline-offset: 3px;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -572,7 +556,7 @@ body {
 
 /* The ruled ground behind a band: a register's lines, fading out towards the text side. No image, no canvas. */
 @utility stage-grid {
-  background-image: linear-gradient(rgba(156, 195, 232, 0.13) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(199, 210, 254, 0.13) 1px, transparent 1px);
   background-size: 100% 22px;
   mask-image: linear-gradient(115deg, transparent 20%, #000 100%);
 }

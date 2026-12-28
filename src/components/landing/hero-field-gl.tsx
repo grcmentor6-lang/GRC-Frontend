@@ -17,8 +17,8 @@ export type FieldMode = "hero" | "close";
 
 const VIEW = {
   // lanes sit right of the headline; the view offset puts the horizon behind the open control
-  hero: { bg: 0x101c3a, lanes: [-5.5, 0, 5.5, 11, 16.5], speed: 0.6, shift: [-0.22, 0.3] },
-  close: { bg: 0x101c3a, lanes: [-8.5, -3, 2.5, 8, 13.5], speed: 0.3, shift: [-0.2, 0.26] },
+  hero: { bg: 0x1a1740, lanes: [-5.5, 0, 5.5, 11, 16.5], speed: 0.6, shift: [-0.22, 0.3] },
+  close: { bg: 0x1a1740, lanes: [-8.5, -3, 2.5, 8, 13.5], speed: 0.3, shift: [-0.2, 0.26] },
 };
 const ROWS = 15;
 const GAP = 6; // depth between rows
@@ -37,20 +37,20 @@ function cardTexture(accent: string) {
   c.height = 320;
   const g = c.getContext("2d")!;
   const bar = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  bar(0, 0, 512, 320, "#1c3160");
-  g.strokeStyle = "#4a67a3";
+  bar(0, 0, 512, 320, "#28246e");
+  g.strokeStyle = "#5a55b8";
   g.lineWidth = 4;
   g.strokeRect(2, 2, 508, 316);
-  bar(0, 64, 512, 2, "#2e4577");
+  bar(0, 64, 512, 2, "#37338a");
   bar(28, 22, 96, 22, accent);
-  bar(396, 28, 88, 10, "#7d90b8");
-  bar(28, 92, 330, 20, "#e6ecf8");
-  bar(28, 124, 210, 12, "#a4b3d2");
+  bar(396, 28, 88, 10, "#8f8cc9");
+  bar(28, 92, 330, 20, "#e8e7fb");
+  bar(28, 124, 210, 12, "#aeabdf");
   for (let i = 0; i < 4; i++) {
-    g.strokeStyle = "#7d90b8";
+    g.strokeStyle = "#8f8cc9";
     g.lineWidth = 3;
     g.strokeRect(29, 170 + i * 34, 16, 16);
-    bar(64, 174 + i * 34, 160 + ((i * 97) % 220), 9, "#8ea0c4");
+    bar(64, 174 + i * 34, 160 + ((i * 97) % 220), 9, "#9d9ad2");
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -65,10 +65,10 @@ function lineTexture() {
   c.height = 64;
   const g = c.getContext("2d")!;
   const grad = g.createLinearGradient(0, 0, 0, 64);
-  grad.addColorStop(0, "rgba(90,148,202,0)");
-  grad.addColorStop(0.75, "rgba(90,148,202,0.35)");
-  grad.addColorStop(0.9, "rgba(156,195,232,1)");
-  grad.addColorStop(1, "rgba(90,148,202,0)");
+  grad.addColorStop(0, "rgba(129,140,248,0)");
+  grad.addColorStop(0.75, "rgba(129,140,248,0.35)");
+  grad.addColorStop(0.9, "rgba(199,210,254,1)");
+  grad.addColorStop(1, "rgba(129,140,248,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 4, 64);
   return new THREE.CanvasTexture(c);
@@ -98,8 +98,8 @@ export default function FieldGL({ mode = "hero" }: { mode?: FieldMode }) {
 
     // a card is a thin slab: its edges catch the light, its face carries the bars
     const slab = new THREE.BoxGeometry(3.4, 2.125, 0.09);
-    const edge = new THREE.MeshBasicMaterial({ color: 0x5f86c4 });
-    const faces = ["#9cc3e8", "#2f7dc0", "#566f9f"].map((accent) => new THREE.MeshBasicMaterial({ map: cardTexture(accent) }));
+    const edge = new THREE.MeshBasicMaterial({ color: 0x7c78e0 });
+    const faces = ["#c7d2fe", "#6366f1", "#6b67b0"].map((accent) => new THREE.MeshBasicMaterial({ map: cardTexture(accent) }));
     const perVariant = Math.ceil((lanes.length * ROWS) / 3);
     const variants = faces.map((face) => {
       const mesh = new THREE.InstancedMesh(slab, [edge, edge, edge, edge, face, edge], perVariant);
@@ -120,7 +120,7 @@ export default function FieldGL({ mode = "hero" }: { mode?: FieldMode }) {
     for (let d = 0; d <= DEPTH + 10; d += 2) rules.push(-46, FLOOR - 1.3, -d, 46, FLOOR - 1.3, -d);
     const ruleGeo = new THREE.BufferGeometry();
     ruleGeo.setAttribute("position", new THREE.Float32BufferAttribute(rules, 3));
-    const ruleMat = new THREE.LineBasicMaterial({ color: 0x3d5890, transparent: true, opacity: 0.32 });
+    const ruleMat = new THREE.LineBasicMaterial({ color: 0x4a45a8, transparent: true, opacity: 0.32 });
     const floor = new THREE.LineSegments(ruleGeo, ruleMat);
     scene.add(floor);
 
@@ -173,7 +173,7 @@ export default function FieldGL({ mode = "hero" }: { mode?: FieldMode }) {
         const hit = Math.exp(-(((d - scan) / 2.6) ** 2));
         m.position.set(c.x, FLOOR - (1 - near) ** 2 * 7 - (1 - up) * 1.6 + hit * 0.55, -d);
         m.rotation.set((up - 1) * 1.5 + (near - 1) * 0.9, -0.28 - hit * 0.22, 0);
-        // On navy a card cannot fade to black as it passes under the eye: it would read as a hole in the floor. It
+        // On indigo a card cannot fade to black as it passes under the eye: it would read as a hole in the floor. It
         // shrinks into the floor instead, and never goes darker than the ground it stands on.
         m.scale.setScalar(0.02 + 0.98 * Math.min(1, near * 2.2));
         m.updateMatrix();

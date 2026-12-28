@@ -67,7 +67,7 @@ const HEADLINE = "Become a job-ready GRC professional through real work.";
 /** An item's place in the hero's opening sequence, read by the CSS as its delay. */
 const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
-// The hero (docs/site-redesign/PLAN.md): navy, in depth. One readable control stands in front of a field of control
+// The hero (docs/site-redesign/PLAN.md): deep indigo, in depth. One readable control stands in front of a field of control
 // cards (WebGL on a desktop with a mouse; two still cards otherwise). The words are the page's own, unchanged.
 function Hero() {
   return (
@@ -79,7 +79,7 @@ function Hero() {
           <h1 className={`${css.display} text-[clamp(36px,3.7vw,54px)] font-bold leading-[1.04] tracking-[-0.03em] text-white`} style={{ textWrap: "balance" }}>
             {HEADLINE.split(" ").map((w, i) => <Fragment key={i}>{i > 0 && " "}<span className={css.word} style={at(i)}>{w}</span></Fragment>)}
           </h1>
-          <p style={{ textWrap: "pretty", ...at(9) }} className={`${css.word} mt-7 !block max-w-[54ch] text-[17px] leading-[1.6] text-[#c0cce4] md:text-[18px]`}>
+          <p style={{ textWrap: "pretty", ...at(9) }} className={`${css.word} mt-7 !block max-w-[54ch] text-[17px] leading-[1.6] text-[#c7c5ee] md:text-[18px]`}>
             Gain practical GRC experience from anywhere in the world by working real tasks for simulated organisations, each checked automatically against an answer key. Learn with the support of human and AI mentors, and develop skills aligned to industry standards and mapped to the roles you are aiming for.
           </p>
           <div style={at(11)} className={`${css.word} mt-9 !flex flex-wrap items-center gap-3`}>
@@ -92,7 +92,7 @@ function Hero() {
       {/* What GRC 101 leads to (owner, 16 Nov 2026), under the control, on the right: the bottom-left corner is where
           the cookie notice opens. The certificate itself is an exam body's, and the line says so. */}
       <div className={`${WRAP} relative grid pb-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,450px)] lg:gap-14`}>
-        <div className="grid gap-y-2 border-t border-[#263a66] pt-5 text-[14px] leading-[1.6] text-[#b4c1dc] lg:col-start-2">
+        <div className="grid gap-y-2 border-t border-[#2f2b66] pt-5 text-[14px] leading-[1.6] text-[#bdbbe6] lg:col-start-2">
           <p><span className="font-medium text-white">GRC 101 prepares you for ISO/IEC 27001 Lead Implementer.</span> Its topics are worked inside the tasks: ISMS scope, risk assessment and treatment, the Statement of Applicability, internal audit and certification readiness.</p>
           <p>Practice for the role and its exam. The certificate itself is awarded by an accredited exam body.</p>
         </div>
@@ -269,7 +269,7 @@ function Tracks() {
 // a ribbon above the nav, and a band between the tracks and the FAQ.
 function UniversityRibbon() {
   return (
-    <Link href="/universities" className="group block bg-[#0b1530] text-white no-underline">
+    <Link href="/universities" className="group block bg-[#100e2b] text-white no-underline">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 min-h-10 py-2 flex items-center justify-center gap-2.5 text-[13px] tracking-tight">
         <span className="shrink-0 rounded bg-emerald-400 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-950">Universities</span>
         <span className="text-indigo-100"><span className="font-semibold text-white">Bring GRC 101 to your campus.</span><span className="hidden sm:inline"> A 12-week cohort for your students, at no cost to the university.</span></span>

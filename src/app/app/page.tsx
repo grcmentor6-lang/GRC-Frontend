@@ -30,7 +30,7 @@ import { MentorSessions } from "@/components/app/mentor-sessions";
 
 /**
  * The task in hand, on the band: its steps as a pile of sheets, the nearest one the step to do next. A done step's
- * sheet is green, the one in hand steel, the rest paper. With nothing to show yet the pile is drawn blank.
+ * sheet is green, the one in hand indigo, the rest paper. With nothing to show yet the pile is drawn blank.
  */
 const dueInk = (t: { state: string }) => (t.state === "submitted" ? "text-emerald-700" : t.state === "overdue" ? "text-rose-700" : "text-slate-600");
 
@@ -332,7 +332,7 @@ export default function DashboardPage() {
                   );
                 })}
               </ol>
-              <p className="m-0 mt-2 text-[13px] text-slate-600">One square a task. Green is submitted, blue is the one in hand.</p>
+              <p className="m-0 mt-2 text-[13px] text-slate-600">One square a task. Green is submitted, indigo is the one in hand.</p>
             </section>
           )}
           {counts && (
