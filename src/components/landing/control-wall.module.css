@@ -161,7 +161,7 @@
     }
     @keyframes tip {
       from {
-        transform: translateY(-40px) rotateX(8deg) rotateZ(0deg) scale(0.94);
+        transform: translateY(24px) rotateX(8deg) rotateZ(0deg) scale(0.94);
       }
     }
   }

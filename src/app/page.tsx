@@ -74,7 +74,7 @@ function Hero() {
       <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-12 md:pt-14 pb-14 lg:pb-32 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-20 items-center">
         <Stagger amount={0}>
         <StaggerItem><div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Hands-on GRC experience
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" /> Hands-on GRC experience
         </div></StaggerItem>
         <StaggerItem><h1 className="font-display mt-5 text-[36px] md:text-[48px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
           Become a job{"\u2011"}ready <span className="text-indigo-600">GRC professional</span> through real work.
@@ -151,7 +151,7 @@ function Frameworks() {
 
 function Industries() {
   return (
-    <section id="industries" className="relative scroll-mt-20 overflow-hidden border-y border-slate-200/60 bg-[#F4F5F8]">
+    <section id="industries" className="relative scroll-mt-20 overflow-clip border-y border-slate-200/60 bg-[#F4F5F8]">
       <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-20">
         <SectionHead eyebrow="Where you'll work" icon="grid" sub="GRC 101 puts you inside one of them — a customer-operations BPO — with worked examples from an EdTech platform holding student data. The rest are where the same skills take you.">
           Industries that hire <span className="text-indigo-600">GRC</span> talent
@@ -187,7 +187,7 @@ const ANNEX_A: WallTheme[] = ISO27001.groups
 
 function Controls() {
   return (
-    <section id="controls" className="relative overflow-hidden">
+    <section id="controls" className="relative overflow-clip">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-16 lg:py-24">
         <div className="max-w-2xl">
           <h2 className="font-display text-[28px] md:text-[34px] font-semibold tracking-[-0.03em] leading-[1.1] text-slate-900" style={{ textWrap: "balance" }}>All 93 controls, in one engagement</h2>
@@ -233,9 +233,9 @@ function Tracks() {
         <SectionHead eyebrow="Career tracks" icon="rocket" sub="A progression from practitioner to leader — start where you are and build a portfolio of checked work.">
           Choose your <span className="text-indigo-600">track</span>
         </SectionHead>
-        <Stagger className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-7 lg:items-end lg:border-b lg:border-slate-200">
+        <Stagger className={`${m.stairs} mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-7 lg:items-end lg:border-b lg:border-slate-200`}>
           {TRACKS.map((t, n) => (
-            <StaggerItem key={t.code} className="flex flex-col"><div className={`relative flex-1 rounded-2xl overflow-hidden ring-1 p-6 flex flex-col text-white ${n === 0 ? "ring-[#7d77ea]" : "ring-white/10"}`} style={{ background: n === 0 ? "linear-gradient(165deg, #4a43c4 0%, #312c8a 70%)" : "linear-gradient(165deg, #302c7a 0%, #221e5c 70%)" }}>
+            <StaggerItem key={t.code} className="flex flex-col"><div className={m.step} style={{ "--n": n } as React.CSSProperties}><div className={`${m.stands} relative flex-1 rounded-2xl overflow-hidden ring-1 p-6 flex flex-col text-white ${n === 0 ? "ring-[#7d77ea]" : "ring-white/10"}`} style={{ background: n === 0 ? "linear-gradient(165deg, #4a43c4 0%, #312c8a 70%)" : "linear-gradient(165deg, #302c7a 0%, #221e5c 70%)" }}>
               <div className="relative flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[11px] tracking-wide text-indigo-200 bg-[#17153f]/40 ring-1 ring-white/15 rounded px-1.5 py-0.5">{t.title}</span>
@@ -276,7 +276,8 @@ function Tracks() {
               )}
               </div>
               {/* The step this track stands on: each one higher than the last. */}
-              <span aria-hidden className={m.plinth} style={{ "--n": n } as React.CSSProperties} />
+              <span aria-hidden className={m.plinth} />
+            </div>
             </StaggerItem>
           ))}
         </Stagger>
@@ -310,7 +311,7 @@ function Universities() {
   return (
     <section id="universities" className="scroll-mt-20 pt-20">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pb-20">
-        <div className={`${m.deal} relative overflow-hidden rounded-3xl text-white ring-1 ring-white/10`} style={{ background: "linear-gradient(135deg, #262262 0%, #37318f 100%)" }}>
+        <div className={`${m.band} relative overflow-hidden rounded-3xl text-white ring-1 ring-white/10`} style={{ background: "linear-gradient(135deg, #262262 0%, #37318f 100%)" }}>
           <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
           <div className="relative grid lg:grid-cols-[1.15fr_1fr] gap-10 items-center px-7 py-10 md:px-12 md:py-12">
             <div>
@@ -333,8 +334,8 @@ function Universities() {
               </div>
             </div>
             <div className="rounded-2xl bg-white/[0.05] ring-1 ring-white/10 divide-y divide-white/10">
-              {points.map(([big, line]) => (
-                <div key={big} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-baseline sm:gap-4">
+              {points.map(([big, line], i) => (
+                <div key={big} style={{ "--i": i } as React.CSSProperties} className={`${m.line} flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-baseline sm:gap-4`}>
                   <span className="w-[150px] shrink-0 whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-white">{big}</span>
                   <span className="text-[13.5px] leading-snug tracking-tight text-indigo-100/85">{line}</span>
                 </div>

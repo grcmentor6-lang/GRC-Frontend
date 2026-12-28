@@ -798,7 +798,7 @@ function Partner() {
           Let&apos;s build job-ready GRC talent <span className="text-indigo-600">together</span>
         </SectionHead>
         <IconCards items={NEXT} numbered />
-        <div className={`${m.lid} bg-brand-gradient relative mt-12 overflow-hidden rounded-3xl px-8 py-12 text-center text-white md:px-14 md:py-14`}>
+        <div className={`${m.band} bg-brand-gradient relative mt-12 overflow-hidden rounded-3xl px-8 py-12 text-center text-white md:px-14 md:py-14`}>
           <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={GRID_BG(0.9, 30)} />
           <h2 className="font-display relative text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-tight">Bring GRC 101 to your students</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-[15px] tracking-tight text-indigo-100/90" style={{ textWrap: "pretty" }}>
