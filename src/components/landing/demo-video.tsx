@@ -48,7 +48,7 @@ export function DemoVideo() {
         <button
           type="button"
           onClick={soundOn}
-          className="focus-ring absolute right-2 top-2 sm:right-4 sm:top-4 inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-10 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-slate-900/85 text-white text-[12px] sm:text-[13.5px] font-semibold tracking-tight hover:bg-slate-900 active:scale-[0.98] transition-[background-color,transform]"
+          className="focus-ring absolute right-2 top-2 sm:right-4 sm:top-4 inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-10 px-3 sm:px-4 rounded-lg sm:rounded-xl paper bg-slate-900/85 text-white text-[12px] sm:text-[13.5px] font-semibold tracking-tight hover:bg-slate-900 active:scale-[0.98] transition-[background-color,transform]"
         >
           <Icon name="play" size={14} /> Turn sound on
         </button>

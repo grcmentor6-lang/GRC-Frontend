@@ -18,7 +18,7 @@ export function MentorBand({ className = "bg-[#f3f4fb] pb-20" }: { className?: s
               <Icon name="chat" size={13} /> Included in GRC 101
             </div>
             <h2 className="font-display mt-4 text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] text-slate-900" style={{ textWrap: "balance" }}>
-              Three one-to-one sessions with a <span className="text-emerald-600">human mentor</span>
+              Three one‑to‑one sessions with a <span className="text-emerald-600">human mentor</span>
             </h2>
             <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed tracking-tight text-slate-500" style={{ textWrap: "pretty" }}>
               The work is checked automatically, but you are not left alone with it. Every four weeks you sit down with a GRC mentor, face to face on a call, to clear your doubts and deepen your understanding.
@@ -36,7 +36,7 @@ export function MentorBand({ className = "bg-[#f3f4fb] pb-20" }: { className?: s
           <ol className="relative space-y-3">
             {MENTOR_SESSIONS.map(([week, title, body], i) => (
               <li key={week} className="flex gap-4 rounded-2xl bg-slate-50/70 ring-1 ring-slate-200/70 p-4 md:p-5">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white text-[15px] font-semibold tabular-nums">{i + 1}</span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-700 text-white text-[15px] font-semibold tabular-nums">{i + 1}</span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                     <h3 className="text-[15.5px] font-semibold tracking-tight text-slate-900">{title}</h3>

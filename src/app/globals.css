@@ -613,3 +613,79 @@ body {
   }
 }
 /* end app redesign */
+/* The public site's dark ground (owner, 28 Dec 2026: "a darker theme maybe of this mentor color"). `night` on a wrapper
+   turns the light palette its pages are written in to the brand's deep indigo: the slate scale is reversed and the pale
+   tints become dark ones, so the pages keep their own markup and words. `paper` inside it goes back to the light palette:
+   a white button, a screenshot, a sheet. Lightest text allowed on a card (#262262): slate-500, 6.4:1. */
+.night {
+  --color-slate-900: #ffffff;
+  --color-slate-800: #f1f0fd;
+  --color-slate-700: #dedcf8;
+  --color-slate-600: #c9c7ef;
+  --color-slate-500: #b1aee2;
+  --color-slate-400: #a19ed8;
+  --color-slate-300: #5b56b4;
+  --color-slate-200: #3b3790;
+  --color-slate-100: #302c7a;
+  --color-slate-50: #211e58;
+  --color-indigo-50: #322d82;
+  --color-indigo-100: #433e9e;
+  --color-indigo-200: #4f49b4;
+  --color-violet-50: #3b2a83;
+  --color-violet-100: #51399f;
+  --color-emerald-50: #143f4d;
+  --color-emerald-100: #1c5a5c;
+  --color-emerald-200: #217066;
+  --color-amber-50: #43314f;
+  --color-amber-100: #6a4c4a;
+  --color-rose-50: #462559;
+  --color-rose-100: #6b2f62;
+  --color-sky-50: #1f3a78;
+  --color-sky-100: #2a5296;
+  background-color: #17153f;
+  color: #c9c7ef;
+}
+.night .bg-white:not(.paper, .paper *) { background-color: #262262; }
+.night .bg-white\/70:not(.paper, .paper *), .night .bg-white\/80:not(.paper, .paper *) { background-color: rgba(38, 34, 98, 0.8); }
+.night .bg-\[\#FAFAF7\] { background-color: #17153f; }
+.night :is(.bg-\[\#F4F5F8\], .bg-\[\#f3f4fb\], section.bg-white):not(.paper, .paper *) { background-color: #1c1950; }
+.night .bg-brand-gradient { background: linear-gradient(135deg, #302c7a 0%, #4740d4 100%); }
+.night :is(.text-indigo-600, .text-indigo-700):not(.paper, .paper *), .night .hover\:text-indigo-600:hover { color: #a9b4ff; }
+.night .text-indigo-500:not(.paper, .paper *) { color: #98a2ff; }
+.night :is(.text-emerald-600, .text-emerald-700, .text-emerald-500):not(.paper, .paper *) { color: #6ee7b7; }
+.night :is(.text-violet-600, .text-violet-700):not(.paper, .paper *) { color: #c9b8ff; }
+.night :is(.text-amber-600, .text-amber-700, .text-amber-800):not(.paper, .paper *) { color: #fcd34d; }
+.night .text-lime-800:not(.paper, .paper *) { color: #bef264; }
+.night :is(.text-rose-600, .text-rose-700):not(.paper, .paper *) { color: #fda4af; }
+.night :is(.text-sky-600, .text-sky-700):not(.paper, .paper *) { color: #7dd3fc; }
+/* Pale text the pages already set on their own dark bands: the same names as the tints above, so it is put back here. */
+.night :is([class~="text-indigo-50"], [class*="text-indigo-50/"], [class*="text-indigo-100"], [class*="text-indigo-200"]):not(.paper, .paper *) { color: #d5d5fb; }
+.night :is([class*="text-emerald-100"], [class*="text-emerald-200"]):not(.paper, .paper *) { color: #a7f3d0; }
+.night .focus-ring:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
+.night ::selection { background: #a9b4ff; color: #17153f; }
+.night .paper {
+  --color-slate-900: #0f172a;
+  --color-slate-800: #1e293b;
+  --color-slate-700: #334155;
+  --color-slate-600: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-400: #94a3b8;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #dae1eb;
+  --color-slate-100: #ecf1f6;
+  --color-slate-50: #f8fafc;
+  --color-indigo-50: #eef2ff;
+  --color-indigo-100: #e0e7ff;
+  --color-indigo-200: #c7d2fe;
+  --color-violet-50: #f5f3ff;
+  --color-violet-100: #ede9fe;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-sky-50: #f0f9ff;
+  --color-sky-100: #e0f2fe;
+}

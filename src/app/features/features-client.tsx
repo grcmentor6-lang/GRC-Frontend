@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import m from "@/components/landing/site-motion.module.css";
 import { MethodMedal } from "@/components/badges/method-medal";
 import { DemoVideo } from "@/components/landing/demo-video";
 import { BADGES, CAPSTONE, DIST_AVG, DIST_MIN, PASS } from "@/lib/desk/badges";
@@ -87,12 +88,13 @@ export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
   const [hero, rest] = FEATURES_HTML.replaceAll("__CTA__", ctaHref).split("__VIDEO__");
 
   return (
-    <div ref={ref} className="fp">
-      <main>
+    <div ref={ref} className="fp relative">
+      <div aria-hidden className={`pointer-events-none !h-[560px] ${m.ruled}`} />
+      <main className="relative">
         <div dangerouslySetInnerHTML={{ __html: hero }} />
         {/* The demo video, where the file's screenshot slideshow was (owner, 18 Dec 2026). */}
         <section className="wrap" style={{ maxWidth: 1088, paddingTop: 36 }}>
-          <DemoVideo />
+          <div className={m.lid}><DemoVideo /></div>
         </section>
         <div dangerouslySetInnerHTML={{ __html: rest }} />
       </main>

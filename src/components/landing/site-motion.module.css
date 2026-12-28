@@ -7,7 +7,7 @@
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: #4f46e5;
+  background: #a9b4ff;
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -40,4 +40,192 @@
 .scene > * {
   transform-style: preserve-3d;
   will-change: transform;
+}
+
+/* The WebGL floor of controls (control-floor-gl.tsx): behind its section, shown once its first frame is drawn. */
+.floor {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 520ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.floor[data-ready] {
+  opacity: 1;
+}
+.floor canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The words stay on a quiet ground: the floor is let through on the right and at the foot. */
+.heroShade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #17153f 24%, rgba(23, 21, 63, 0.72) 48%, transparent 74%),
+    linear-gradient(180deg, #17153f 12%, transparent 46%, transparent 72%, #17153f 100%);
+}
+@media (max-width: 63.99rem) {
+  .heroShade {
+    display: none;
+  }
+}
+/* The ruled ground every visitor sees under it. */
+.ruled {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(169, 180, 255, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(169, 180, 255, 0.09) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(180deg, transparent, #000 60%, transparent);
+}
+
+/* The hero's desk: it stands on the floor with the sheets it produces behind it. */
+.desk {
+  position: relative;
+  transform-style: preserve-3d;
+}
+.behind {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: #302c7a;
+  box-shadow: inset 0 0 0 1px #4f49b4;
+}
+.behind i {
+  position: absolute;
+  height: 7px;
+  border-radius: 2px;
+  background: #5b56b4;
+}
+@media (min-width: 64rem) {
+  .pose {
+    transform: rotateY(-11deg) rotateX(4deg);
+    transform-style: preserve-3d;
+  }
+}
+@media (max-width: 63.99rem) {
+  .behind {
+    display: none;
+  }
+}
+@keyframes stand {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotateX(38deg) rotateY(-4deg);
+  }
+}
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .pose {
+    animation: stand 900ms cubic-bezier(0.23, 1, 0.32, 1) 120ms backwards;
+  }
+}
+
+/* A sheet that lies back and comes upright as you scroll to it: the demo video, a band. */
+.lid,
+.deal {
+  transform-origin: 50% 100%;
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+    .lid {
+      animation: lid linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+    .deal {
+      animation: deal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
+    }
+  }
+}
+@keyframes lid {
+  from {
+    transform: perspective(1500px) rotateX(34deg) scale(0.94);
+  }
+}
+@keyframes deal {
+  from {
+    transform: perspective(1200px) translateY(46px) rotateX(42deg);
+  }
+}
+
+/* An icon as a small solid block, lit from the top left. */
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  background: #5b52ee;
+  color: #fff;
+  box-shadow: inset 0 1px 0 #8e8aff, 1px 1px 0 #3f38b8, 2px 2px 0 #3f38b8, 3px 3px 0 #3f38b8, 4px 4px 0 #3f38b8, 5px 5px 0 #37319f, 6px 6px 0 #37319f, 12px 16px 18px -6px rgba(8, 7, 32, 0.6);
+}
+
+/* A card that rises off the page under the pointer and shows the solid block it is the top of. The frame around it does
+   not move, so the pointer never falls off its lower edge. */
+.lift {
+  position: relative;
+  height: 100%;
+}
+.lift::before,
+.lift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+.lift::before {
+  box-shadow: 0 30px 34px -12px rgba(8, 7, 32, 0.85);
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lift::after {
+  background: linear-gradient(90deg, #5b52ee, #3f38b8);
+}
+.face {
+  z-index: 1;
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lift .tile {
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lift:hover::before {
+    opacity: 1;
+  }
+  .lift:hover .face {
+    transform: translateY(-14px);
+  }
+  .lift:hover .tile {
+    transform: translate(-3px, -5px);
+  }
+}
+
+/* The three tracks as steps going up: each card stands on a taller block than the last. */
+.plinth {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .plinth {
+    display: block;
+    height: calc(var(--n) * 44px + 14px);
+    margin: 0 -10px;
+    background: linear-gradient(#37328f, #1c1950);
+    border-top: 9px solid #5a54c4;
+    border-radius: 3px 3px 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floor {
+    transition: none;
+  }
+}
+
+/* The closing: the words above, the finished floor below. */
+.closeShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #17153f 30%, rgba(23, 21, 63, 0.5) 52%, transparent 70%, transparent 88%, #17153f 100%);
 }

@@ -181,7 +181,6 @@ export function DeskDemo() {
         Animation of the Working Desk: a mentee opens the Onboarding record, checks it against Home › My Organisation, corrects the two wrong values and marks the step complete, then answers a decision about sharing their login and sees why each option is right or wrong.
       </p>
       <div aria-hidden="true" className="relative">
-        <div className="absolute -inset-6 rounded-[32px] bg-gradient-to-br from-indigo-200/40 via-violet-100/30 to-emerald-100/40 blur-2xl" />
         <div ref={outer} className="relative overflow-hidden rounded-2xl bg-white text-left ring-1 ring-slate-200/80 shadow-[0_30px_60px_-30px_rgba(30,27,75,0.35)] select-none" style={{ aspectRatio: `${W} / ${H}` }} inert>
           <div ref={canvas} className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H }}>
             <div style={{ opacity: p === 16 ? 0 : 1, transition: `opacity 450ms ${CSS_EASE}` }} className="absolute inset-0 bg-white">

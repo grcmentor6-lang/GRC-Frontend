@@ -1,0 +1,177 @@
+/* Annex A as a model of blocks (control-wall.tsx). Transform and opacity only. */
+.scene {
+  perspective: 1700px;
+  perspective-origin: 50% 30%;
+}
+.plate {
+  --t: 46px;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  grid-template-areas: "a b" "a c" "a d";
+  gap: 14px;
+  width: max-content;
+  margin: 0 auto;
+}
+.theme {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--t));
+  gap: 4px;
+  align-content: start;
+}
+.theme:nth-child(1) { grid-area: a; }
+.theme:nth-child(2) { grid-area: b; }
+.theme:nth-child(3) { grid-area: c; }
+.theme:nth-child(4) { grid-area: d; }
+.block {
+  position: relative;
+  width: var(--t);
+  height: var(--t);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  outline: none;
+}
+.solid {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 200ms var(--ease-out);
+}
+.solid b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: #3d3899;
+  color: #dcdcfb;
+  font: 600 13px/1 var(--font-plex-mono), monospace;
+  box-shadow: inset 0 0 0 1px #5650bd;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.south,
+.west {
+  display: none;
+}
+.block[aria-pressed="true"] b {
+  background: #e8e7fb;
+  color: #1e1b4b;
+  box-shadow: none;
+}
+.block:focus-visible b {
+  outline: 3px solid #c7d2fe;
+  outline-offset: 2px;
+}
+.read {
+  box-shadow: 0 16px 24px -16px rgba(8, 7, 32, 0.8);
+}
+.said {
+  animation: said 200ms var(--ease-out);
+}
+@keyframes said {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (max-width: 63.99rem) {
+  /* A phone reads it as a plan: every theme full width, blocks sized to a thumb. */
+  .plate {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+  }
+  .theme {
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  }
+  .block {
+    width: auto;
+    height: 40px;
+  }
+  /* The name stays in sight while a thumb works down the plan. */
+  .read {
+    position: sticky;
+    top: 82px;
+    z-index: 2;
+  }
+}
+@media (min-width: 64rem) {
+  .plate,
+  .theme,
+  .block,
+  .solid {
+    transform-style: preserve-3d;
+  }
+  .plate {
+    transform: translate(6px, 0) scale(0.9) rotateX(52deg) rotateZ(-34deg);
+    margin-block: -10px -20px;
+  }
+  .solid {
+    --h: 16px;
+    transform: translateZ(var(--h));
+  }
+  .solid b {
+    font-size: 14px;
+  }
+  .south,
+  .west {
+    position: absolute;
+    display: block;
+  }
+  /* The two sides that face the reader, hanging from the top face down to the plate. */
+  .south {
+    left: 0;
+    top: 100%;
+    width: 100%;
+    height: 70px;
+    background: linear-gradient(#2c2876, #1e1b4b 60%);
+    transform-origin: 50% 0;
+    transform: rotateX(-90deg);
+  }
+  .west {
+    right: 100%;
+    top: 0;
+    width: 70px;
+    height: 100%;
+    background: linear-gradient(270deg, #25216a, #1a1743 60%);
+    transform-origin: 100% 50%;
+    transform: rotateY(-90deg);
+  }
+  .block[aria-pressed="true"] .solid {
+    --h: 58px;
+  }
+  .block[aria-pressed="true"] .south {
+    background: linear-gradient(#8a86ee, #4f46e5);
+  }
+  .block[aria-pressed="true"] .west {
+    background: linear-gradient(270deg, #6d67dd, #3b35b4);
+  }
+}
+/* The model tips up from a flat plan as it is scrolled to, and its blocks stand. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    .scene {
+      view-timeline: --wall block;
+    }
+    .plate {
+      animation: tip linear both;
+      animation-timeline: --wall;
+      animation-range: entry 10% cover 52%;
+    }
+    @keyframes tip {
+      from {
+        transform: translateY(-40px) rotateX(8deg) rotateZ(0deg) scale(0.94);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solid,
+  .solid b {
+    transition: none;
+  }
+  .said {
+    animation: none;
+  }
+}

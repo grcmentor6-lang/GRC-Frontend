@@ -113,7 +113,7 @@ export function generateStaticParams() {
 
 function CourseHeader() {
   return (
-    <header className="sticky top-0 z-50 bg-[#FAFAF7]/80 backdrop-blur-xl border-b border-slate-200/60">
+    <header className="sticky top-0 z-50 !bg-[#17153f]/90 backdrop-blur-xl border-b border-slate-200/60">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 h-16 flex items-center justify-between">
         <Logo />
         <div className="flex items-center gap-2.5">
@@ -134,18 +134,16 @@ function CourseHeader() {
 
 function ComingSoon({ course }: { course: Course }) {
   return (
-    <section className="relative overflow-hidden" style={{ background: "linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #0b1120 100%)" }}>
-      <div className="pointer-events-none absolute -top-24 left-1/3 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.22), transparent 70%)" }} />
-      <div className="pointer-events-none absolute -bottom-28 right-1/4 w-[420px] h-[420px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.18), transparent 70%)" }} />
+    <section className="relative overflow-hidden" style={{ background: "linear-gradient(165deg, #302c7a 0%, #17153f 78%)" }}>
       <div className="relative max-w-[760px] mx-auto px-6 py-28 text-center">
         <span className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white/10 ring-1 ring-white/15 text-[12px] font-medium text-indigo-100 tracking-tight">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" /> Coming soon
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Coming soon
         </span>
         <div className="mt-6 font-mono text-[12px] tracking-wide text-indigo-200">{course.title} · {course.role}</div>
         <h1 className="font-display mt-2 text-[44px] md:text-[56px] font-semibold tracking-[-0.035em] text-white leading-[1.02]">{course.code}</h1>
         <p className="mt-5 text-[16px] text-indigo-100/85 leading-relaxed tracking-tight max-w-xl mx-auto" style={{ textWrap: "pretty" }}>{course.teaser}</p>
         <div className="mt-8 flex items-center justify-center gap-3 flex-wrap">
-          <Link href="/tracks/grc-101" className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors">
+          <Link href="/tracks/grc-101" className="inline-flex items-center gap-2 h-11 px-5 rounded-xl paper bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors">
             Start with GRC 101 <Icon name="arrowRight" size={15} />
           </Link>
           <Link href="/#tracks" className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white/10 ring-1 ring-white/15 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-white/15 transition-colors">
@@ -163,7 +161,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
   if (!course) notFound();
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7]">
+    <div className="night min-h-screen">
       <CourseHeader />
 
       {!course.available ? (
@@ -171,19 +169,18 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       ) : (
         <>
           {/* Hero */}
-          <section className="relative overflow-hidden" style={{ background: "linear-gradient(165deg, #312e81 0%, #1e1b3a 55%, #0f172a 100%)" }}>
-            <div className="pointer-events-none absolute -top-16 -right-10 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.4), transparent 70%)" }} />
+          <section className="relative overflow-hidden" style={{ background: "linear-gradient(165deg, #302c7a 0%, #17153f 78%)" }}>
             <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
             <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-16 pb-20">
               <span className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white/10 ring-1 ring-white/15 text-[12px] font-medium text-indigo-100 tracking-tight">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Available now · {course.role}
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Available now · {course.role}
               </span>
               <h1 className="font-display mt-5 text-[42px] md:text-[58px] font-semibold tracking-[-0.035em] text-white leading-[1.02]">
                 {course.code} <span className="text-indigo-300">{course.title}</span>
               </h1>
               <p className="mt-5 text-[16px] md:text-[17px] text-indigo-100/85 leading-relaxed tracking-tight max-w-2xl" style={{ textWrap: "pretty" }}>{course.tagline}</p>
               <div className="mt-7 flex items-center gap-3 flex-wrap">
-                <Link href="/signup" className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors shadow-[0_8px_24px_-8px_rgba(0,0,0,0.5)]">
+                <Link href="/signup" className="inline-flex items-center gap-2 h-11 px-5 rounded-xl paper bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors shadow-[0_8px_24px_-8px_rgba(0,0,0,0.5)]">
                   Start {course.code} <Icon name="arrowRight" size={15} />
                 </Link>
                 {course.level && (
@@ -233,7 +230,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                   <StaggerItem key={e.code} className="bg-white rounded-2xl ring-1 ring-slate-200/70 p-6 flex flex-col shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_30px_-18px_rgba(15,23,42,0.12)]">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[11px] font-semibold tracking-wide text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">{e.code}</span>
-                      <span className="text-[11px] font-semibold text-slate-300 tabular-nums">0{idx + 1}</span>
+                      <span className="text-[11px] font-semibold text-slate-400 tabular-nums">0{idx + 1}</span>
                     </div>
                     <h3 className="mt-3 text-[15.5px] font-semibold tracking-tight text-slate-900 leading-snug">{e.title}</h3>
                     <div className="text-[11.5px] text-slate-400 tracking-tight mt-1">{e.org}</div>
@@ -288,11 +285,10 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
           {/* CTA */}
           <section className="bg-white border-t border-slate-200/60">
             <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-16">
-              <div className="relative overflow-hidden rounded-3xl px-8 py-12 text-center text-white" style={{ background: "linear-gradient(135deg, #4f46e5 0%, #5b53e8 45%, #7c3aed 100%)" }}>
-                <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
+              <div className="relative overflow-hidden rounded-3xl px-8 py-12 text-center text-white" style={{ background: "linear-gradient(135deg, #302c7a 0%, #4740d4 100%)" }}>
                 <h2 className="font-display relative text-[26px] md:text-[32px] font-semibold tracking-[-0.02em]">Ready to start {course.code}?</h2>
-                <p className="relative mt-2 text-[14.5px] text-indigo-100/90 max-w-lg mx-auto tracking-tight">Your first task takes minutes to begin — no prior experience needed.</p>
-                <Link href="/signup" className="relative mt-6 inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors">
+                <p className="relative mt-2 text-[14.5px] text-indigo-100 max-w-lg mx-auto tracking-tight">Your first task takes minutes to begin — no prior experience needed.</p>
+                <Link href="/signup" className="relative mt-6 inline-flex items-center gap-2 h-11 px-6 rounded-xl paper bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors">
                   Start {course.code} <Icon name="arrowRight" size={15} />
                 </Link>
               </div>
@@ -301,14 +297,14 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         </>
       )}
 
-      <footer className="bg-[#0b1120] text-slate-400">
+      <footer className="border-t border-slate-200/60 text-slate-500">
         <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-8 flex items-center justify-between flex-wrap gap-3">
           <span className="text-[12px]">grcmentor · GRC 101 → 301 → 501</span>
           <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
             {LEGAL_LINKS.map(([l, h]) => (
-              <Link key={h} href={h} className="no-underline hover:text-slate-200">{l}</Link>
+              <Link key={h} href={h} className="no-underline hover:text-slate-900">{l}</Link>
             ))}
-            <Link href="/#tracks" className="no-underline hover:text-slate-200">← Back to all tracks</Link>
+            <Link href="/#tracks" className="no-underline hover:text-slate-900">← Back to all tracks</Link>
           </nav>
         </div>
       </footer>

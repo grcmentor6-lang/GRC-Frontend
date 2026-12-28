@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AccountLink, SignedOut } from "@/components/landing/account-cta";
+import { NavLinks } from "@/components/landing/nav-links";
 import m from "@/components/landing/site-motion.module.css";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/primitives";
@@ -29,24 +30,10 @@ const NAV_LINKS: [string, string][] = [
 /** `cta` replaces the sign-up button, for a page with its own call to action (/universities). */
 export function Nav({ active, cta }: { active?: string; cta?: { href: string; label: string } }) {
   return (
-    <header className="sticky top-0 z-50 bg-[#FAFAF7]/80 backdrop-blur-xl border-b border-slate-200">
+    <header className="night sticky top-0 z-50 !bg-[#17153f]/95 backdrop-blur-xl border-b border-slate-200/70">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 h-[72px] md:h-20 flex items-center justify-between">
         <Logo large />
-        <nav className="hidden lg:flex items-center gap-4 xl:gap-7 ml-4 mr-6">
-          {NAV_LINKS.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              className={`focus-ring rounded-md px-1 py-1 text-[14.5px] xl:text-[15.5px] tracking-tight whitespace-nowrap no-underline transition-colors ${
-                active === href
-                  ? "font-semibold text-slate-900"
-                  : "font-medium text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks links={NAV_LINKS} active={active} />
         <div className="flex items-center gap-3.5 lg:pl-6 lg:border-l lg:border-slate-200">
           {/* No mentor entry point on the public site: mentors go to /mentor directly. */}
           {!WAITLIST_MODE && !cta && (
@@ -79,7 +66,7 @@ export function SiteFooter() {
       : ["Account", [["Sign in", "/signin"], ["Create account", "/signup"]]],
   ];
   return (
-    <footer className="bg-[#FAFAF7] border-t border-slate-200">
+    <footer className="night border-t border-slate-200">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
         <div className="col-span-2 md:col-span-1">
           <Logo />

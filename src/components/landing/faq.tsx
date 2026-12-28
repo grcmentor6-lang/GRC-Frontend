@@ -1,47 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import s from "./faq.module.css";
 
 export interface FaqEntry {
   q: string;
   a: string;
 }
 
+/** Questions beside a stack of answer sheets; on a phone each answer opens under its question (faq.module.css). */
 export function Faq({ items }: { items: FaqEntry[] }) {
   const [open, setOpen] = useState(0);
+  const id = useId();
+  const n = items.length;
+  // Wide screens always have a sheet in front, so there the open question stays open.
+  const pick = (i: number) => setOpen(i === open && !window.matchMedia("(min-width: 64rem)").matches ? -1 : i);
   return (
-    <div className="mt-10 space-y-3">
+    <ol className={`${s.list} mt-12`}>
       {items.map((item, i) => {
         const isOpen = open === i;
+        const d = (i - Math.max(open, 0) + n) % n;
         return (
-          <div key={item.q} className="bg-white rounded-2xl ring-1 ring-slate-200 overflow-hidden">
-            <button
-              onClick={() => setOpen(isOpen ? -1 : i)}
-              className="w-full px-5 py-4 flex items-center gap-3 text-left"
-            >
-              <span className="text-[14.5px] font-semibold tracking-tight text-slate-900 flex-1">
-                {item.q}
-              </span>
-              <span
-                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all ${
-                  isOpen ? "bg-indigo-600 text-white rotate-45" : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                <Icon name="plus" size={15} strokeWidth={2.4} />
-              </span>
+          <li key={item.q} className={s.row}>
+            <button type="button" onClick={() => pick(i)} aria-expanded={isOpen} aria-controls={`${id}${i}`} className={`${s.q} focus-ring rounded-sm`}>
+              <span className="flex-1">{item.q}</span>
+              <span className={s.sign}><Icon name="plus" size={18} strokeWidth={2.2} className="lg:hidden" /><Icon name="chevronRight" size={18} strokeWidth={2.2} className="max-lg:hidden" /></span>
             </button>
-            {isOpen && (
-              <div
-                className="px-5 pb-5 -mt-1 text-[13.5px] text-slate-500 leading-relaxed tracking-tight"
-                style={{ textWrap: "pretty" }}
-              >
-                {item.a}
+            <div id={`${id}${i}`} inert={!isOpen} data-open={isOpen || undefined} data-far={d > 3 || undefined} className={s.a} style={{ "--d": d } as React.CSSProperties}>
+              <div className={s.in}>
+                <div aria-hidden className={`${s.top} font-display`}>{item.q}</div>
+                <p style={{ textWrap: "pretty" }}>{item.a}</p>
+                <div aria-hidden className={s.foot}>{i + 1} of {n}</div>
               </div>
-            )}
-          </div>
+            </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

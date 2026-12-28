@@ -4,6 +4,9 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/primitives";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { Nav, SiteFooter } from "@/components/landing/chrome";
+import { ControlFloor } from "@/components/landing/control-floor";
+import { Tilt } from "@/components/landing/tilt";
+import m from "@/components/landing/site-motion.module.css";
 import { SOFT_TONES } from "@/lib/tones";
 import { PARTNER_PRICE } from "@/lib/billing";
 import { PARENT_COMPANY } from "@/lib/inception";
@@ -207,7 +210,7 @@ function IconCards({ items, numbered }: { items: Card[]; numbered?: boolean }) {
       {items.map((c, i) => (
         <StaggerItem key={c.title} className={`group relative ${CARD} p-6 transition-all duration-300 hover:-translate-y-1 hover:ring-indigo-200/80`}>
           {numbered && (
-            <span className="absolute top-5 right-6 font-mono text-[13px] font-semibold tabular-nums text-slate-300 transition-colors group-hover:text-indigo-400">
+            <span className="absolute top-5 right-6 font-mono text-[13px] font-semibold tabular-nums text-slate-400 transition-colors group-hover:text-indigo-200">
               {String(i + 1).padStart(2, "0")}
             </span>
           )}
@@ -230,18 +233,17 @@ function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 opacity-[0.5]" style={{ backgroundImage: "linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px", maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 75%)" }} />
-        <div className="absolute -top-24 left-1/3 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.18), transparent 70%)" }} />
-        <div className="absolute top-10 right-10 w-[380px] h-[380px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.14), transparent 70%)" }} />
-        <div className="absolute -bottom-10 left-10 w-[320px] h-[320px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.10), transparent 70%)" }} />
+        <div className={m.ruled} />
+        <ControlFloor />
+        <div className={m.heroShade} />
       </div>
-      <div className={`relative ${W} pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center`}>
+      <div className={`relative ${W} pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-20 items-center`}>
         <div>
           <div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> University partnerships
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> University partnerships
           </div>
           <h1 className="font-display mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
-            Build job-ready <span className="text-indigo-600">GRC talent</span> on your campus, through real work.
+            Build job‑ready <span className="text-indigo-600">GRC talent</span> on your campus, through real work.
           </h1>
           <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
             grcmentor gives your students a structured 12-week Governance, Risk and Compliance programme. They work a simulated
@@ -265,10 +267,16 @@ function Hero() {
           </div>
         </div>
 
-        <aside aria-label="Partnership at a glance" className="overflow-hidden rounded-[20px] bg-white ring-1 ring-slate-200/70 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.25)]">
+        <Tilt>
+          <div className={m.pose}>
+            <div className={m.desk}>
+              {/* The agreement behind the summary: blank sheets here, the terms are further down the page. */}
+              <div aria-hidden className={m.behind} style={{ transform: "translate3d(72px, -44px, -200px)" }}><i style={{ left: "64%", top: 24, width: "28%" }} /></div>
+              <div aria-hidden className={m.behind} style={{ transform: "translate3d(36px, -22px, -100px)", background: "#3a3590" }}><i style={{ left: "74%", top: 20, width: "20%" }} /></div>
+        <aside aria-label="Partnership at a glance" className="relative overflow-hidden rounded-[16px] bg-white ring-1 ring-slate-200/70 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.25)]">
           <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50 px-5 py-3.5">
             <span className={`${KICKER} text-slate-600`}>Partnership at a glance</span>
-            <span className="rounded-[3px] bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">GRC 101</span>
+            <span className="rounded-[3px] bg-indigo-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">GRC 101</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3">
             {stats.map(([big, label]) => (
@@ -294,6 +302,9 @@ function Hero() {
             Approval usually takes 1 to 2 weeks, depending on your internal process.
           </div>
         </aside>
+            </div>
+          </div>
+        </Tilt>
       </div>
 
       <div className={`relative ${W} pb-14 flex flex-wrap justify-center gap-2.5`}>
@@ -312,33 +323,31 @@ function Hero() {
 
 function Standard() {
   return (
-    <section className="relative overflow-hidden border-y border-white/5 text-white" style={{ background: "linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #0b1120 100%)" }}>
-      <div className="pointer-events-none absolute inset-0 opacity-[0.04]" style={GRID_BG(0.8)} />
-      <div className="pointer-events-none absolute -top-24 left-1/4 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.22), transparent 70%)" }} />
-      <div className="pointer-events-none absolute -bottom-28 right-1/4 w-[420px] h-[420px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.18), transparent 70%)" }} />
+    <section className="relative overflow-hidden text-white">
+      <div aria-hidden className={`pointer-events-none ${m.ruled}`} />
       <div className={`relative ${W} py-20`}>
-        <SectionHead dark eyebrow="Standard and setting" icon="shield" sub="GRC 101 works one standard properly: ISO/IEC 27001:2022, from scope to certification readiness. More standards and frameworks come in GRC 301 and GRC 501.">
-          Built on the standard <span className="text-indigo-400">employers certify against</span>
+        <SectionHead eyebrow="Standard and setting" icon="shield" sub="GRC 101 works one standard properly: ISO/IEC 27001:2022, from scope to certification readiness. More standards and frameworks come in GRC 301 and GRC 501.">
+          Built on the standard <span className="text-indigo-200">employers certify against</span>
         </SectionHead>
         <Stagger className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {STANDARD.map((s) => (
-            <StaggerItem key={s.tag} className="rounded-2xl bg-white/[0.04] ring-1 ring-white/10 p-5">
-              <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-white/15">{s.tag}</span>
-              <p className="mt-3 text-[13.5px] leading-relaxed tracking-tight text-slate-300" style={{ textWrap: "pretty" }}>{s.body}</p>
+            <StaggerItem key={s.tag} className="rounded-2xl bg-white ring-1 ring-slate-200/70 p-5">
+              <span className="inline-block rounded bg-[#17153f]/40 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-white/15">{s.tag}</span>
+              <p className="mt-3 text-[13.5px] leading-relaxed tracking-tight text-indigo-100" style={{ textWrap: "pretty" }}>{s.body}</p>
             </StaggerItem>
           ))}
         </Stagger>
         <div className="mt-14 text-center">
           <h3 className="text-[19px] font-semibold tracking-tight">One engagement, skills that carry to every sector</h3>
-          <p className="mx-auto mt-2 max-w-2xl text-[14px] leading-relaxed tracking-tight text-slate-300" style={{ textWrap: "pretty" }}>
+          <p className="mx-auto mt-2 max-w-2xl text-[14px] leading-relaxed tracking-tight text-indigo-100" style={{ textWrap: "pretty" }}>
             Students work inside a business process outsourcer, with worked examples from an education technology platform holding student data.
           </p>
         </div>
         <div className="mt-7 flex flex-wrap justify-center gap-2">
           {INDUSTRIES.map(([label, in101]) => (
-            <span key={label} className={`inline-flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] font-medium tracking-tight ${in101 ? "bg-emerald-400/10 text-emerald-100 ring-1 ring-emerald-400/60" : "bg-white/[0.06] text-slate-200 ring-1 ring-white/10"}`}>
+            <span key={label} className={`inline-flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] font-medium tracking-tight ${in101 ? "bg-emerald-400/10 text-emerald-100 ring-1 ring-emerald-400/60" : "bg-white/[0.06] text-indigo-100 ring-1 ring-white/10"}`}>
               {label}
-              {in101 && <span className="rounded-full bg-emerald-500 px-1.5 py-px text-[10px] font-semibold text-white">In GRC 101</span>}
+              {in101 && <span className="rounded-full bg-emerald-400 px-1.5 py-px text-[10px] font-semibold text-emerald-950">In GRC 101</span>}
             </span>
           ))}
         </div>
@@ -353,7 +362,7 @@ function Assessment() {
     { k: "At the hard moments", title: "Judgement calls", body: "113 decisions with no clean answer. The student commits to a choice, then sees which option a professional would back, and why." },
   ];
   return (
-    <section className="bg-white">
+    <section>
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Assessment and quality assurance" icon="checkCircle" sub="Work is checked throughout the engagement, not only at the end, and every student in the cohort is held to the same answer key.">
           Checked at every step, <span className="text-indigo-600">to one standard</span>
@@ -389,7 +398,7 @@ function Assessment() {
 
 function Roles() {
   return (
-    <section id="how" className="scroll-mt-20 bg-[#F4F5F8] border-t border-slate-200/60">
+    <section id="how" className="scroll-mt-20">
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Roles and responsibilities" icon="users" sub="Your university's role is institutional facilitation. You won't need to deliver the grcmentor programme or provide technical mentorship unless we agree that separately.">
           Your university facilitates. <span className="text-indigo-600">We deliver.</span>
@@ -439,7 +448,7 @@ function Roles() {
 
 function Implementation() {
   return (
-    <section className="bg-white">
+    <section>
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Implementation" icon="list" sub="GRC 101 runs as a 12-week cohort. We agree the cohort schedule with you before it starts, and plan it around your academic calendar.">
           From approval to cohort review in <span className="text-indigo-600">seven phases</span>
@@ -478,7 +487,7 @@ function Implementation() {
 
 function Costs() {
   return (
-    <section id="costs" className="scroll-mt-20" style={{ background: "linear-gradient(180deg, #ffffff, #f3f4fb)" }}>
+    <section id="costs" className="scroll-mt-20">
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Costs and incentives" icon="chart" sub="Students pay a one-time fee for full track access. Your university earns an incentive linked to the number of qualifying enrolments that come through the partnership.">
           One student fee. <span className="text-indigo-600">An incentive for your university.</span>
@@ -527,7 +536,7 @@ function Costs() {
 
 function Pathway() {
   return (
-    <section id="pathway" className="scroll-mt-20 bg-white">
+    <section id="pathway" className="scroll-mt-20">
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="GRC Department" icon="treeDown" sub="GRC Department is the practical, industry-oriented arm of the pathway. After GRC 101, selected students work on live GRC engagements there, which reinforces what they learned in the programme.">
           Where learning <span className="text-indigo-600">becomes practice</span>
@@ -574,7 +583,7 @@ function Pathway() {
 
 function Benefits() {
   return (
-    <section className="bg-[#F4F5F8] border-t border-slate-200/60">
+    <section>
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Benefits" icon="ribbon">
           Value for your university <span className="text-indigo-600">and your students</span>
@@ -609,17 +618,17 @@ function Benefits() {
 
 function Avatar({ initials, large }: { initials: string; large?: boolean }) {
   return (
-    <div className={`grid place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 font-semibold text-indigo-700 ${large ? "h-16 w-16 text-[20px]" : "h-11 w-11 text-[15px]"}`}>{initials}</div>
+    <div className={`grid place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 font-semibold text-white ${large ? "h-16 w-16 text-[20px]" : "h-11 w-11 text-[15px]"}`}>{initials}</div>
   );
 }
 
 function Wordmark({ className = "" }: { className?: string }) {
-  return <span className={className}>grc<span className="text-indigo-400">department</span></span>;
+  return <span className={className}>grc<span className="text-indigo-200">department</span></span>;
 }
 
 function Graduates() {
   return (
-    <section className="bg-white">
+    <section>
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Graduate outcomes" icon="sparkle" sub="Fresh cybersecurity graduates from universities in several countries have completed GRC 101 and now work with GRC Department.">
           From fresh graduate to <span className="text-indigo-600">GRC professional</span>
@@ -639,7 +648,7 @@ function Graduates() {
 
         <>
             <div className="mt-4 grid md:grid-cols-[0.8fr_1.2fr] overflow-hidden rounded-[20px] bg-white ring-[1.5px] ring-indigo-300 shadow-card">
-              <div className="border-b border-indigo-100 p-7 md:border-b-0 md:border-r" style={{ background: "linear-gradient(180deg, #ffffff, #f3f4fb)" }}>
+              <div className="border-b border-indigo-100 p-7 md:border-b-0 md:border-r bg-slate-50">
                 <span className={MONO_TAG}>FEATURED STORY</span>
                 <div className="mt-4"><Avatar initials={FEATURED.initials} large /></div>
                 <h3 className="mt-3.5 text-[24px] font-semibold tracking-[-0.03em] text-slate-900">{FEATURED.name}</h3>
@@ -688,19 +697,19 @@ function Graduates() {
         </>
 
         <div className="mt-10 grid md:grid-cols-2 overflow-hidden rounded-[20px] ring-1 ring-slate-200/70 shadow-card">
-          <div className="p-8 text-white" style={{ background: "linear-gradient(160deg, #0b1120 0%, #1e1b4b 100%)" }}>
-            <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-[0.04em] text-indigo-200">WHERE OUR GRADUATES WORK</span>
+          <div className="p-8 text-white" style={{ background: "linear-gradient(135deg, #302c7a 0%, #4740d4 100%)" }}>
+            <span className="inline-block rounded bg-[#17153f]/40 px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-[0.04em] text-indigo-200">WHERE OUR GRADUATES WORK</span>
             <div className="mt-4"><Wordmark className="text-[28px] font-semibold tracking-[-0.03em]" /></div>
-            <span className={`${KICKER} mt-3.5 block text-indigo-300`}>Remote GRC delivery</span>
+            <span className={`${KICKER} mt-3.5 block text-indigo-200`}>Remote GRC delivery</span>
             <p className="mt-1.5 text-[18px] font-semibold leading-snug tracking-[-0.02em]">Governance, risk and compliance specialists in your time zone, wherever you operate.</p>
-            <p className="mt-2.5 text-[14px] leading-relaxed tracking-tight text-slate-300">
+            <p className="mt-2.5 text-[14px] leading-relaxed tracking-tight text-indigo-100">
               Audit-ready GRC work delivered as discrete, scoped services. Graduates apply what they practised in GRC 101 to live client work.
             </p>
             <div className="mt-6 grid grid-cols-3 gap-2.5">
               {([["320", "Catalogue services"], ["16", "Delivery categories"], ["4 hrs", "Daily working overlap"]] as [string, string][]).map(([b, l]) => (
-                <div key={l} className="rounded-xl bg-white/[0.06] p-3.5 ring-1 ring-white/10">
+                <div key={l} className="rounded-xl bg-[#17153f]/40 p-3.5 ring-1 ring-white/10">
                   <div className="text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{b}</div>
-                  <div className="mt-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-slate-400">{l}</div>
+                  <div className="mt-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-indigo-100">{l}</div>
                 </div>
               ))}
             </div>
@@ -710,7 +719,7 @@ function Graduates() {
             <div className="mt-1">
               {SERVICES.map(([code, name, cat]) => (
                 <div key={code} className="flex items-center gap-3.5 border-b border-slate-100 py-3.5">
-                  <span className="grid h-9 w-12 shrink-0 place-items-center rounded-lg bg-slate-900 font-mono text-[12px] font-semibold text-white">{code}</span>
+                  <span className="grid h-9 w-12 shrink-0 place-items-center rounded-lg bg-indigo-600 font-mono text-[12px] font-semibold text-white">{code}</span>
                   <div>
                     <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">{name}</div>
                     <div className="mt-0.5 text-[12.5px] text-slate-500">{cat}</div>
@@ -730,19 +739,23 @@ function Graduates() {
 
 function Tracks() {
   return (
-    <section style={{ background: "linear-gradient(180deg, #ffffff, #f3f4fb)" }}>
+    <section>
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Learning tracks" icon="rocket" sub="GRC 101 is the foundation track offered through university partnerships. Later tracks can be extended to your university by mutual agreement as they become available.">
           A progression from <span className="text-indigo-600">practitioner to leader</span>
         </SectionHead>
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {TRACKS.map((t) => (
-            <div key={t.code} className={`flex flex-col overflow-hidden rounded-2xl p-6 text-white ring-1 ring-white/10 ${t.live ? "bg-brand-gradient" : ""}`} style={t.live ? undefined : { background: "linear-gradient(160deg, #1e1b4b 0%, #0f172a 100%)" }}>
-              <span className="self-start rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-wide text-indigo-200 ring-1 ring-white/15">{t.tag}</span>
+        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:items-end lg:gap-6 lg:px-3">
+          {TRACKS.map((t, n) => (
+            <div key={t.code}>
+            <div className={`lg:h-[300px] flex flex-col overflow-hidden rounded-2xl p-6 text-white ring-1 ring-white/10 ${t.live ? "bg-brand-gradient" : ""}`} style={t.live ? undefined : { background: "#262262" }}>
+              <span className="self-start rounded bg-[#17153f]/40 px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-wide text-indigo-200 ring-1 ring-white/15">{t.tag}</span>
               <h3 className="mt-3.5 text-[24px] font-semibold tracking-[-0.03em]">{t.code}</h3>
               <div className="mt-0.5 text-[13.5px] text-indigo-200">{t.role}</div>
               <p className="mt-3 flex-1 text-[13.5px] leading-relaxed tracking-tight text-indigo-50/90" style={{ textWrap: "pretty" }}>{t.body}</p>
-              <div className={`mt-5 flex h-10 items-center justify-center rounded-xl text-[13px] font-semibold tracking-tight ${t.live ? "bg-white text-indigo-700" : "bg-white/10 text-indigo-100/85 ring-1 ring-white/15"}`}>{t.foot}</div>
+              <div className={`mt-5 flex h-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold tracking-tight ${t.live ? "paper bg-white text-indigo-700" : "bg-white/10 text-indigo-100/85 ring-1 ring-white/15"}`}>{t.foot}</div>
+            </div>
+            {/* Each track stands on a higher step than the last, as on the home page. */}
+            <span aria-hidden className={m.plinth} style={{ "--n": n } as React.CSSProperties} />
             </div>
           ))}
         </div>
@@ -753,7 +766,7 @@ function Tracks() {
 
 function Terms() {
   return (
-    <section id="terms" className="scroll-mt-20 bg-[#F4F5F8] border-t border-slate-200/60">
+    <section id="terms" className="scroll-mt-20">
       <div className={`${W} py-20`}>
         <SectionHead eyebrow="Partnership terms" icon="handshake" sub="A summary of the proposed agreement. The full terms, including the term period and governing law, are set out in your university's partnership agreement.">
           Thirteen terms that <span className="text-indigo-600">frame the collaboration</span>
@@ -779,22 +792,20 @@ function Terms() {
 
 function Partner() {
   return (
-    <section id="partner" className="scroll-mt-20 bg-white">
+    <section id="partner" className="scroll-mt-20">
       <div className={`${W} pt-20 pb-16`}>
         <SectionHead eyebrow="Next steps" icon="arrowRight">
           Let&apos;s build job-ready GRC talent <span className="text-indigo-600">together</span>
         </SectionHead>
         <IconCards items={NEXT} numbered />
-        <div className="bg-brand-gradient relative mt-12 overflow-hidden rounded-3xl px-8 py-12 text-center text-white md:px-14 md:py-14">
+        <div className={`${m.lid} bg-brand-gradient relative mt-12 overflow-hidden rounded-3xl px-8 py-12 text-center text-white md:px-14 md:py-14`}>
           <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={GRID_BG(0.9, 30)} />
-          <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
           <h2 className="font-display relative text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-tight">Bring GRC 101 to your students</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-[15px] tracking-tight text-indigo-100/90" style={{ textWrap: "pretty" }}>
             Tell us about your university and we&apos;ll send you a partnership proposal with the cohort plan, commercial terms and agreement summary.
           </p>
           <div className="relative mt-7 flex flex-wrap justify-center gap-3">
-            <Link href={PROPOSAL_HREF} className={`${BTN} h-12 px-6 bg-white text-indigo-700 hover:bg-indigo-50 shadow-sm`}>
+            <Link href={PROPOSAL_HREF} className={`${BTN} paper h-12 px-6 bg-white text-indigo-700 hover:bg-indigo-50 shadow-sm`}>
               Request a partnership proposal <Icon name="arrowRight" size={15} />
             </Link>
             <a href={PARTNER_MAIL} className={`${BTN} h-12 px-6 bg-white/[0.12] text-white ring-1 ring-white/30 hover:bg-white/20`}>
@@ -809,10 +820,10 @@ function Partner() {
 
 export default function UniversitiesPage() {
   return (
-    <div className="site-zoom min-h-screen bg-[#FAFAF7]">
+    <div className="site-zoom night min-h-screen [&>section:nth-of-type(even)]:bg-[#1c1950]">
       <Nav active="/universities" cta={{ href: "#partner", label: "Partner with us" }} />
       <Hero />
-      <section className="bg-white">
+      <section>
         <div className={`${W} py-20`}>
           <SectionHead eyebrow="Why partner" icon="sparkle" sub="Sound GRC practice depends as much on capable people as on frameworks and controls. This partnership helps your students build real capability, in practical ways that scale, rather than theory alone.">
             A structured bridge between <span className="text-indigo-600">academia and industry</span>
@@ -820,7 +831,7 @@ export default function UniversitiesPage() {
           <IconCards items={WHY} />
         </div>
       </section>
-      <section style={{ background: "linear-gradient(180deg, #ffffff, #f3f4fb)" }}>
+      <section>
         <div className={`${W} py-20`}>
           <SectionHead eyebrow="The programme" icon="sparkle" sub="GRC 101 connects concepts to the processes, registers, documentation and working methods used in practice. Students carry an engagement from scope to certification readiness, and every step is checked rather than simply marked complete.">
             Students learn GRC by <span className="text-indigo-600">doing the work</span>

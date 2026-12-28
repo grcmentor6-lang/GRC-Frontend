@@ -1,0 +1,158 @@
+/* The FAQ. Wide screens: the questions down the left, the answers as a stack of sheets on the right. Picking a question
+   brings its sheet to the front; --d is how many sheets lie in front of it. Narrow screens: the answer opens under its
+   question. One list either way, so every answer is in the page once. */
+.row {
+  position: relative;
+  border-top: 1px solid var(--color-slate-200);
+}
+.row:last-child {
+  border-bottom: 1px solid var(--color-slate-200);
+}
+.q {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  padding: 19px 4px;
+  text-align: left;
+  font-size: 16.5px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-slate-600);
+  transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.q[aria-expanded="true"] {
+  color: var(--color-slate-900);
+}
+.sign {
+  flex: none;
+  color: var(--color-slate-500);
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.q[aria-expanded="true"] .sign {
+  color: #a9b4ff;
+  transform: rotate(45deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .q:hover {
+    color: var(--color-slate-900);
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .a {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 260ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .a[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .in {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .in p {
+    padding: 0 36px 22px 4px;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--color-slate-600);
+  }
+  .top,
+  .foot {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .list {
+    position: relative;
+    min-height: 500px;
+    padding-right: calc(54% + 24px);
+  }
+  .row {
+    position: static;
+  }
+  .q {
+    padding: 18px 4px;
+  }
+  /* Points at the sheet its question put in front. */
+  .sign {
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .q[aria-expanded="true"] .sign {
+    opacity: 1;
+    transform: none;
+  }
+  .a {
+    position: absolute;
+    top: 34px;
+    bottom: 0;
+    right: 40px;
+    width: calc(54% - 72px);
+    z-index: calc(20 - var(--d));
+    transform-origin: 50% 100%;
+    transform: perspective(1500px) translate3d(calc(var(--d) * 26px), calc(var(--d) * -20px), calc(var(--d) * -70px)) rotateY(-7deg);
+    opacity: 1;
+    transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1), opacity 260ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  /* Three sheets show behind the one being read; the rest of the stack is out of sight. */
+  .a[data-far] {
+    opacity: 0;
+  }
+  .in {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 34px 38px 26px;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 34px 50px -26px rgba(8, 7, 32, 0.9);
+    transition: background-color 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .in > * {
+    transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .a:not([data-open]) .in {
+    background: #3a3590;
+  }
+  .a:not([data-open]) .in > * {
+    opacity: 0;
+  }
+  .top {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+    color: #0f172a;
+    text-wrap: balance;
+  }
+  .in p {
+    margin-top: 16px;
+    font-size: 16.5px;
+    line-height: 1.65;
+    letter-spacing: -0.01em;
+    color: #334155;
+  }
+  .foot {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid #dae1eb;
+    font-size: 13px;
+    color: #64748b;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a,
+  .in,
+  .in > *,
+  .q,
+  .sign {
+    transition: none;
+  }
+}
