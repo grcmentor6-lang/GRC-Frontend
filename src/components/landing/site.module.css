@@ -32,6 +32,7 @@ body:has(.page) {
   border-radius: clamp(28px, 4vw, 48px);
   background: #0c1229;
   overflow: clip;
+  --in: clamp(8px, 2vw, 32px); /* how far a slab draws in: under half .wrap's side padding, so its edge never meets the words */
 }
 .violet {
   background: radial-gradient(900px 520px at 72% 50%, #2a2270, #0c1229 75%);
@@ -231,7 +232,7 @@ body:has(.page) {
 }
 @keyframes open {
   from {
-    clip-path: inset(0 5% 0 5% round 72px);
+    clip-path: inset(0 var(--in) 0 var(--in) round 72px);
   }
   to {
     clip-path: inset(0 0% 0 0% round clamp(28px, 4vw, 48px));
@@ -239,7 +240,7 @@ body:has(.page) {
 }
 @keyframes close {
   to {
-    clip-path: inset(0 5% 0 5% round 72px);
+    clip-path: inset(0 var(--in) 0 var(--in) round 72px);
   }
 }
 /* On load, for the first screen only. */
