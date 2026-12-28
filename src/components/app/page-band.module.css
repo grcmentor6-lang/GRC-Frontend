@@ -84,3 +84,11 @@
     animation: none;
   }
 }
+/* A stand: something placed in the scene that paints itself (a medal, a seal). No sheet behind it. */
+.bare {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+}

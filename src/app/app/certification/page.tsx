@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Leaf, PageBand } from "@/components/app/page-band";
+
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -43,17 +45,32 @@ function Certification() {
     router.replace(`${pathname}?${q}`, { scroll: false });
   };
   const isLive = (rs: { live?: boolean }[]) => rs.some((r) => r.live);
+  const allStd = CERT_FAMILIES.flatMap((f) => f.standards);
+  const allRoles: { live?: boolean }[] = allStd.flatMap((x) => x.roles);
 
   return (
     <div className="page-shell space-y-4">
-      <header>
-        <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827]">Certification</h1>
-        <p className="max-w-3xl text-[13.5px] text-[#5B6474]">
+      <PageBand
+        title="Certification"
+        facts={<>
+          <BandFact label="families" value={CERT_FAMILIES.length} />
+          <BandFact label="standards" value={allStd.length} />
+          <BandFact label="roles" value={allRoles.length} />
+          <BandFact label="covered by your programme" value={allRoles.filter((r) => r.live).length} tone="green" />
+        </>}
+        object={
+          // One sheet per family, fanned; the family on show stands forward, and one your programme covers is lit.
+          <>{CERT_FAMILIES.map((f, i) => (
+            <Leaf key={f.k} x={i * 20} z={f.k === fam.k ? 40 : i * -8} w={92} h={132} lean={8} turn={-14} i={i} tone={isLive(f.standards.flatMap((x) => x.roles)) ? "steel" : f.k === fam.k ? "light" : "blank"} />
+          ))}</>
+        }
+      >
+        <p>
           The professional certifications your GRC work prepares you for. Choose a family, a standard and a role to see every skill it asks for and the work where
           you practise it. <span className="inline-flex items-center gap-1"><Dot /> marks what your programme covers.</span> grcmentor does not award these
           certifications: accredited exam and certification bodies do. Your grcmentor certificate is a training credential.
         </p>
-      </header>
+      </PageBand>
 
       <nav aria-label="Certifications" className="rounded-md border border-[#DDE1E8] bg-white">
         {/* Family: a slim tab strip spanning the bar; equal segments that wrap rather than scroll. */}
@@ -148,7 +165,7 @@ function Certification() {
             onClick={() => pick("iso", "iso27001", "lead-implementer")}
             className="mt-4 inline-flex items-center gap-1.5 rounded bg-[#4338CA] px-4 py-2 text-[13px] font-semibold text-white hover:brightness-90 focus-ring"
           >
-            ISO/IEC 27001 Lead Implementer, in GRC 101 <Icon name="arrowRight" size={14} />
+            ISO/IEC 27001 Lead Implementer, in GRC 101
           </button>
         </section>
       )}

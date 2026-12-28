@@ -5,7 +5,7 @@ import type { Program } from "@/lib/catalog";
  * Segmented program-track switcher (GRC 101 / 301 / 501). Shared by Dashboard + My Learnings.
  * `variant="dark"` reads on the brand-gradient hero (glass track, white active pill).
  */
-export function ProgramTabs({ programs, value, onChange, variant = "light" }: { programs: Program[]; value: string; onChange: (id: string) => void; variant?: "light" | "dark" }) {
+export function ProgramTabs({ programs, value, onChange, variant = "light" }: { programs: Pick<Program, "id" | "code" | "status">[]; value: string; onChange: (id: string) => void; variant?: "light" | "dark" }) {
   const dark = variant === "dark";
   const track = dark ? "bg-white/10 ring-white/20" : "bg-slate-100/80 ring-slate-200";
   return (

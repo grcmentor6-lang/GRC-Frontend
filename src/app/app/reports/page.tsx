@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Block, PageBand } from "@/components/app/page-band";
+
 import { useMemo, useState } from "react";
 import { KcRecord } from "@/components/app/kc-record";
 import Link from "next/link";
@@ -49,31 +51,6 @@ function toRow(desk: Desk, p: Progress, t: Task, scores: Scores | null): Row {
   };
 }
 
-function Kpis({ desk, p }: { desk: Desk; p: Progress }) {
-  const c = recordCounts(desk, p);
-  const items: { icon: Parameters<typeof Icon>[0]["name"]; value: string; label: string }[] = [
-    { icon: "checkSquare", value: `${c.tasksSubmitted} / ${c.tasks}`, label: "Tasks submitted" },
-    { icon: "list", value: `${c.stepsDone} / ${c.steps}`, label: "Steps done" },
-    { icon: "layers", value: `${c.decisionsDone} / ${c.decisions}`, label: "Decisions made" },
-    { icon: "chart", value: `${c.steps ? Math.round((c.stepsDone / c.steps) * 100) : 0}%`, label: "Of GRC 101 done" },
-  ];
-  return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {items.map((s) => (
-        <Card key={s.label} pad={false}>
-          <div className="flex items-center gap-3 p-3.5 w-full">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center ring-1 shrink-0 bg-indigo-50 text-indigo-600 ring-indigo-100"><Icon name={s.icon} size={16} /></div>
-            <div className="min-w-0">
-              <div className="text-[18px] font-semibold tracking-[-0.02em] text-slate-900 leading-none tabular-nums">{s.value}</div>
-              <div className="text-[11px] text-slate-500 tracking-tight mt-1 truncate">{s.label}</div>
-            </div>
-          </div>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 const TH = "px-3 py-2.5";
 const HEAD = "bg-slate-50/80 text-[10px] font-semibold tracking-[0.1em] uppercase text-slate-500";
 
@@ -85,8 +62,8 @@ function ReportTask({ row, desk, p, defaultOpen, breakdown }: { row: Row; desk: 
   const st = STATUS[row.status];
   const tabs = [["steps", `Steps · ${row.total}`], ["deliverables", `Deliverables · ${t.subs.length}`], ["clauses", `ISO clauses · ${row.clauses.length}`]] as const;
   return (
-    <Card pad={false}>
-      <button onClick={() => setOpen((o) => !o)} className="focus-ring w-full text-left p-4 flex items-center gap-3 rounded-2xl">
+    <div className="border-b border-slate-200 bg-white">
+      <button onClick={() => setOpen((o) => !o)} className="focus-ring w-full text-left px-3 py-3.5 flex items-center gap-3">
         <span className="shrink-0 rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-white">{t.id}</span>
         <div className="flex-1 min-w-0">
           <div className="text-[14px] font-semibold tracking-tight text-slate-900">{t.title}</div>
@@ -165,7 +142,7 @@ function ReportTask({ row, desk, p, defaultOpen, breakdown }: { row: Row; desk: 
           {breakdown && <div className="overflow-hidden rounded-xl ring-1 ring-slate-200 [&>details]:border-t-0"><ScoreBreakdown b={breakdown} /></div>}
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -200,19 +177,38 @@ export default function ReportsPage() {
     document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
   };
 
+  const counts = desk && state === "ready" ? recordCounts(desk, progress) : null;
+
   return (
     <div className="page-shell space-y-4">
-      <div className="flex items-start gap-3.5">
-        <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0">
-          <Icon name="chart" size={20} />
-        </span>
-        <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-slate-900">Reports</h1>
-          <p className="text-[13px] text-slate-500 tracking-tight mt-0.5 max-w-2xl" style={{ textWrap: "pretty" }}>
-            Your GRC 101 record as a register: every task open to you, the organisation and domains it covers, the ISO/IEC 27001 clauses it cites, its deliverables, and how far your own work on the Working Desk has got.
-          </p>
-        </div>
-      </div>
+      <PageBand
+        title="Reports"
+        facts={
+          counts ? (
+            <>
+              <BandFact label="Tasks submitted" value={counts.tasksSubmitted} of={counts.tasks} tone={counts.tasksSubmitted ? "green" : "plain"} />
+              <BandFact label="Steps done" value={counts.stepsDone} of={counts.steps} />
+              <BandFact label="Decisions made" value={counts.decisionsDone} of={counts.decisions} />
+              <BandFact label="Of GRC 101 done" value={<>{counts.steps ? Math.round((counts.stepsDone / counts.steps) * 100) : 0}<span className="text-[14px] font-normal text-[var(--stage-muted)]">%</span></>} />
+            </>
+          ) : undefined
+        }
+        object={
+          // Standing bars on a plinth, one a week: as tall as the share of that week's steps done. Blank at nothing.
+          desk ? (
+            <>
+              <Block x={0} z={-10} w={330} h={8} d={90} tone="blank" />
+              {desk.weeks.map((w, k) => {
+                const steps = desk.order.filter((id) => desk.tasks[id].week === w.n).flatMap((id) => desk.tasks[id].steps.map((st) => `${id}-${st.n}`));
+                const share = steps.length ? steps.filter((key) => progress.done[key]).length / steps.length : 0;
+                return <Block key={w.n} x={8 + k * 27} z={18} y={8} w={20} h={share ? 12 + share * 120 : 10} d={36} tone={share === 1 ? "green" : share ? "steel" : "blank"} i={k + 1} />;
+              })}
+            </>
+          ) : undefined
+        }
+      >
+        <p>Your GRC 101 record as a register: every task open to you, the organisation and domains it covers, the ISO/IEC 27001 clauses it cites, its deliverables, and how far your own work on the Working Desk has got.</p>
+      </PageBand>
 
       {state === "loading" || !desk ? (
         <SkeletonCardGrid cards={4} />
@@ -223,7 +219,6 @@ export default function ReportsPage() {
         </Card>
       ) : (
         <>
-          <Kpis desk={desk} p={progress} />
           <KcRecord />
           {recordEmpty(progress) && (
             <Card className="text-[13px] text-slate-600">
@@ -247,7 +242,7 @@ export default function ReportsPage() {
             <button onClick={exportCsv} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-indigo-600 text-white text-[12.5px] font-medium tracking-tight hover:bg-indigo-700"><Icon name="table" size={14} /> Export CSV</button>
           </div>
 
-          <div className="space-y-3">
+          <div className="border-t border-slate-200">
             {rows.length === 0 ? (
               <Card className="text-center py-12">
                 <div className="text-[13px] font-medium text-slate-700">No results</div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Block, PageBand } from "@/components/app/page-band";
+
 import { use } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,11 +30,22 @@ export default function LibraryStandardPage({ params, searchParams }: {
       </Link>
       {task && <TaskContext task={task} />}
       {later && <LaterLegend />}
-      <header className={later ? `${LATER_BOX} ${LATER_INK}` : ""}>
-        <span className="font-mono text-[10.5px] tracking-[0.08em] text-[#1f3564]">{meta?.fullName}</span>
-        <h1 className="mt-0.5 text-[22px] font-semibold tracking-tight text-slate-900">{meta?.code}</h1>
-        <p className="mt-1 text-[13px] text-slate-500 tracking-tight max-w-[72ch]" style={{ textWrap: "pretty" }}>{meta?.description}</p>
-      </header>
+      <PageBand
+        title={meta?.code}
+        facts={<>
+          <BandFact label="items" value={standard.groups.reduce((n, g) => n + g.items.length, 0)} />
+          <BandFact label="groups" value={standard.groups.length} />
+          <BandFact label="full name" value={<span className="font-sans text-[17px] tracking-normal">{meta?.fullName}</span>} />
+        </>}
+        object={
+          // One rack per group of this standard, as tall as it has items.
+          <>{standard.groups.slice(0, 8).map((g, i, all) => (
+            <Block key={g.name} x={i * (300 / all.length)} w={Math.min(44, 300 / all.length - 8)} d={70} h={Math.round(36 + (g.items.length / Math.max(...all.map((x) => x.items.length))) * 120)} tone={later ? "blank" : "steel"} i={i} />
+          ))}</>
+        }
+      >
+        <p>{meta?.description}</p>
+      </PageBand>
       <LibraryProvenance standard={standard} />
 
       {partsOf(standard).map((part) => (

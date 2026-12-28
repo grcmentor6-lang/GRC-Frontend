@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Block, Leaf, PageBand } from "@/components/app/page-band";
+
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
@@ -49,7 +51,7 @@ function ShareMenu({ cv }: { cv: Cv }) {
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-[286px] z-50 rounded-xl bg-white ring-1 ring-slate-200 shadow-[0_16px_48px_-16px_rgba(15,23,42,0.28)] p-1.5 origin-top-right">
-          <div className="px-2.5 pt-2 pb-1.5"><div className="text-[10px] font-semibold tracking-[0.12em] uppercase text-slate-400">Share your CV</div></div>
+          <div className="px-2.5 pt-2 pb-1.5"><div className="text-[13px] font-semibold text-slate-600">Share your CV</div></div>
           {items.map((it) => (
             <button key={it.id} onClick={it.onClick} className="w-full flex items-center gap-3 px-2.5 h-12 rounded-lg hover:bg-slate-50 transition-colors text-left">
               <span className={`w-8 h-8 rounded-lg flex items-center justify-center ring-1 ${it.accent ? "bg-emerald-50 text-emerald-600 ring-emerald-100" : "bg-slate-50 text-slate-500 ring-slate-200"}`}><Icon name={it.icon} size={15} strokeWidth={it.icon === "check" ? 3 : 1.8} /></span>
@@ -85,23 +87,37 @@ export default function CvPage() {
   }, []);
 
   return (
-    <div className="max-w-[980px] mx-auto px-6 py-6">
-      <div className="flex items-center justify-between gap-4 mb-5 cv-noprint flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-slate-900">My CV</h1>
-          <span className="inline-flex items-center gap-1.5 px-2.5 h-7 rounded-full bg-emerald-50 ring-1 ring-emerald-100 text-[11px] font-medium text-emerald-700 tracking-tight">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Auto-synced from your work
-          </span>
-        </div>
-        {cv && (
-          <div className="flex items-center gap-2 shrink-0">
-            <button onClick={() => window.print()} className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 text-slate-600 text-[12.5px] font-medium tracking-tight hover:bg-slate-50 transition-colors">
-              <Icon name="download" size={14} /> Download
-            </button>
-            <ShareMenu cv={cv} />
-          </div>
-        )}
+    <div className="page-shell">
+      <div className="cv-noprint mb-4">
+        <PageBand
+          title="My CV"
+          facts={cv ? <>{cv.metrics.map((m) => <BandFact key={m.label} label={m.label} value={m.value} of={m.sub ? m.sub.replace(/^\/\s*/, "") : undefined} />)}</> : undefined}
+          object={
+            // The learner's own sheet, with their name on it, and a second sheet behind. Blank until the CV has loaded.
+            <>
+              <Block x={20} z={-20} w={290} h={8} d={110} tone="blank" />
+              <Leaf x={96} z={-6} y={8} w={170} h={150} tone="blank" lean={-7} />
+              <Leaf x={66} z={34} y={8} w={170} h={150} tone={cv ? "light" : "blank"} lean={-7} i={1}>
+                <span className="flex h-full flex-col gap-[7px] p-3">
+                  <span className="flex items-center gap-2">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded bg-indigo-600 font-mono text-[11px] font-semibold text-white">{cv?.profile.initials ?? ""}</span>
+                    <span className="truncate text-[12px] font-semibold">{cv?.profile.name ?? ""}</span>
+                  </span>
+                  {[88, 70, 94, 60, 82, 48].map((w) => <span key={w} className="h-[5px] rounded-sm bg-current opacity-20" style={{ width: `${w}%` }} />)}
+                </span>
+              </Leaf>
+            </>
+          }
+        >
+          <p>Auto-synced from your work on the Working Desk. Your email address is not on the CV.</p>
+        </PageBand>
       </div>
+      {cv && (
+        <div className="cv-noprint mb-4 flex items-center justify-end gap-2">
+          <button onClick={() => window.print()} className="focus-ring inline-flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-800 hover:bg-slate-50 active:scale-[0.98]"><Icon name="download" size={14} /> Download</button>
+          <ShareMenu cv={cv} />
+        </div>
+      )}
 
       {/* Waits for the badges too (null until progress and scores are read), so the sheet never says 0 earned first. */}
       {loading || (cv && !methodBadges) ? (
@@ -109,7 +125,6 @@ export default function CvPage() {
       ) : cv ? (
         <>
           <CvSheet cv={cv} methodBadges={methodBadges ?? undefined} />
-          <div className="text-center text-[11px] text-slate-400 pt-4 pb-2 cv-noprint">Updates automatically from your Working Desk. Your email address is not on the CV.</div>
         </>
       ) : (
         <div className="text-center text-[13px] text-slate-400 py-24">Couldn&apos;t load your CV. Please try again.</div>

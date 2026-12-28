@@ -71,3 +71,10 @@ export function Leaf({ x, z = 0, y = 0, w, h, tone = "light", i = 0, lean = 0, t
     <span className={s.leaf} data-tone={tone} style={{ "--x": `${x}px`, "--y": `${-y}px`, "--z": `${z}px`, "--w": `${w}px`, "--h": `${h}px`, "--lean": `${lean}deg`, "--turn": `${turn}deg`, "--i": i } as CSSProperties}>{children}</span>
   );
 }
+
+/** Something that draws itself (a medal, a seal), stood in the scene at `x`, `y`, `z`. */
+export function Stand({ x, z = 0, y = 0, w, h, i = 0, children }: Omit<Box, "tone" | "d">) {
+  return (
+    <span className={`${s.leaf} ${s.bare}`} style={{ "--x": `${x}px`, "--y": `${-y}px`, "--z": `${z}px`, "--w": `${w}px`, "--h": `${h}px`, "--lean": "0deg", "--turn": "0deg", "--i": i } as CSSProperties}>{children}</span>
+  );
+}

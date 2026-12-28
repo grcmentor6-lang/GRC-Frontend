@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Block, Leaf, PageBand, btnBand } from "@/components/app/page-band";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -151,34 +153,45 @@ export default function GuidePage() {
 
   return (
     <div className="page-shell">
-      <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white px-6 py-7 md:px-8 md:py-8 shadow-[0_20px_50px_-25px_rgba(99,102,241,0.8)]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">User guide</p>
-        <h1 className="text-[26px] md:text-[30px] font-semibold tracking-[-0.02em] mt-1.5">How grcmentor works</h1>
-        <p className="text-[13.5px] text-white/85 leading-relaxed tracking-tight mt-2 max-w-[62ch]" style={{ textWrap: "pretty" }}>
+      <PageBand
+        title="How grcmentor works"
+        facts={<>
+          <BandFact label="weeks" value={COUNTS.weeks} />
+          <BandFact label="tasks" value={COUNTS.tasks} />
+          <BandFact label="steps" value={COUNTS.steps} />
+          <BandFact label="parts in this guide" value={SECTIONS.length} />
+        </>}
+        action={<>
+          <button onClick={startWelcomeTour} className="btn-stage"><Icon name="play" size={15} /> Take the 2-minute tour</button>
+          <Link href="/app/desk" className={btnBand}>Go to the Working Desk</Link>
+        </>}
+        object={
+          // The guide as an open book: two pages, the lines on them one per part of the guide.
+          <>
+            <Block x={10} z={-10} w={300} h={10} d={120} tone="blank" />
+            {[0, 1].map((side) => (
+              <Leaf key={side} x={22 + side * 140} z={30} y={10} w={136} h={150} lean={-22} turn={side ? -9 : 9} i={side} tone="light">
+                <span className="flex h-full flex-col gap-[9px] p-3.5">
+                  {SECTIONS.slice(side * Math.ceil(SECTIONS.length / 2), (side + 1) * Math.ceil(SECTIONS.length / 2)).map((x, i) => (
+                    <span key={x.id} className="h-[5px] rounded-sm bg-current opacity-25" style={{ width: `${[92, 70, 84, 60, 88, 74, 66][i % 7]}%` }} />
+                  ))}
+                </span>
+              </Leaf>
+            ))}
+          </>
+        }
+      >
+        <p>
           For {COUNTS.weeks} weeks you work in a simulated Group GRC Office, for one organisation (with a second that supplies
           worked examples), on a real standard and real deliverables. Read this once, end to end: who you work for, how the Working
           Desk works, how your work is checked, and what to do on day one.
         </p>
-        <div className="flex flex-wrap items-center gap-2 mt-5">
-          <button
-            onClick={startWelcomeTour}
-            className="focus-ring cursor-pointer inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white text-indigo-700 text-[13px] font-semibold tracking-tight hover:bg-white/90 transition-colors"
-          >
-            <Icon name="play" size={14} /> Take the 2-minute tour
-          </button>
-          <Link
-            href="/app/desk"
-            className="focus-ring inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white/15 ring-1 ring-white/30 text-white text-[13px] font-medium tracking-tight no-underline hover:bg-white/25 transition-colors"
-          >
-            Go to the Working Desk <Icon name="arrowRight" size={14} />
-          </Link>
-        </div>
-      </div>
+      </PageBand>
 
       <div className="flex gap-8 mt-7">
         <nav aria-label="Guide contents" className="hidden lg:block w-[220px] shrink-0">
           <div className="sticky top-6">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-400 px-2.5 mb-2">On this page</p>
+            <p className="text-[13px] font-semibold text-slate-600 px-2.5 mb-2">On this page</p>
             <div className="flex flex-col gap-0.5">
               {SECTIONS.map((s, i) => (
                 <a

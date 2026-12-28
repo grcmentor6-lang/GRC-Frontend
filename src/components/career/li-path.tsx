@@ -75,7 +75,7 @@ function Path({ desk, li, who, onProgress }: { desk: Desk; li: LiMap; who: strin
           <Icon name="shield" size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4338CA]">GRC 101 prepares you for</p>
+          <p className="text-[13px] font-medium text-[#4338CA]">GRC 101 prepares you for</p>
           <h2 id="li-path" className="text-[18px] font-bold tracking-[-0.01em] text-[#111827]">ISO/IEC 27001 Lead Implementer</h2>
           <p className="mt-0.5 max-w-3xl text-[13px] leading-relaxed text-[#5B6474]">
             A Lead Implementer builds and runs an organisation&apos;s information security management system to ISO/IEC 27001. GRC 101 has you implement one, week

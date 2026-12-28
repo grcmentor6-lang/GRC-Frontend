@@ -1,7 +1,8 @@
 "use client";
 
+import { BandFact, Block, Leaf, PageBand } from "@/components/app/page-band";
+
 import Link from "next/link";
-import { Icon } from "@/components/ui/icon";
 import { submissionText } from "@/lib/desk/work";
 import { useDeskIdentity } from "@/lib/desk/identity";
 import { dueDate, fmtDay, type Desk, type Task } from "@/lib/desk/model";
@@ -35,30 +36,32 @@ export default function SubmissionsPage() {
   const empty = recordEmpty(progress);
   return (
     <div className="page-shell space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827]">My Submissions</h1>
-          <p className="text-[13.5px] text-[#5B6474]">Everything you have handed in on the Working Desk, step by step. Change a step from the desk until its task is submitted. Scores are automated: no person marks your work.{" "}
-            <Link href="/app/guide#checking" className="font-medium text-[#3730A3] underline underline-offset-2">How grading works</Link></p>
-        </div>
-        <Link href="/app/desk" className="inline-flex h-9 items-center gap-1.5 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white no-underline hover:brightness-90 focus-ring">
-          Open the Working Desk <Icon name="arrowRight" size={14} />
-        </Link>
-      </header>
-
-      <dl className="grid grid-cols-2 border border-[#DDE1E8] bg-white md:grid-cols-4">
-        {[
-          ["Tasks submitted", `${c.tasksSubmitted} / ${c.tasks}`],
-          ["Steps done", `${c.stepsDone} / ${c.steps}`],
-          ["Decisions made", `${c.decisionsDone} / ${c.decisions}`],
-          ["Weeks open", `${weeks.length} / ${desk.weeks.length}`],
-        ].map(([k, v], i) => (
-          <div key={k} className={`px-4 py-3 ${i < 3 ? "md:border-r" : ""} ${i % 2 === 0 ? "max-md:border-r" : ""} ${i < 2 ? "max-md:border-b" : ""} border-[#DDE1E8]`}>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">{k}</dt>
-            <dd className="mt-0.5 font-mono text-[18px] font-semibold text-[#111827] tabular-nums">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <PageBand
+        title="My Submissions"
+        facts={
+          <>
+            <BandFact label="Tasks submitted" value={c.tasksSubmitted} of={c.tasks} tone={c.tasksSubmitted ? "green" : "plain"} />
+            <BandFact label="Steps done" value={c.stepsDone} of={c.steps} />
+            <BandFact label="Decisions made" value={c.decisionsDone} of={c.decisions} />
+            <BandFact label="Weeks open" value={weeks.length} of={desk.weeks.length} />
+          </>
+        }
+        action={<Link href="/app/desk" className="btn-stage">Open the Working Desk</Link>}
+        object={
+          // An open file drawer: a folder leaf for each task, in order. Green is submitted, indigo has steps done, the
+          // rest are blank.
+          <>
+            <Block x={6} z={-70} w={308} h={54} d={210} tone="blank" />
+            {desk.order.map((id, k) => {
+              const t = desk.tasks[id];
+              const begun = t.steps.some((st) => progress.done[`${id}-${st.n}`]);
+              return <Leaf key={id} x={22} z={-150 + k * 8.2} y={20 + (k % 3) * 5} w={276} h={62} tone={progress.submitted[id] ? "green" : begun ? "steel" : "blank"} i={Math.min(k, 12)} lean={-8} />;
+            })}
+          </>
+        }
+      >
+        <p>Everything you have handed in on the Working Desk, step by step. Change a step from the desk until its task is submitted. Scores are automated: no person marks your work. <Link href="/app/guide#checking">How grading works</Link></p>
+      </PageBand>
 
       {empty && (
         <p className="border border-dashed border-[#C9CFD9] bg-white px-4 py-3 text-[13px] text-[#3F4757]">
@@ -68,7 +71,7 @@ export default function SubmissionsPage() {
 
       {weeks.map((w) => (
         <section key={w.n} aria-labelledby={`wk-${w.n}`} className="space-y-2">
-          <h2 id={`wk-${w.n}`} className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#3F4757]">
+          <h2 id={`wk-${w.n}`} className="text-[12px] font-semibold text-[#3F4757]">
             Week {w.n} · <span className="normal-case tracking-normal text-[#5B6474]">{w.th}</span>
           </h2>
           {(() => {

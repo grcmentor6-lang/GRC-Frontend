@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Block, Leaf, PageBand } from "@/components/app/page-band";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -341,7 +343,7 @@ function BillingPanel() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-indigo-200">Current plan</span>
+                <span className="text-[13px] font-medium text-indigo-200">Current plan</span>
                 <span className="px-1.5 h-[18px] rounded text-[10px] font-semibold bg-emerald-400/90 text-emerald-950 flex items-center">Active</span>
               </div>
               <h3 className="text-[22px] font-semibold tracking-tight mt-1">{plan.name}</h3>
@@ -453,17 +455,37 @@ function BillingPanel() {
 
 export default function SettingsPage() {
   const [tab, setTab] = useState("profile");
+  const { user } = useAuth();
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  const initials = [user?.firstName, user?.lastName].map((x) => x?.[0] ?? "").join("").toUpperCase();
 
   return (
     <div className="page-shell">
-      <div className="mb-6">
-        <Link href="/app" className="inline-flex items-center gap-1.5 text-[12px] text-slate-500 hover:text-slate-700 no-underline mb-2">
-          <Icon name="chevronLeft" size={14} />Back to dashboard
-        </Link>
-        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Account Settings</h1>
-        <p className="text-[13px] text-slate-500 mt-1">Manage your profile, security, billing and your data in one place.</p>
-      </div>
+      <PageBand
+        title="Account settings"
+        facts={<>
+          <BandFact label="signed in as" value={<span className="block max-w-[38ch] truncate font-sans text-[17px] tracking-normal">{name || "Your account"}</span>} />
+          {user?.accessExpiresOn && <BandFact label="access ends" value={<span className="text-[17px]">{formatAccessDate(user.accessExpiresOn)}</span>} />}
+        </>}
+        object={
+          // The learner's own pass: their initials and name on it, on its lanyard clip. Blank until the account has loaded.
+          <>
+            <Block x={110} z={0} y={168} w={44} h={12} d={10} tone="blank" />
+            <Leaf x={52} z={0} y={6} w={160} h={166} lean={-5} turn={-10} tone={user ? "light" : "blank"}>
+              <span className="flex h-full flex-col items-center gap-2 p-3.5 text-center">
+                <span className="grid h-14 w-14 place-items-center rounded-md bg-indigo-600 font-mono text-[18px] font-semibold text-white">{initials}</span>
+                <span className="line-clamp-2 w-full break-words text-[12.5px] font-semibold leading-tight">{name}</span>
+                <span className="mt-auto font-mono text-[11px] opacity-60">{user ? "GRC 101" : ""}</span>
+              </span>
+            </Leaf>
+          </>
+        }
+        data-settings-band
+      >
+        <p>Manage your profile, security, billing and your data in one place.</p>
+      </PageBand>
 
+      <div className="mt-6" />
       <div className="grid grid-cols-1 lg:grid-cols-[232px_1fr] gap-7 items-start">
         <nav className="flex flex-col gap-1">
           {TABS.map((t) => {

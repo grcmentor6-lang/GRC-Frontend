@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Leaf, PageBand } from "@/components/app/page-band";
+
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -111,34 +113,6 @@ function MatchRing({ pct, size = 58 }: { pct: number; size?: number }) {
 }
 
 // ---- summary KPIs ----
-function JobsSummary({ jobs, submitted, totalTasks }: { jobs: DerivedJob[]; submitted: number; totalTasks: number }) {
-  const items: { icon: IconName; tone: string; value: string; label: string }[] = [
-    { icon: "checkSquare", tone: "indigo", value: `${submitted} / ${totalTasks}`, label: "Desk tasks submitted" },
-    { icon: "briefcase", tone: "emerald", value: `${jobs.filter((j) => j.match > 0).length} / ${jobs.length}`, label: "Roles your work backs" },
-    { icon: "star", tone: "amber", value: String(jobs.filter((j) => j.match >= 80).length), label: "Strong matches (80+)" },
-  ];
-  const tones: Record<string, string> = {
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100",
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-    amber: "bg-amber-50 text-amber-700 ring-amber-100",
-  };
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      {items.map((s) => (
-        <Card key={s.label} className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ring-1 ${tones[s.tone]}`}>
-            <Icon name={s.icon} size={17} />
-          </div>
-          <div>
-            <div className="text-[20px] font-semibold tracking-[-0.02em] text-slate-900 leading-none tabular-nums">{s.value}</div>
-            <div className="text-[11.5px] text-slate-500 tracking-tight mt-1">{s.label}</div>
-          </div>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 // Posted in the last week, newest first (owner, 15 Dec 2026): the learner lands on fresh openings, not year-old ones.
 const search = (site: "linkedin" | "indeed", title: string) =>
   site === "linkedin"
@@ -151,7 +125,7 @@ function JobCard({ job, desk, saved, onToggleSave }: { job: DerivedJob; desk: De
   const m = matchMeta(job.match);
   const backed = job.derivedResponsibilities.filter((r) => r.state === "matched").length;
   return (
-    <Card pad={false}>
+    <div className="border-b border-slate-200 bg-white">
       <div className="p-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-xl bg-slate-100 ring-1 ring-slate-200 flex items-center justify-center text-slate-500 shrink-0">
@@ -215,7 +189,7 @@ function JobCard({ job, desk, saved, onToggleSave }: { job: DerivedJob; desk: De
       {open && (
         <div className="px-5 pb-5 -mt-1">
           <div className="rounded-xl bg-slate-50/60 ring-1 ring-slate-200 p-4">
-            <div className="text-[10px] font-semibold tracking-[0.12em] uppercase text-slate-500 mb-2.5">Typical duties, and the desk task that practises each</div>
+            <div className="text-[13px] font-semibold text-slate-500 mb-2.5">Typical duties, and the desk task that practises each</div>
             <div className="space-y-2.5">
               {job.derivedResponsibilities.map((r, i) => {
                 const rs = RESP[r.state];
@@ -244,7 +218,7 @@ function JobCard({ job, desk, saved, onToggleSave }: { job: DerivedJob; desk: De
           </div>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -276,18 +250,32 @@ export default function JobsPage() {
 
   return (
     <div className="page-shell space-y-4">
-      <div className="flex items-start gap-3.5">
-        <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-[0_6px_16px_-6px_rgba(79,70,229,0.6)] shrink-0">
-          <Icon name="briefcase" size={20} />
-        </span>
-        <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-slate-900">Matching roles</h1>
-          <p className="text-[13px] text-slate-500 tracking-tight mt-0.5 max-w-2xl" style={{ textWrap: "pretty" }}>
-            Common entry-level GRC roles, with the duties their job posts usually list, matched to the Working Desk tasks you have submitted.
-            These are role profiles, not vacancies: use the links on each to search live openings.
-          </p>
-        </div>
-      </div>
+      <PageBand
+        title="Matching roles"
+        facts={<>
+          <BandFact label="desk tasks submitted" value={submitted} of={totalTasks} />
+          <BandFact label="roles your work backs" value={allJobs.filter((j) => j.match > 0).length} of={allJobs.length} />
+          <BandFact label="strong matches (80+)" value={allJobs.filter((j) => j.match >= 80).length} />
+        </>}
+        object={
+          // The role cards in order of match, the closest in front. A role nothing backs yet is blank.
+          <>{[...allJobs].sort((x, y) => y.match - x.match).slice(0, 4).reverse().map((j, i, all) => (
+            <Leaf key={j.id} x={(all.length - 1 - i) * 40} z={i * 40 - 50} w={160} h={110} lean={-6} i={i} tone={j.match >= 80 ? "steel" : j.match > 0 ? "light" : "blank"}>
+              {i === all.length - 1 && (
+                <span className="flex h-full flex-col justify-between p-3">
+                  <span className="line-clamp-2 text-[12px] font-semibold leading-tight">{j.title}</span>
+                  <span className="font-mono text-[17px] font-semibold tabular-nums">{j.match}%</span>
+                </span>
+              )}
+            </Leaf>
+          ))}</>
+        }
+      >
+        <p>
+          Common entry-level GRC roles, with the duties their job posts usually list, matched to the Working Desk tasks you have submitted.
+          These are role profiles, not vacancies: use the links on each to search live openings.
+        </p>
+      </PageBand>
 
       {status !== "ready" || !desk ? (
         status === "failed" ? (
@@ -297,7 +285,6 @@ export default function JobsPage() {
         )
       ) : (
         <>
-          <JobsSummary jobs={allJobs} submitted={submitted} totalTasks={totalTasks} />
 
           {submitted === 0 && (
             <p className="flex items-start gap-2 rounded-xl bg-indigo-50/50 ring-1 ring-indigo-100 px-4 py-3 text-[12.5px] text-slate-600">
@@ -346,9 +333,9 @@ export default function JobsPage() {
           </div>
 
           {/* listing: two columns once a card has room for its chips and match ring */}
-          <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
+          <div className="border-t border-slate-200">
             {jobs.length === 0 ? (
-              <Card className="text-center py-12 xl:col-span-2">
+              <Card className="text-center py-12">
                 <div className="w-11 h-11 mx-auto rounded-xl bg-slate-100 ring-1 ring-slate-200 flex items-center justify-center text-slate-400 mb-3">
                   <Icon name={sort === "saved" ? "star" : "search"} size={20} />
                 </div>

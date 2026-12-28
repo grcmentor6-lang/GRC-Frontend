@@ -1,5 +1,8 @@
 "use client";
 
+import { BandFact, Block, PageBand } from "@/components/app/page-band";
+import { ProgramTabs } from "@/components/app/program-tabs";
+
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Card, Bar } from "@/components/ui/primitives";
@@ -27,51 +30,9 @@ function Head({ icon, action, children }: { icon: IconName; action?: React.React
     <div className="flex items-center justify-between mb-3.5">
       <div className="flex items-center gap-2">
         <Icon name={icon} size={14} className="text-slate-400" />
-        <h3 className="text-[11px] font-semibold tracking-[0.13em] uppercase text-slate-500">{children}</h3>
+        <h3 className="text-[13px] font-semibold text-slate-500">{children}</h3>
       </div>
       {action}
-    </div>
-  );
-}
-
-function CareerHero({ program, progress }: { program: CareerProgram; progress: number }) {
-  const active = program.status === "active";
-  return (
-    <div className="relative overflow-hidden rounded-2xl text-white p-7 shadow-[0_12px_40px_-16px_rgba(79,70,229,0.5)]" style={{ background: "linear-gradient(135deg, #4f46e5 0%, #5b53e8 45%, #7c3aed 100%)" }}>
-      <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
-      <div className="relative flex flex-col md:flex-row md:items-stretch gap-6">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2.5 mb-3">
-            <span className="inline-flex items-center justify-center px-2 h-6 rounded-md bg-white/15 ring-1 ring-white/25 text-[11px] font-mono font-semibold">{program.code}</span>
-            <span className={`inline-flex items-center gap-1.5 px-2.5 h-6 rounded-full text-[10.5px] font-medium tracking-tight ${active ? "bg-emerald-400/20 ring-1 ring-emerald-300/40 text-emerald-50" : "bg-white/10 ring-1 ring-white/20 text-indigo-50"}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-emerald-300 animate-pulse" : "bg-indigo-200"}`} />
-              {active ? "Currently enrolled" : "Locked · preview"}
-            </span>
-          </div>
-          <h2 className="text-[23px] md:text-[26px] font-semibold tracking-[-0.025em] leading-tight max-w-xl">{program.title}</h2>
-          <p className="text-[13.5px] text-indigo-50/90 mt-2 tracking-tight leading-relaxed max-w-xl" style={{ textWrap: "pretty" }}>{program.tagline}</p>
-          <div className="mt-4 max-w-sm">
-            <div className="flex items-center justify-between text-[11px] text-indigo-100 mb-1.5">
-              <span>{active ? "Steps done" : "Not started"}</span>
-              <span className="font-medium tabular-nums">{progress}%</span>
-            </div>
-            <div className="h-1.5 rounded-full bg-white/20 overflow-hidden">
-              <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: `${progress}%` }} />
-            </div>
-          </div>
-        </div>
-        <div className="shrink-0 md:w-[260px] rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur-sm p-4 flex flex-col">
-          <div className="text-[10px] font-semibold tracking-[0.13em] uppercase text-indigo-100/90 mb-2">Management level</div>
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center"><Icon name="rocket" size={18} /></div>
-            <div>
-              <div className="text-[16px] font-semibold tracking-tight leading-none">{program.level.label}</div>
-              <div className="text-[11px] text-indigo-100/85 mt-1">{program.level.sub}</div>
-            </div>
-          </div>
-          <p className="text-[11.5px] text-indigo-50/85 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{program.level.desc}</p>
-        </div>
-      </div>
     </div>
   );
 }
@@ -230,32 +191,28 @@ export default function CareerPage() {
 
   return (
     <div className="page-shell space-y-4">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-start gap-3.5">
-          <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-[0_6px_16px_-6px_rgba(79,70,229,0.6)] shrink-0">
-            <Icon name="rocket" size={20} />
-          </span>
-          <div>
-            <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-slate-900">Career</h1>
-            <p className="text-[13px] text-slate-500 tracking-tight mt-0.5 max-w-xl" style={{ textWrap: "pretty" }}>
-              What each program develops — the skills, frameworks, management level and expertise that shape your GRC career path.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 ring-1 ring-slate-200 w-fit">
-          {CAREER_PROGRAMS.map((p) => {
-            const sel = p.id === programId;
-            return (
-              <button key={p.id} onClick={() => setProgramId(p.id)} className={`inline-flex items-center gap-1.5 px-4 h-9 rounded-lg text-[13px] font-medium tracking-tight transition-all ${sel ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-700"}`}>
-                {p.status === "locked" && <Icon name="history" size={13} className={sel ? "text-slate-400" : "text-slate-300"} />}
-                {p.code}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <CareerHero program={program} progress={progress} />
+      <PageBand
+        title={program.title}
+        top={<>
+          <span className="text-[14px] text-[var(--stage-dim)]">{program.status === "active" ? "Currently enrolled" : "Locked, shown as a preview"}</span>
+          <span className="sm:ml-auto"><ProgramTabs programs={CAREER_PROGRAMS} value={programId} onChange={setProgramId} variant="dark" /></span>
+        </>}
+        facts={<>
+          <BandFact label={program.status === "active" ? "steps done" : "not started"} value={`${progress}%`} />
+          <BandFact label={program.level.sub} value={program.level.label} />
+        </>}
+        object={
+          // The three programmes as a staircase: the one on show is lit, and the first fills as its steps are done.
+          <>{CAREER_PROGRAMS.map((p, i) => (
+            <Block key={p.id} x={i * 78} w={78} d={90} h={46 + i * 46} tone={p.id === programId ? "steel" : "blank"} i={i}>
+              <span className="block pt-2 text-center font-mono text-[11px] font-semibold text-white/90">{p.code.replace("GRC ", "")}</span>
+            </Block>
+          ))}</>
+        }
+      >
+        <p>{program.tagline}</p>
+        <p className="mt-1.5 text-[14px] text-[var(--stage-muted)]">{program.level.desc}</p>
+      </PageBand>
       <CareerLadder program={program} />
 
       {/* GRC 101 shows what the programme itself develops; 301 and 501 have no content yet, so they

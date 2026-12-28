@@ -1,5 +1,7 @@
 "use client";
 
+import { BandFact, Block, Leaf, PageBand } from "@/components/app/page-band";
+
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Loader } from "@/components/ui/loader";
@@ -55,7 +57,7 @@ function ShareMenu({ cert }: { cert: Certificate }) {
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-[290px] z-50 rounded-xl bg-white ring-1 ring-slate-200 shadow-[0_16px_48px_-16px_rgba(15,23,42,0.28)] p-1.5 origin-top-right">
-          <div className="px-2.5 pt-2 pb-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-slate-400">Share certificate</div>
+          <div className="px-2.5 pt-2 pb-1.5 text-[13px] font-semibold text-slate-600">Share certificate</div>
           {items.map((it) => (
             <button key={it.id} onClick={it.onClick} className="w-full flex items-center gap-3 px-2.5 h-12 rounded-lg hover:bg-slate-50 transition-colors text-left">
               <span className={`w-8 h-8 rounded-lg flex items-center justify-center ring-1 ${it.hl ? "bg-indigo-50 text-indigo-600 ring-indigo-100" : it.ok ? "bg-emerald-50 text-emerald-600 ring-emerald-100" : "bg-slate-50 text-slate-500 ring-slate-200"}`}><Icon name={it.icon} size={15} strokeWidth={it.icon === "check" ? 3 : 1.8} /></span>
@@ -133,27 +135,42 @@ export default function CertificatePage() {
     : cert?.status === "preview"
       ? `Not issued · ${todo.length} of ${cert.requirements?.length ?? 0} requirements to go`
       : `${cert?.statusNote ?? ""}${cert?.tier === "distinction" ? " · with distinction" : ""}`;
-  const chipTone = isLocked
-    ? "bg-slate-100 ring-slate-200 text-slate-500"
-    : cert?.status === "issued"
-      ? "bg-emerald-50 ring-emerald-100 text-emerald-700"
-      : cert?.status === "expired"
-        ? "bg-rose-50 ring-rose-100 text-rose-700"
-        : "bg-amber-50 ring-amber-100 text-amber-700";
-
   const tabs = [{ id: "grc101", code: "GRC 101", locked: false }, ...CERT_LOCKED.map((l) => ({ id: l.id, code: l.code, locked: true }))];
 
   return (
-    <div className="max-w-[1120px] mx-auto px-6 py-6">
-      <div className="flex items-center justify-between gap-4 mb-5 cert-noprint flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-slate-900">Certificate</h1>
-          {!loading && (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-full ring-1 text-[11px] font-medium tracking-tight ${chipTone}`}>
-              <Icon name={!isLocked && cert?.status === "issued" ? "check" : "history"} size={12} /> {statusNote}
-            </span>
-          )}
-        </div>
+    <div className="page-shell">
+      <div className="cert-noprint mb-4">
+        <PageBand
+          title="Certificate"
+          facts={
+            !loading && !isLocked && cert ? (
+              <>
+                <BandFact label="Requirements met" value={(cert?.requirements ?? []).filter((r) => r.met).length} of={cert.requirements?.length ?? 0} tone={cert.status === "issued" ? "green" : "plain"} />
+                <BandFact label="Tasks submitted" value={cert.tasksDone} of={cert.tasksTotal} />
+                <BandFact label="Status" tone={cert.status === "issued" ? "green" : cert.status === "expired" ? "rose" : "amber"} value={<span className="font-sans text-[18px] tracking-normal">{cert.status === "issued" ? "Issued" : cert.status === "expired" ? "Expired" : "Not issued"}</span>} />
+              </>
+            ) : undefined
+          }
+          object={
+            // The certificate itself, standing: blank paper until it is issued, then the sheet with its seal.
+            <>
+              <Block x={20} z={-20} w={290} h={8} d={110} tone="blank" />
+              <Leaf x={62} z={30} y={8} w={206} h={146} tone={!isLocked && cert?.status === "issued" ? "light" : "blank"} lean={-7} i={1}>
+                <span className="flex h-full flex-col items-center gap-[7px] p-3">
+                  <span className="h-[6px] w-[46%] rounded-sm bg-current opacity-40" />
+                  <span className="h-[9px] w-[66%] rounded-sm bg-current opacity-30" />
+                  <span className="mt-1 h-[5px] w-[80%] rounded-sm bg-current opacity-20" />
+                  <span className="h-[5px] w-[72%] rounded-sm bg-current opacity-20" />
+                  <span className={`mt-auto h-9 w-9 rounded-full ${!isLocked && cert?.status === "issued" ? "bg-amber-400" : "border-2 border-current opacity-40"}`} />
+                </span>
+              </Leaf>
+            </>
+          }
+        >
+          {!loading && <p>{statusNote.replace(/ · /g, ", ")}</p>}
+        </PageBand>
+      </div>
+      <div className="flex items-center justify-end gap-4 mb-5 cert-noprint flex-wrap">
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 ring-1 ring-slate-200 w-fit">
             {tabs.map((t) => {

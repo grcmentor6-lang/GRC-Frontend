@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Card } from "@/components/ui/primitives";
+import { BandFact, Block, PageBand } from "@/components/app/page-band";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useDeskRecord } from "@/lib/desk-record";
@@ -69,7 +70,7 @@ function EventCard({ t, reduce, orgs }: { t: PlanTask; reduce: boolean; orgs: De
       <span className={`absolute left-0 top-0 bottom-0 w-1 ${v.accent}`} />
       <span className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ring-1 ${v.avatar}`}><Icon name={t.state === "submitted" ? "check" : "bolt"} size={15} /></span>
       <div className="min-w-0 flex-1">
-        <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{v.label} · week {t.week}</span>
+        <span className="text-[13px] font-semibold text-slate-600">{v.label} · week {t.week}</span>
         <div className="text-[12.5px] font-medium text-slate-800 tracking-tight leading-snug mt-0.5 group-hover:text-slate-950"><OrgMarks org={t.org} orgs={orgs} /> {t.id} · {t.title}</div>
         <div className="flex items-center gap-1.5 mt-1.5 text-[10.5px] text-slate-500">
           <span>{t.stepsDone} of {t.steps} steps · {dueText(t)}</span>
@@ -90,7 +91,7 @@ function SessionCard({ s }: { s: MentorSession }) {
       <span className="absolute bottom-0 left-0 top-0 w-1 bg-sky-500" />
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100"><Icon name="chat" size={15} /></span>
       <div className="min-w-0 flex-1">
-        <span className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{time ? "Mentor session booked" : "Mentor session opens"}</span>
+        <span className="text-[13px] font-semibold text-slate-600">{time ? "Mentor session booked" : "Mentor session opens"}</span>
         <div className="mt-0.5 text-[12.5px] font-medium leading-snug tracking-tight text-slate-800">
           {time ? `Session ${s.n} at ${time}, on Microsoft Teams` : `Session ${s.n} can be booked from this day`}
         </div>
@@ -109,6 +110,10 @@ export default function CalendarPage() {
   const reduce = !!useReducedMotion();
   const noStart = !user?.startDate;
   const plan = useMemo(() => (desk && !noStart ? planOf(desk, progress, start, ALL_WEEKS_OPEN || user?.role === "admin") : []), [desk, progress, start, noStart, user?.role]);
+
+  // The band's figures: the task in hand (the first not submitted and open) and the week it sits in.
+  const nextDue = plan.find((t) => t.state !== "submitted" && t.state !== "not-open");
+  const weekNow = nextDue?.week ?? 0;
 
   const today = new Date();
   const todayISO = toISO(today);
@@ -154,18 +159,13 @@ export default function CalendarPage() {
   };
 
   if (state === "loading") {
+    // Shaped like the page: the band, then the month and the side column.
     return (
-      <div className="page-shell animate-pulse">
-        <div className="h-6 w-40 rounded bg-slate-200 mb-1.5" />
-        <div className="h-3 w-72 rounded bg-slate-100 mb-5" />
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-          <div className="xl:col-span-2 rounded-2xl ring-1 ring-slate-200 overflow-hidden">
-            <div className="h-14 bg-slate-100/70" />
-            <div className="grid grid-cols-7 gap-px bg-slate-100">
-              {Array.from({ length: 35 }).map((_, i) => <div key={i} className="h-[88px] bg-white" />)}
-            </div>
-          </div>
-          <div className="h-48 rounded-2xl bg-slate-100 ring-1 ring-slate-200" />
+      <div className="page-shell space-y-4" aria-busy="true" aria-label="Loading your calendar">
+        <div className="stage h-[236px] rounded-xl" />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <div className="h-[520px] rounded-xl bg-slate-100 xl:col-span-2" />
+          <div className="h-48 rounded-xl bg-slate-100" />
         </div>
       </div>
     );
@@ -173,30 +173,45 @@ export default function CalendarPage() {
 
   return (
     <motion.div
-      initial={reduce ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
+      initial={false}
       className="page-shell space-y-4"
     >
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="flex items-start gap-3.5">
-          <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-[0_6px_16px_-6px_rgba(79,70,229,0.6)] shrink-0">
-            <Icon name="calendar" size={20} />
-          </span>
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900">Calendar</h1>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
-              {noStart ? "Your task due dates, once you pick your start date." : `When each Working Desk task is due, counted from your start date (${isoDmy(user!.startDate!.slice(0, 10))}).`}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3.5 text-[11.5px] flex-wrap">
-          {(["upcoming", "today", "submitted", "overdue", "not-reached", ...(plan.some((t) => t.state === "not-open") ? ["not-open"] : [])] as DueState[]).map((s) => (
-            <span key={s} className="inline-flex items-center gap-1.5 text-slate-500"><span className={`w-2 h-2 rounded-full ${TONE[s].dot}`} /> {TONE[s].label}</span>
-          ))}
-          {sessionsByDate.size > 0 && <span className="inline-flex items-center gap-1.5 text-slate-500"><span className="w-2 h-2 rounded-full bg-sky-500" /> Mentor session</span>}
-        </div>
-      </div>
+      <PageBand
+        title="Calendar"
+        facts={
+          desk ? (
+            <>
+              <BandFact label="Tasks submitted" value={plan.filter((t) => t.state === "submitted").length} of={desk.order.length} />
+              {nextDue ? <BandFact label={`${nextDue.id}, ${dueText(nextDue).toLowerCase()}`} tone={nextDue.state === "overdue" ? "rose" : "plain"} value={<span className="text-[18px] tracking-normal">{isoDmy(toISO(nextDue.due))}</span>} /> : <BandFact label="Next due date" value="None yet" />}
+              <BandFact label="Week you are in" value={weekNow || "0"} of={desk.weeks.length} />
+            </>
+          ) : undefined
+        }
+        object={
+          // The programme's weeks as blocks, as tall as the steps each holds. A finished week is green, the one in hand
+          // indigo, the rest blank.
+          desk ? (
+            <>
+              <Block x={0} z={-10} w={330} h={6} d={96} tone="blank" />
+              {desk.weeks.map((w, k) => {
+                const ids = desk.order.filter((id) => desk.tasks[id].week === w.n);
+                const steps = ids.reduce((n, id) => n + desk.tasks[id].steps.length, 0);
+                const done = ids.length > 0 && ids.every((id) => progress.submitted[id]);
+                return <Block key={w.n} x={8 + k * 27} z={20} y={6} w={20} h={Math.max(14, steps * 5)} d={40} tone={done ? "green" : w.n === weekNow ? "steel" : "blank"} i={k + 1}><span className="self-end pb-1 font-mono text-[11px]">{w.n}</span></Block>;
+              })}
+            </>
+          ) : undefined
+        }
+      >
+        <p>{noStart ? "Your task due dates, once you pick your start date." : `When each Working Desk task is due, counted from your start date (${isoDmy(user!.startDate!.slice(0, 10))}).`}</p>
+      </PageBand>
+
+      <ul aria-label="What the dots mean" className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 p-0 text-[13px] text-slate-600">
+        {(["upcoming", "today", "submitted", "overdue", "not-reached", ...(plan.some((t) => t.state === "not-open") ? ["not-open"] : [])] as DueState[]).map((s) => (
+          <li key={s} className="inline-flex items-center gap-1.5"><span aria-hidden className={`h-2 w-2 rounded-full ${TONE[s].dot}`} /> {TONE[s].label}</li>
+        ))}
+        {sessionsByDate.size > 0 && <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 rounded-full bg-sky-500" /> Mentor session</li>}
+      </ul>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <Card className="xl:col-span-2 overflow-hidden" pad={false}>
@@ -298,7 +313,7 @@ export default function CalendarPage() {
             <Card>
               <div className="flex items-start justify-between gap-3 mb-3.5">
                 <div className="min-w-0">
-                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-indigo-500">{selected ? relativeDay(selected, todayISO) : "—"}</div>
+                  <div className="text-[13px] font-semibold text-indigo-500">{selected ? relativeDay(selected, todayISO) : "—"}</div>
                   <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 leading-tight mt-0.5">{selected ? parseISO(selected).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : "Select a day"}</h2>
                 </div>
               </div>

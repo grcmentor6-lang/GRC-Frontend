@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Icon } from "@/components/ui/icon";
 import { ExtendAccessCard } from "@/components/app/extend-access-card";
 import { MethodMedal } from "@/components/badges/method-medal";
+import { BandFact, Block, PageBand, Stand } from "@/components/app/page-band";
 import { replayBadge } from "@/components/badges/badge-reveal";
 import { loadDesk, type Desk } from "@/lib/desk/model";
 import { useProgress, type Progress } from "@/lib/desk/progress";
@@ -90,33 +91,32 @@ function BadgesBody({ desk, p, scores }: { desk: Desk; p: Progress; scores: Scor
   const submitted = desk.order.filter((t) => p.submitted[t]).length;
 
   return (
-    <div className="page-shell space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#111827]">Badges</h1>
-          <p className="max-w-3xl text-[13.5px] text-[#5B6474]">
-            One badge for each family of GRC work methods you practise on deliverables you submit (scored where an answer key exists), and a capstone for holding all of them. A badge is worked out from
-            the tasks you submit on the Working Desk and their released scores; nothing here is awarded by hand.
-          </p>
-        </div>
-        <Link href="/app/desk" className="inline-flex h-9 items-center gap-1.5 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white no-underline hover:brightness-90 focus-ring">
-          Open the Working Desk <Icon name="arrowRight" size={14} />
-        </Link>
-      </header>
-
-      <dl className="grid grid-cols-2 overflow-hidden rounded-md border border-[#DDE1E8] bg-white lg:grid-cols-4">
-        {[
-          ["Method badges earned", `${earned} / ${BADGES.length}`],
-          ["With distinction", String(dist)],
-          ["Tasks submitted", `${submitted} / ${desk.order.length}`],
-          ["Method Portfolio", cap.state === "earned" ? "Earned" : `${earned} / ${BADGES.length}`],
-        ].map(([k, v], i) => (
-          <div key={k} className={`border-[#DDE1E8] px-4 py-3 ${i % 2 === 0 ? "border-r" : "lg:border-r"} ${i < 2 ? "max-lg:border-b" : ""} last:border-r-0`}>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">{k}</dt>
-            <dd className="mt-0.5 font-mono text-[18px] font-semibold tabular-nums text-[#111827]">{v}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="page-shell space-y-5">
+      <PageBand
+        title="Badges"
+        facts={
+          <>
+            <BandFact label="Method badges earned" value={earned} of={BADGES.length} tone={earned ? "green" : "plain"} />
+            <BandFact label="With distinction" value={dist} />
+            <BandFact label="Tasks submitted" value={submitted} of={desk.order.length} />
+            <BandFact label="Method Portfolio" value={cap.state === "earned" ? "Earned" : earned} of={cap.state === "earned" ? undefined : BADGES.length} tone={cap.state === "earned" ? "green" : "plain"} />
+          </>
+        }
+        action={<Link href="/app/desk" className="btn-stage">Open the Working Desk</Link>}
+        object={
+          // A cabinet: the nine method badges on three shelves, the capstone on top. Each medal is the learner's own.
+          <>
+            {[0, 1, 2].map((r) => <Block key={r} x={10} z={-30} y={r * 58} w={300} h={6} d={64} tone="blank" i={r} />)}
+            {rows.map(({ b, g }, k) => (
+              <Stand key={b.code} x={30 + (k % 3) * 96} z={-4} y={(2 - Math.floor(k / 3)) * 58 + 6} w={48} h={52} i={k + 3}>
+                <MethodMedal badge={b} state={g.state} size={46} />
+              </Stand>
+            ))}
+          </>
+        }
+      >
+        <p>One badge for each family of GRC work methods you practise on the deliverables you submit (scored where an answer key exists), and a capstone for holding all of them. Badges are worked out from your submitted tasks and their released scores. Nothing here is awarded by hand.</p>
+      </PageBand>
 
       <p className="flex items-start gap-2 rounded-md border border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2.5 text-[13px] text-[#3F4757]">
         <Icon name="info" size={15} className="mt-0.5 shrink-0 text-[#4338CA]" />
@@ -158,7 +158,7 @@ function BadgesBody({ desk, p, scores }: { desk: Desk; p: Progress; scores: Scor
       </div>
 
       <section aria-labelledby="no-badge" className="overflow-hidden rounded-md border border-[#DDE1E8] bg-white">
-        <h2 id="no-badge" className="border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#3F4757]">
+        <h2 id="no-badge" className="border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2.5 text-[12px] font-semibold text-[#3F4757]">
           Method families without a badge in GRC 101
         </h2>
         <table className="w-full border-collapse text-[13px]">
