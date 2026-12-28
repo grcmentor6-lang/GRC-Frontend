@@ -22,7 +22,7 @@ export function PageBand({ title, children, facts, action, object, top, ...rest 
           {children && <div className="mt-2.5 max-w-[68ch] text-[15px] leading-[1.6] text-[var(--stage-dim)] sm:text-[16px] [&_a]:text-white [&_a]:underline [&_a]:underline-offset-2 [&_p]:m-0" style={{ textWrap: "pretty" }}>{children}</div>}
           {(facts || action) && (
             <div className="mt-auto flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-6">
-              {facts && <dl className="m-0 grid grid-cols-2 gap-x-10 gap-y-4 sm:flex sm:flex-wrap">{facts}</dl>}
+              {facts && <dl className="m-0 grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap">{facts}</dl>}
               {action && <div className="flex shrink-0 flex-wrap gap-3 max-sm:w-full max-sm:[&>*]:w-full">{action}</div>}
             </div>
           )}

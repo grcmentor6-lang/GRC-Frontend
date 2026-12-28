@@ -17,6 +17,8 @@ import { lockedWhy } from "@/lib/desk/work";
 import { labWhy } from "@/lib/desk/labs";
 import { OrgName } from "@/lib/desk/org-tone";
 import { MethodMedal } from "@/components/badges/method-medal";
+import { BandFact, PageBand } from "@/components/app/page-band";
+import { CaseFile, type FileSheet } from "./case-file";
 import Link from "next/link";
 import { aboutMin, stepMinutes } from "@/lib/desk/first-week";
 import { InterviewCard } from "./first-week";
@@ -86,55 +88,46 @@ export function TaskFile({ task, focus, onFocus, tab }: { task: Task; focus: num
 
       {/* One task sheet, as the redesign draws it: the heading, a strip of facts, the objective row,
           then the steps as a table, all cells of one object divided by 1px rules. */}
-      <article className="border-b border-[#DDE1E8] bg-white">
-        <header ref={headingRef} className="flex items-center gap-3 border-b border-[#DDE1E8] px-4 py-3.5">
-          <span className="shrink-0 rounded bg-[#111827] px-2 py-[5px] font-mono text-[13px] font-semibold leading-none text-white">{task.id}</span>
-          <h1 className="min-w-0 text-[22px] font-bold leading-[1.25] tracking-[-0.01em] text-[#111827] text-balance max-md:text-[19px]">{task.title}</h1>
-          <span className="ml-auto flex shrink-0 items-center gap-2">
-            {/* The method badge this task earns towards (pack v1.9.0; F1.1 earns none). */}
-            {badge && (
-              <Link
-                href={`/app/badges#${badge.code}`}
-                title={`This task earns towards the ${badge.name} badge`}
-                className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#DDE1E8] bg-white py-0.5 pl-1 pr-2 text-[12px] font-semibold text-[#3F4757] no-underline hover:border-[#C9CED8] focus-ring max-sm:hidden"
-              >
-                <MethodMedal badge={badge} state={badgeState} size={20} />
-                {badge.name}
-              </Link>
-            )}
-          </span>
-        </header>
+      {/* The task's head is the desk's one dark band (docs/site-redesign/PLAN.md): the title, the facts that were a
+          strip under it, and the task's case file, one sheet a deliverable. Nothing on it is repeated below. */}
+      <div ref={headingRef} className="px-3 pb-3 pt-1 sm:px-4">
+        <PageBand
+          title={task.title}
+          top={
+            <>
+              <span className="rounded-md border border-[var(--stage-edge)] bg-[var(--stage-well)] px-2 py-1 font-mono text-[13px] font-semibold leading-none text-white">{task.id}</span>
+              {/* The method badge this task earns towards (pack v1.9.0; F1.1 earns none). */}
+              {badge && (
+                <Link href={`/app/badges#${badge.code}`} title={`This task earns towards the ${badge.name} badge`} className="stage-press focus-ring-stage inline-flex items-center gap-1.5 rounded-md border border-[var(--stage-edge)] bg-[var(--stage-raise)] py-0.5 pl-1 pr-2 text-[13px] font-medium !text-white !no-underline hover:bg-[var(--stage-active)] max-sm:hidden">
+                  <MethodMedal badge={badge} state={badgeState} size={20} />
+                  {badge.name}
+                </Link>
+              )}
+            </>
+          }
+          facts={
+            <>
+              <BandFact
+                label={planned.state === "not-reached" ? "Planned for" : st === "submitted" ? "Task" : locked ? "Opens" : `Due ${fmtDay(dueDate(start, task.dueDay))}`}
+                tone={st === "submitted" ? "green" : due.level === "late" && !locked ? "amber" : "plain"}
+                value={<span className="text-[18px] tracking-normal">{st === "submitted" ? "Submitted" : locked ? fmtDay(dueDate(start, (task.week - 1) * 7)) : due.level === "later" ? fmtDay(dueDate(start, task.dueDay)) : due.text.replace(/^Due /, "").replace(/^./, (c) => c.toUpperCase())}</span>}
+              />
+              <BandFact label={[task.orglbl.split("·")[0].trim(), task.orglbl.split(",").slice(1).join(",").trim()].filter(Boolean).join(", ")} value={<span className="inline-flex rounded-md bg-white px-2 py-1 font-sans text-[14px] font-semibold tracking-normal"><OrgName org={task.org} orgs={desk.orgs} /></span>} />
+              <BandFact label="Assigned by" value={<span className="font-sans text-[16px] font-semibold tracking-normal">{task.owner}</span>} />
+              <BandFact label={`Time, ${aboutMin(stepMinutes(task))} a step`} value={<>{task.hrs}<span className="text-[14px] font-normal text-[var(--stage-muted)]"> h</span></>} />
+              <BandFact label="Steps done" value={doneCount} of={task.steps.length} tone={doneCount === task.steps.length ? "green" : "plain"} />
+            </>
+          }
+          object={<CaseFile sheets={fileSheets(task, isDone)} stamp={st === "submitted" ? "SUBMITTED" : undefined} />}
+        >
+          {/* What late costs, said where the word appears (the Guide's "Deadlines and late work" says the same). */}
+          {due.level === "late" && !locked && st !== "submitted" && <p><a data-late-rule href="/app/guide#deadlines" title={LATE_RULE}>Late work loses no marks</a></p>}
+        </PageBand>
+      </div>
 
-        {/* The facts strip: five cells, the due date first and tinted when it presses. */}
-        <dl className="grid grid-cols-2 border-b border-[#DDE1E8] md:grid-cols-5">
-          <Fact label={planned.state === "not-reached" ? "Planned for" : "Due"} tone={st === "submitted" ? "done" : locked ? "plain" : due.level === "later" ? "plain" : "due"}>
-            {st === "submitted" ? "Submitted" : locked ? `Opens ${fmtDay(dueDate(start, (task.week - 1) * 7))}` : due.level === "later" ? fmtDay(dueDate(start, task.dueDay)) : <>{due.text.replace(/^Due /, "").replace(/^./, (c) => c.toUpperCase())} · <span className="whitespace-nowrap">{fmtDay(dueDate(start, task.dueDay))}</span></>}
-            {/* What late costs, said where the word appears (the Guide's "Deadlines and late work" says the same). */}
-            {due.level === "late" && !locked && <a data-late-rule href="/app/guide#deadlines" title={LATE_RULE} className="mt-0.5 block text-[12px] font-normal leading-snug text-[#5B6474] underline decoration-dotted underline-offset-2">Late work loses no marks</a>}
-          </Fact>
-          <Fact label="Organisation">
-            {/* "Org A · Manila": which client slot, and the office, the name does not say. On the name's line, so the
-                strip is two rows tall like its other cells (owner, 16 Nov 2026); it drops under the name only where the
-                cell is too narrow for both. */}
-            <span className="flex flex-wrap items-center gap-x-2">
-              <OrgName org={task.org} orgs={desk.orgs} />
-              <span className="whitespace-nowrap text-[12px] text-[#5B6474]">
-                {[task.orglbl.split("·")[0].trim(), task.orglbl.split(",").slice(1).join(",").trim()].filter(Boolean).join(" · ")}
-              </span>
-            </span>
-          </Fact>
-          <Fact label="Assigned by">{task.owner}</Fact>
-          <Fact label="Time">{task.hrs} h <span className="text-[12px] font-normal text-[#5B6474]">· {aboutMin(stepMinutes(task))} a step</span></Fact>
-          <Fact label="Progress" last>
-            <span className="mt-0.5 flex items-center gap-2">
-              <span className="font-semibold tabular-nums">{doneCount}/{task.steps.length}</span>
-              <span className="h-1 flex-1 bg-[#E3E6EC]">
-                <span className="block h-1 bg-[#16A34A] transition-[width] duration-500 ease-out" style={{ width: `${(doneCount / task.steps.length) * 100}%` }} />
-              </span>
-            </span>
-          </Fact>
-        </dl>
-
+      {/* The sheet under the band: the objective row, then the steps as a table, all cells of one object divided by
+          1px rules. */}
+      <article className="border-y border-[#DDE1E8] bg-white">
         {/* The objective is the one line the whole task answers to, so it is the loudest thing on the sheet after the title
             (owner, 16 Nov 2026): the row is tinted end to end, ruled in indigo on its left, and set a size up in semibold.
             A tint and a rule, not a solid band: the band is the sealed decision's. */}
@@ -160,15 +153,21 @@ export function TaskFile({ task, focus, onFocus, tab }: { task: Task; focus: num
   );
 }
 
-/** One cell of the facts strip: a small caps label over its value. */
-function Fact({ label, children, tone = "plain", last }: { label: string; children: React.ReactNode; tone?: "plain" | "due" | "done"; last?: boolean }) {
-  const t = tone === "due" ? "bg-[#FFFBF2] text-[#92400E]" : tone === "done" ? "bg-[#F0FDF4] text-[#14532D]" : "text-[#111827]";
-  return (
-    <div className={`min-w-0 border-[#DDE1E8] px-4 py-2.5 max-md:border-b max-md:odd:border-r ${last ? "" : "md:border-r"} ${t}`}>
-      <dt className={`text-[11px] font-semibold uppercase tracking-[0.06em] ${tone === "plain" ? "text-[#5B6474]" : ""}`}>{label}</dt>
-      <dd className={`m-0 mt-0.5 text-[14px] ${tone === "plain" ? "" : "font-semibold"}`}>{children}</dd>
-    </div>
-  );
+/**
+ * The task's deliverables as the case file's sheets. A deliverable is in once every step that names it in its output
+ * is done; the decision log once every decision is; one no step names, once the whole task is. Nearest: the first
+ * one still open.
+ */
+function fileSheets(task: Task, isDone: (n: number) => boolean): FileSheet[] {
+  const all = task.steps.every((s) => isDone(s.n));
+  let open = false;
+  return task.subs.map((d) => {
+    const by = d.code === "DEC-LOG" ? task.steps.filter((s) => s.kind !== "do") : task.steps.filter((s) => (s.o ?? "").includes(d.code));
+    const done = by.length ? by.every((s) => isDone(s.n)) : all;
+    const tone = done ? "green" : !open ? "steel" : "light";
+    if (!done) open = true;
+    return { code: d.code, tone };
+  });
 }
 
 /** The objective with its record codes, "(R15)", set as small chips rather than bracketed text. */

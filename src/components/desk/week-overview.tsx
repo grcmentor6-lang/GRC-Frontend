@@ -1,5 +1,8 @@
 "use client";
 
+import { BandFact, PageBand } from "@/components/app/page-band";
+import { CaseFile } from "./case-file";
+
 import { Fragment, useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { KcChip, openKc } from "./knowledge-check";
@@ -68,18 +71,23 @@ export function WeekOverview({ week }: { week: number }) {
     // title, a strip of facts, then rows divided by 1px rules, in the desk's 14px text (owner, 11 Nov 2026: the
     // design's own sizes and its centred column did not sit with the rest of the desk).
     <article ref={root} className="desk-rise w-full border-b border-[#DDE1E8] bg-white pb-24">
-      <header className="flex items-center gap-3 border-b border-[#DDE1E8] px-4 py-3.5">
-        <span className="shrink-0 rounded bg-[#111827] px-2 py-[5px] font-mono text-[13px] font-semibold leading-none text-white">W{week}</span>
-        <h1 className="min-w-0 text-[22px] font-bold leading-[1.25] tracking-[-0.01em] text-[#111827] text-balance max-md:text-[19px]">
-          {w.th.replace(/^Foundation \w+: /, "")}
-        </h1>
-      </header>
-      <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-[#DDE1E8] px-4 py-2.5 text-[13px] text-[#3F4757]">
-        <div className="flex gap-1.5"><dt className="text-[#5B6474]">Week</dt><dd className="font-semibold text-[#111827]">{week} of {desk.weeks.length}</dd></div>
-        <div className="flex gap-1.5"><dt className="text-[#5B6474]">Phase</dt><dd className="font-semibold text-[#111827]">{w.ph}</dd></div>
-        <div className="flex gap-1.5">{/* By the calendar alone: a week that is open to work ahead of its date has still not "opened" (tester, L-12). */}
-        <dt className="text-[#5B6474]">{weekOpen(week, start) ? "Started" : "Starts"}</dt><dd className="font-semibold text-[#111827]">{fmtDay(dueDate(start, (week - 1) * 7))}</dd></div>
-      </dl>
+      {/* The week's head is the desk's one dark band: its theme, its facts, and the week's file, one sheet a task. */}
+      <div className="bg-[var(--sheet)] px-3 pb-3 pt-3 sm:px-4">
+        <PageBand
+          title={w.th.replace(/^Foundation \w+: /, "")}
+          top={<span className="rounded-md border border-[var(--stage-edge)] bg-[var(--stage-well)] px-2 py-1 font-mono text-[13px] font-semibold leading-none text-white">W{week}</span>}
+          facts={
+            <>
+              <BandFact label="Week" value={week} of={desk.weeks.length} />
+              <BandFact label="Phase" value={<span className="font-sans text-[18px] tracking-normal">{w.ph}</span>} />
+              {/* By the calendar alone: a week that is open to work ahead of its date has still not "opened" (tester, L-12). */}
+              <BandFact label={weekOpen(week, start) ? "Started" : "Starts"} value={<span className="text-[18px] tracking-normal">{fmtDay(dueDate(start, (week - 1) * 7))}</span>} />
+              <BandFact label="Tasks submitted" value={ids.filter((id) => progress.submitted[id]).length} of={ids.length} />
+            </>
+          }
+          object={<CaseFile sheets={ids.map((id, k) => ({ code: id, tone: progress.submitted[id] ? "green" : ids.findIndex((x) => !progress.submitted[x]) === k ? "steel" : "light" }))} stamp={ids.every((id) => progress.submitted[id]) ? "WEEK DONE" : undefined} />}
+        />
+      </div>
       <NextWeek week={week} className="border-x-0 border-t-0" />
       {/* The week's tasks as the step list draws its steps: a table whose rows open the task. The width the old
           one-column list left empty carries what a learner plans by: where, for whom, by when, how far. */}
