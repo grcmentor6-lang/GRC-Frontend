@@ -21,7 +21,7 @@ export function NextWeek({ week, className = "" }: { week: number; className?: s
   const kc = desk.weeks[week - 1]?.kc?.split(" ")[0];
   if (kc && attemptsOf(progress, kc).length === 0)
     return (
-      <div data-next-check={kc} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-[#C7CBF5] bg-[#F5F6FF] px-4 py-3 ${className}`}>
+      <div data-next-check={kc} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-[#C7CBF5] bg-[#F5F6FF] px-4 py-3 ${className}`}>
         <p className="min-w-0 text-[13.5px] leading-[1.5] text-[#1E1B4B] [text-wrap:pretty]">
           <span className="font-semibold">Every task of week {week} is submitted.</span> Next is {kc}, which closes the week. Week {week + 1} comes after it.
         </p>

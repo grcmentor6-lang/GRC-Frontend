@@ -107,7 +107,7 @@ function Certification() {
                 aria-pressed={on}
                 title={`${s.name} · ${s.about}`}
                 onClick={() => pick(fam.k, s.k)}
-                className={`inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[3px] border px-2.5 font-mono text-[12.5px] font-semibold focus-ring ${
+                className={`inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 font-mono text-[12.5px] font-semibold focus-ring ${
                   on ? "border-[#4338CA] bg-[#4338CA] text-white" : "border-[#DDE1E8] bg-white text-[#111827] hover:border-[#C9CED8]"
                 }`}
               >
@@ -132,7 +132,7 @@ function Certification() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => pick(fam.k, std.k, r.k)}
-                  className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[3px] border px-2.5 text-[12.5px] font-semibold focus-ring sm:flex-none ${
+                  className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[12.5px] font-semibold focus-ring sm:flex-none ${
                     on ? "border-[#4338CA] bg-[#4338CA] text-white" : "border-[#DDE1E8] bg-white text-[#111827] hover:border-[#C9CED8]"
                   }`}
                 >

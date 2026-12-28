@@ -362,7 +362,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
               })()}
             </p>
           </div>
-          <div className="flex min-w-0 flex-1 max-md:h-[48px]">
+          <div className="flex min-w-0 flex-1 max-md:h-[48px] max-md:flex-none">
             <WeekTimeline week={week} onWeek={openWeek} fit={docked} />
           </div>
         </header>
@@ -391,7 +391,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
             {!locked && !testView && !orient && resume && !weekView && (
               <ResumeCard onGo={() => { const a = firstAction(desk, progress); if (a) openTask(a.task.id, a.n); }} onClose={() => setResume(false)} />
             )}
-            <main className="desk-panel min-h-0 min-w-0 flex-1 overflow-y-auto bg-white pb-28 max-sm:pb-44 max-sm:pr-[20px]">
+            <main className="desk-panel min-h-0 min-w-0 flex-1 overflow-y-auto bg-white pb-28 max-sm:pb-44">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   // @container: the task file's step bar bleeds to the column's width (see StepBar).

@@ -36,7 +36,7 @@ const STATE: Record<BadgeState, { l: string; cls: string }> = {
 };
 
 function Pill({ s }: { s: BadgeState }) {
-  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-[3px] border px-1.5 py-0.5 text-[11.5px] font-semibold ${STATE[s].cls}`}>{STATE[s].l}</span>;
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11.5px] font-semibold ${STATE[s].cls}`}>{STATE[s].l}</span>;
 }
 
 /** A task on a badge: green once submitted, with its released score, opening the task on the Working Desk. */
@@ -46,7 +46,7 @@ function TaskChip({ id, desk, p, muted, score }: { id: string; desk: Desk; p: Pr
     <Link
       href={`/app/desk#${id}`}
       title={`${id} ${desk.tasks[id]?.title ?? ""}${done ? ` · submitted${score !== undefined ? ` · score ${score}` : ""}` : ""}`}
-      className={`inline-flex items-center gap-1 rounded-[3px] border px-1.5 py-0.5 font-mono text-[11.5px] font-semibold no-underline focus-ring ${
+      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11.5px] font-semibold no-underline focus-ring ${
         done ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]" : muted ? "border-[#E9ECF1] bg-white text-[#6B7280] hover:border-[#C9CED8]" : "border-[#DDE1E8] bg-white text-[#111827] hover:border-[#C9CED8]"
       }`}
     >

@@ -123,7 +123,7 @@ const STATE: Record<Standing, { l: string; cls: string }> = {
 function State({ s }: { s: { state: Standing; done: number; total: number } }) {
   const x = STATE[s.state];
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] border px-1.5 py-0.5 text-[11.5px] font-semibold ${x.cls}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11.5px] font-semibold ${x.cls}`}>
       {x.l}
       {s.state === "started" && <span className="font-mono tabular-nums">{s.done}/{s.total}</span>}
     </span>
@@ -150,7 +150,7 @@ function Work({ cell, desk, p }: { cell: string; desk: Desk; p: Progress }) {
             <Link
               href={href}
               title={`${id}: ${g.done} of ${g.total} steps done — open on the Working Desk`}
-              className={`inline-flex items-center gap-1 rounded-[3px] border px-1.5 py-0.5 font-mono text-[11.5px] font-semibold no-underline focus-ring ${
+              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11.5px] font-semibold no-underline focus-ring ${
                 done ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]" : "border-[#DDE1E8] bg-white text-[#111827] hover:bg-[#F7F8FA]"
               }`}
             >
@@ -203,7 +203,7 @@ function Pills<T extends string | number>({ items, on, pick, label }: { items: {
           aria-pressed={x.k === on}
           title={x.title}
           onClick={() => pick(x.k)}
-          className={`rounded-[3px] border px-2.5 py-1 text-[12.5px] font-medium focus-ring ${x.k === on ? "border-[#4338CA] bg-[#4338CA] text-white" : "border-[#DDE1E8] bg-white text-[#3F4757] hover:border-[#C9CED8]"}`}
+          className={`rounded-md border px-2.5 py-1 text-[12.5px] font-medium focus-ring ${x.k === on ? "border-[#4338CA] bg-[#4338CA] text-white" : "border-[#DDE1E8] bg-white text-[#3F4757] hover:border-[#C9CED8]"}`}
         >
           {x.l}
         </button>

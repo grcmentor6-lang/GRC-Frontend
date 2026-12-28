@@ -23,7 +23,7 @@ const Ctx = createContext<CriterionState | null>(null);
 export const CriterionProvider = Ctx.Provider;
 export const useCriterionState = () => useContext(Ctx);
 
-const chip = "inline-flex items-center gap-1 h-[17px] px-1.5 rounded-[3px] ring-1 font-mono font-medium text-[10px] leading-none tracking-normal normal-case whitespace-nowrap align-middle";
+const chip = "inline-flex items-center gap-1 h-[17px] px-1.5 rounded-md ring-1 font-mono font-medium text-[10px] leading-none tracking-normal normal-case whitespace-nowrap align-middle";
 const OPEN = "text-sky-700 bg-sky-50 ring-sky-200";
 const MET = "text-emerald-700 bg-emerald-50 ring-emerald-200";
 // The checklist's own "not met" colour, so a mark never disagrees with the row it points at.

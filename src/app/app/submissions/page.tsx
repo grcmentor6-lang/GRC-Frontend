@@ -81,7 +81,7 @@ export default function SubmissionsPage() {
               <>
                 {wk.filter((t) => !todo.includes(t)).map((t) => <TaskRecord key={t.id} task={t} progress={progress} desk={desk} start={start} scores={scores} breakdown={breakdowns?.[t.id]} />)}
                 {todo.length > 0 && (
-                  <p className="border border-[#E9ECF1] bg-white px-4 py-2.5 text-[13px] text-[#5B6474]">
+                  <p className="rounded-xl border border-[#E9ECF1] bg-white px-4 py-2.5 text-[13px] text-[#5B6474]">
                     Nothing handed in yet for{" "}
                     {todo.map((t, i) => (
                       <span key={t.id}>
@@ -127,7 +127,7 @@ function TaskRecord({ task, progress, desk, start, scores, breakdown }: { task: 
     st === "submitted" ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]" : st === "started" ? "border-[#C7CBF5] bg-[#EEF0FF] text-[#3730A3]" : "border-[#DDE1E8] bg-[#F7F8FA] text-[#3F4757]";
   const label = st === "submitted" ? `Submitted ${fmtWhen(progress.submitted[task.id])}` : st === "started" ? "In progress" : "Not started";
   return (
-    <article className="border border-[#DDE1E8] bg-white">
+    <article className="overflow-hidden rounded-xl border border-[#DDE1E8] bg-white">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#DDE1E8] px-4 py-2.5">
         <span className="rounded bg-[#111827] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-white">{task.id}</span>
         <h3 className="min-w-0 flex-1 text-[14.5px] font-semibold text-[#111827]">{task.title}</h3>
@@ -135,7 +135,7 @@ function TaskRecord({ task, progress, desk, start, scores, breakdown }: { task: 
         <span className="text-[12px] text-[#5B6474] tabular-nums">
           {n}/{task.steps.length} steps · due {fmtDay(dueDate(start, task.dueDay))}
         </span>
-        <span className={`whitespace-nowrap rounded-[3px] border px-[7px] py-0.5 text-[12px] font-semibold ${chip}`}>{label}</span>
+        <span className={`whitespace-nowrap rounded-md border px-[7px] py-0.5 text-[12px] font-semibold ${chip}`}>{label}</span>
         <TaskScore score={scores?.[task.id]} />
         <Link href={`/app/desk#${task.id}`} className="text-[12.5px] font-medium text-[#4338CA] no-underline hover:underline">Open in desk</Link>
       </header>
@@ -149,7 +149,7 @@ function TaskRecord({ task, progress, desk, start, scores, breakdown }: { task: 
               <span className="text-[#111827]">{s.kind === "do" ? s.t : s.t.replace(/^decide( for each row)?:\s*/i, "").replace(/^./, (c) => c.toUpperCase())}</span>
               <span className={`max-md:col-start-2 ${text ? "text-[#3F4757]" : "text-[#6B7280]"}`}>
                 {/* Typed but not marked complete is a draft, not a hand-in: say so. */}
-                {text && !isDone && <span className="mr-1.5 rounded-[3px] border border-dashed border-[#C9CFD9] px-1 text-[11px] font-semibold text-[#5B6474]">Draft</span>}
+                {text && !isDone && <span className="mr-1.5 rounded-md border border-dashed border-[#C9CFD9] px-1 text-[11px] font-semibold text-[#5B6474]">Draft</span>}
                 {text || (isDone ? "Done" : "—")}
               </span>
             </li>
@@ -167,7 +167,7 @@ function TaskScore({ score }: { score: number | null | undefined }) {
   return score === null ? (
     <span className="text-[12px] text-[#6B7280]">{NOT_SCORED}</span>
   ) : (
-    <span title="Automated score, released at submission: the share of this task's keyed items that match the answer key. No person marked it." className="whitespace-nowrap rounded-[3px] border border-[#DDE1E8] bg-white px-[7px] py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#111827]">
+    <span title="Automated score, released at submission: the share of this task's keyed items that match the answer key. No person marked it." className="whitespace-nowrap rounded-md border border-[#DDE1E8] bg-white px-[7px] py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#111827]">
       Auto score {score}
     </span>
   );

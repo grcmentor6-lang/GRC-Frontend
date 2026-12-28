@@ -14,7 +14,7 @@ export const LATER_INK = "text-slate-500 [&_*:not([data-tone])]:text-slate-500!"
 /** The one tag. Use it once per group (a heading, a legend line), not once per row. */
 export function LaterTag({ className = "" }: { className?: string }) {
   return (
-    <span data-later-tag className={`inline-block shrink-0 whitespace-nowrap rounded-[3px] border border-dashed border-slate-400 bg-white px-1.5 py-px font-sans text-[10.5px] font-medium normal-case leading-[1.5] tracking-normal text-slate-600! ${className}`}>
+    <span data-later-tag className={`inline-block shrink-0 whitespace-nowrap rounded-md border border-dashed border-slate-400 bg-white px-1.5 py-px font-sans text-[10.5px] font-medium normal-case leading-[1.5] tracking-normal text-slate-600! ${className}`}>
       {LATER_LABEL}
     </span>
   );

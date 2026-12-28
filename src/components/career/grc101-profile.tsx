@@ -57,7 +57,7 @@ function Chips({ ids, desk, p }: { ids: string[]; desk: Desk; p: Progress }) {
       {ids.map((id) => {
         const href = itemHref(desk, id);
         const done = counted(desk, p, id);
-        const cls = `rounded-[3px] border px-1.5 py-px font-mono text-[10.5px] font-semibold no-underline ${done ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-600"}`;
+        const cls = `rounded-md border px-1.5 py-px font-mono text-[10.5px] font-semibold no-underline ${done ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-600"}`;
         return href ? <Link key={id} href={href} className={`${cls} hover:border-slate-300 focus-ring`}>{id}</Link> : <span key={id} className={cls}>{id}</span>;
       })}
     </span>
