@@ -68,11 +68,11 @@ export function StudyAssistant({ placement = "bottom-5 right-5" }: { placement?:
             className="focus-ring relative flex h-12 items-center gap-2 rounded-full bg-white pl-2 pr-4 text-[13.5px] font-semibold tracking-tight text-slate-900 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.45)] ring-1 ring-slate-300 transition-[background-color,transform] hover:bg-slate-50 active:scale-[0.97]"
           >
             <MentorAvatar size={32} ring={false} />
-            <span>Ask your mentor</span>
+            <span data-ask-label>Ask your mentor</span>
             {nudge && (
               <>
                 <span aria-hidden className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-violet-500 opacity-0 motion-safe:animate-[mentorNudge_1.2s_cubic-bezier(0.23,1,0.32,1)_3]" />
-                {/* On a phone the desk tucks half the button off the right edge (app-shell.tsx), so the dot sits on the left there. */}
+                {/* On a phone the desk shows the avatar alone (app-shell.tsx), and the dot sits on its left there. */}
                 <span aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-violet-600 ring-2 ring-white max-sm:-left-0.5 max-sm:right-auto" />
               </>
             )}

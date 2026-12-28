@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
-import { ORG_TONE, type OrgKey } from "@/lib/desk/org-tone";
+import { orgCss, type OrgKey } from "@/lib/desk/org-tone";
 import { deskIdentityNow } from "@/lib/desk/names";
 import { lookup } from "@/lib/desk/glossary";
 import { GlossText, GlossTip } from "./gloss-tip";
@@ -301,7 +301,7 @@ export function Marked({ text }: { text: string }) {
         p.kind === "text" ? <GlossText key={i} text={p.text} />
         : p.kind === "bold" ? <strong key={i} className="font-semibold text-[#111827]"><Marked text={p.text} /></strong>
         : p.kind === "org" ? (
-          <mark key={i} className="rounded-[3px] px-1 font-semibold [box-decoration-break:clone]" style={p.org ? { color: ORG_TONE[p.org].text, background: ORG_TONE[p.org].tint } : undefined}>{p.text}</mark>
+          <mark key={i} className="rounded-[3px] px-1 font-semibold [box-decoration-break:clone]" style={p.org ? { color: orgCss(p.org).text, background: orgCss(p.org).tint } : undefined}>{p.text}</mark>
         ) : p.kind === "btn" ? <span key={i} className={MARK_CLASS.btn}>{p.text}</span>
         : p.kind === "code" ? <code key={i} className={MARK_CLASS.code}>{((e) => (e ? <GlossTip entry={e}>{p.text}</GlossTip> : p.text))(lookup(p.text))}</code>
         : <mark key={i} className={MARK_CLASS[p.kind]}>{p.kind === "doc" || p.kind === "field" ? <GlossText text={p.text} rowIds /> : p.text}</mark>,

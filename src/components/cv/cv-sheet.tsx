@@ -56,7 +56,7 @@ export function CvSheet({ cv, methodBadges }: { cv: Cv; /** The mentee's own met
   const skillTone = (v: number) => (v >= 4.3 ? "emerald" : v >= 4.0 ? "indigo" : "amber");
 
   return (
-    <div id="cv-sheet" className="bg-white rounded-2xl ring-1 ring-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_50px_-24px_rgba(15,23,42,0.18)] overflow-hidden">
+    <div id="cv-sheet" data-paper className="bg-white rounded-2xl ring-1 ring-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_50px_-24px_rgba(15,23,42,0.18)] overflow-hidden">
       {/* header band */}
       <div className="relative overflow-hidden text-white px-8 md:px-10 pt-9 pb-8" style={{ background: "linear-gradient(135deg, #4f46e5 0%, #5b53e8 45%, #7c3aed 100%)" }}>
         <div className="pointer-events-none absolute -top-20 -right-10 w-72 h-72 rounded-full bg-white/10 blur-2xl" />

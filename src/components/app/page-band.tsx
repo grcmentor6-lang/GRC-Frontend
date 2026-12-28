@@ -23,7 +23,7 @@ export function PageBand({ title, children, facts, action, object, top, ...rest 
           {(facts || action) && (
             <div className="mt-auto flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-6">
               {facts && <dl className="m-0 grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap">{facts}</dl>}
-              {action && <div className="flex shrink-0 flex-wrap gap-3 max-sm:w-full max-sm:[&>*]:w-full">{action}</div>}
+              {action && <div className="flex max-w-full shrink-0 flex-wrap gap-3 max-sm:w-full max-sm:[&>*]:w-full">{action}</div>}
             </div>
           )}
         </div>

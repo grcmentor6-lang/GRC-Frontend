@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { DASH_NAV, initialsOf } from "./nav";
 import { WelcomeTour, startWelcomeTour } from "./welcome-tour";
 import { UpNext } from "./up-next";
+import { ThemeToggle } from "./theme";
 import { StudyAssistant } from "./study-assistant";
 import { BadgeRevealWatcher } from "@/components/badges/badge-reveal";
 import { OrgInfoButton } from "@/components/desk/org-drawer";
@@ -393,8 +394,8 @@ function ProgramProgress() {
 
 /**
  * What the bar is for on every page but the Dashboard and the desk (which already show it): one click back to the
- * step the learner is on. Same plan and same next step as the Dashboard (lib/desk-plan). Under 900px it has room for
- * the task's code and the arrow only; a title cut to a few letters says nothing.
+ * step the learner is on. Same plan and same next step as the Dashboard (lib/desk-plan). Under 900px there is no
+ * room for it beside the bell and the account.
  */
 function Resume() {
   const { user } = useAuth();
@@ -403,10 +404,10 @@ function Resume() {
   const next = nextStep(desk, progress, planOf(desk, progress, start, ALL_WEEKS_OPEN || user.role === "admin"));
   if (!next) return null;
   return (
-    <Link href={next.href} title="Go to your next step" data-bar-next className="stage-press focus-ring hidden min-w-0 shrink-[4] items-center gap-3 rounded-lg border border-[var(--frame-hair)] bg-white py-1 pl-3.5 pr-1.5 no-underline hover:border-[#d2ccff] max-[899px]:shrink-0 md:flex xl:min-w-[235px]">
+    <Link href={next.href} title="Go to your next step" data-bar-next className="stage-press focus-ring hidden min-w-0 shrink-[4] items-center gap-3 rounded-lg border border-[var(--frame-hair)] bg-white py-1 pl-3.5 pr-1.5 no-underline hover:border-[#d2ccff] min-[900px]:flex xl:min-w-[235px]">
       <span className="min-w-0 leading-tight">
-        <span className="flex items-baseline gap-1.5 text-[12px] text-[var(--frame-muted)] lg:text-[13px]">Next<span className="font-mono font-medium text-indigo-700">{next.task.id}</span><span className="truncate max-[899px]:hidden">step {next.n} of {next.task.steps}</span></span>
-        <span className="block truncate text-[13px] font-medium text-[var(--frame-ink)] max-[899px]:sr-only lg:max-w-[340px] lg:text-[15px] xl:max-w-[460px]">{next.task.title}</span>
+        <span className="flex items-baseline gap-1.5 text-[12px] text-[var(--frame-muted)] lg:text-[13px]">Next<span className="font-mono font-medium text-indigo-700">{next.task.id}</span><span className="truncate">step {next.n} of {next.task.steps}</span></span>
+        <span className="block truncate text-[13px] font-medium text-[var(--frame-ink)] lg:max-w-[340px] lg:text-[15px] xl:max-w-[460px]">{next.task.title}</span>
       </span>
       <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[var(--accent)] text-white lg:h-9 lg:w-9"><Icon name="chevronRight" size={18} strokeWidth={2.2} /></span>
     </Link>
@@ -422,7 +423,7 @@ function DashTopBar({ openMobile }: { openMobile: () => void }) {
   // One row that never changes shape: nothing in it expands, collapses or jumps. 64px, 72px on a desktop.
   return (
     <header ref={header} className="frame relative z-[35] h-16 shrink-0 lg:h-[72px] print:hidden">
-      <div className="flex h-full items-center gap-1.5 px-2.5 md:gap-3 md:px-4 md:pl-3">
+      <div className="flex h-full items-center gap-1.5 px-2.5 max-sm:gap-1 max-sm:px-2 md:gap-3 md:px-4 md:pl-3">
         {/* Mobile: open the navigation drawer. */}
         <button onClick={openMobile} className={`${iconBtn} md:hidden`} aria-label="Open menu">
           <Icon name="menu" size={20} />
@@ -448,8 +449,9 @@ function DashTopBar({ openMobile }: { openMobile: () => void }) {
 
         <div className="min-w-2 flex-1 max-md:hidden" />
 
-        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 max-sm:gap-0.5 md:gap-2">
           <ProgramProgress />
+          <ThemeToggle className={iconBtn} />
           <span data-tour="bell"><UpNext /></span>
           <span data-tour="account"><UserMenu /></span>
         </div>
@@ -518,7 +520,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <BadgeRevealWatcher />
       {/* One corner button: the AI mentor, with Report a problem inside it (owner, 27 Nov 2026). Open, it docks on the
           right and the page makes room (--ask-w above, and on the desk's step window). */}
-      <StudyAssistant placement={pathname.startsWith("/app/desk") ? "bottom-[22px] right-5 max-lg:bottom-[84px] max-lg:right-4 max-sm:!bottom-[148px] max-sm:!right-0 max-sm:[&>button]:h-10 max-sm:[&>button]:translate-x-[52%] max-sm:[&>button]:rounded-r-none max-sm:[&>button]:px-3 max-sm:[&>button:focus-visible]:translate-x-0 max-sm:[&>button:active]:translate-x-0" : "bottom-5 right-5"} />
+      <StudyAssistant placement={pathname.startsWith("/app/desk") ? "bottom-[22px] right-5 max-lg:bottom-[84px] max-lg:right-4 max-sm:!bottom-[148px] max-sm:!right-2 max-sm:[&>button]:h-10 max-sm:[&>button]:px-1 max-sm:[&_[data-ask-label]]:sr-only" : "bottom-5 right-5"} />
       <div className="print:hidden"><WelcomeTour openNav={() => setMobileOpen(true)} /></div>
     </div>
   );

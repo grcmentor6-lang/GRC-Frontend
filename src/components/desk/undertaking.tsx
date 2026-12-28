@@ -170,7 +170,7 @@ function UndertakingSheet({ task, a, readOnly, onClose }: { task: Task; a: Attes
                 </button>
               )}
             </div>
-            <div className={`relative mt-1 h-[120px] rounded-[3px] ${lock ? "" : "border border-dashed border-[#C9CED8] bg-[#FAFAFC]"}`}>
+            <div data-paper data-sign-box className={`relative mt-1 h-[120px] rounded-[3px] ${lock ? "" : "border border-dashed border-[#C9CED8] bg-[#FAFAFC]"}`}>
               {signed && g.sig ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a data: URL drawn on this page; nothing to optimise or load
                 <img

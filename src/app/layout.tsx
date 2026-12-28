@@ -4,6 +4,8 @@ import "./globals.css";
 import { display } from "@/components/landing/display-font";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import { VisitCount } from "@/components/visit-count";
+import { ThemeSync } from "@/components/app/theme";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { IS_PRODUCTION } from "@/lib/flags";
 import { SITE_URL } from "@/lib/legal";
 
@@ -44,9 +46,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${cormorant.variable} ${display.variable} h-full`}>
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${cormorant.variable} ${display.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* Dark theme before the first paint, on /app only (lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         {children}
+        <ThemeSync />
         <CookieNotice />
         <VisitCount />
       </body>

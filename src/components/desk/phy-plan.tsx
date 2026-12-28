@@ -15,7 +15,7 @@ export function PhyPlan() {
         <strong className="font-semibold text-[#111827]">Dataset PHY · Floor plan</strong> · {PHY.office}. Rooms Z1–Z8, doors D1–D3 in orange, photos P01–P20 as numbered dots.
       </figcaption>
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${P.w} ${P.h}`} role="img" aria-label="Floor plan of the Manila head office, floor 12" className="block h-auto w-full min-w-[560px] max-w-[760px]">
+        <svg viewBox={`0 0 ${P.w} ${P.h}`} role="img" aria-label="Floor plan of the Manila head office, floor 12" data-plan className="block h-auto w-full min-w-[560px] max-w-[760px]">
           <rect x={0} y={0} width={P.w} height={P.h} fill="#FAFAFB" />
           {P.outside.map(([t, x, y, w, h]) => (
             <g key={t as string}>

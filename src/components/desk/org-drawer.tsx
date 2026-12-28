@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { OrgLogo, logoFor } from "@/components/app/org-logo";
 import { loadDesk, type Desk, type Org } from "@/lib/desk/model";
 import { useDeskIdentity } from "@/lib/desk/identity";
-import { ORG_TONE } from "@/lib/desk/org-tone";
+import { ORG_TONE, orgCss } from "@/lib/desk/org-tone";
 import { orgCounts } from "@/lib/programme";
 
 /** The full organisation record a mentee works for, as the engine issues it. */
@@ -235,7 +235,7 @@ export function OrgInfoButton() {
             title={`Org ${k}: ${desk.orgs[k].name}`}
             className={`group flex h-11 sm:h-9 items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-[12.5px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] ${press} ${open[k] ? "ring-2" : ""}`}
             // The organisation's colour: its ring always, its tint once its window is open.
-            style={{ borderColor: ORG_TONE[k].ring, background: open[k] ? ORG_TONE[k].tint : "#fff", color: ORG_TONE[k].text, ["--tw-ring-color" as string]: `${ORG_TONE[k].ring}99` }}
+            style={{ borderColor: orgCss(k).ring, background: open[k] ? orgCss(k).tint : "var(--card, #fff)", color: orgCss(k).text, ["--tw-ring-color" as string]: `var(--org-${k.toLowerCase()}-ring, ${ORG_TONE[k].ring}99)` }}
           >
             <OrgLogo org={logoFor(desk.orgs[k].name)} orgKey={k} className="h-7 w-7" iconSize={24} />
             <span className="hidden xl:inline">{desk.orgs[k].short}</span>
@@ -286,7 +286,7 @@ export function DashboardOrgs() {
                 </div>
                 <span
                   className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ring-1"
-                  style={{ background: ORG_TONE[o.key].tint, color: ORG_TONE[o.key].text, ["--tw-ring-color" as string]: ORG_TONE[o.key].ring }}
+                  style={{ background: orgCss(o.key).tint, color: orgCss(o.key).text, ["--tw-ring-color" as string]: orgCss(o.key).ring }}
                 >
                   Org {o.key}
                 </span>

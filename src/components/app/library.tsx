@@ -154,7 +154,7 @@ function PosterFrame({ w, h, name, children }: { w: number; h: number; name: str
   const ref = useRef<SVGSVGElement>(null);
   return (
     <figure className="m-0">
-      <div className="rounded-xl ring-1 ring-slate-200 overflow-hidden bg-white">
+      <div data-paper className="rounded-xl ring-1 ring-slate-200 overflow-hidden bg-white">
         <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${w} ${h}`} width={w} height={h} fontFamily={FONT} className="block w-full h-auto">
           <rect width={w} height={h} fill="#ffffff" />
           {children}

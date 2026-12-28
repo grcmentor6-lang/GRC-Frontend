@@ -19,6 +19,13 @@ export const ORG_TONE: Record<OrgKey, { text: string; tint: string; ring: string
   B: { text: "#C2410C", tint: "#FFF7ED", ring: "#FED7AA", solid: "#F97316" },
 };
 
+/** The same colours for inline styles: the dark theme overrides the variables (app/dark.css), light is the hex above. */
+export const orgCss = (k: OrgKey) => ({
+  text: `var(--org-${k.toLowerCase()}-text, ${ORG_TONE[k].text})`,
+  tint: `var(--org-${k.toLowerCase()}-tint, ${ORG_TONE[k].tint})`,
+  ring: `var(--org-${k.toLowerCase()}-ring, ${ORG_TONE[k].ring})`,
+});
+
 /** The organisations a task is for: its `org` ("A" | "B" | "AB"), or a label like "Org A + B · …". */
 export function orgKeys(org: string): OrgKey[] {
   const head = org.startsWith("Org ") ? org.split("·")[0] : org;
@@ -49,7 +56,7 @@ export function OrgName({ org, orgs, size = 16, children }: { org: string; orgs:
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 align-middle">
       {orgKeys(org).map((k) => (
-        <span key={k} title={orgs[k].name} className="inline-flex items-center gap-1.5 font-semibold" style={{ color: ORG_TONE[k].text }}>
+        <span key={k} title={orgs[k].name} className="inline-flex items-center gap-1.5 font-semibold" style={{ color: orgCss(k).text }}>
           <OrgMark k={k} orgs={orgs} size={size} />
           {orgs[k].short}
         </span>

@@ -22,7 +22,7 @@ import { TableView } from "./ui";
 import { DocCitation } from "./doc-text";
 import { DOC_TEXT } from "@/lib/desk/docs";
 import { OrgDetails, type OrgFull } from "./org-drawer";
-import { ORG_TONE, OrgMark, OrgName } from "@/lib/desk/org-tone";
+import { ORG_TONE, orgCss, OrgMark, OrgName } from "@/lib/desk/org-tone";
 import { dmy, dueDate, fmtDay, rmfTable, screenOf, testDue, workKind, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { RMF, folders, submitCodes } from "@/lib/desk/forms";
 import { decisionChecked, stepKey } from "@/lib/desk/progress";
@@ -489,7 +489,7 @@ function BothOrgs() {
           >
             <span className="flex items-center gap-1.5 text-[11.5px] text-[#5B6474]">
               <OrgMark k={x} orgs={desk.orgs} />
-              <span><span className="font-semibold" style={{ color: ORG_TONE[x].text }}>Org {x}</span> · {x === "A" ? "your main organisation" : "your second organisation"}</span>
+              <span><span className="font-semibold" style={{ color: orgCss(x).text }}>Org {x}</span> · {x === "A" ? "your main organisation" : "your second organisation"}</span>
             </span>
             <span className={`block text-[14px] leading-snug ${k === x ? "font-bold text-[#111827]" : "font-semibold text-[#3F4757]"}`}>{desk.orgs[x].name}</span>
             {k === x && <span className="absolute inset-x-0 -bottom-px h-[3px]" style={{ background: ORG_TONE[x].solid }} aria-hidden />}

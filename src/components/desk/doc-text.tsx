@@ -77,7 +77,7 @@ export function DocCitation({ id, cites, spot }: { id: string; cites: string[]; 
     if (!sections || !spot) return;
     const tr = [...(box.current?.querySelectorAll("tr") ?? [])].find((x) => x.querySelector("td")?.textContent?.trim() === spot);
     if (!tr) return;
-    tr.style.background = "#FFFBEB";
+    tr.style.background = "var(--doc-spot, #FFFBEB)";
     tr.dataset.spot = "";
     tr.scrollIntoView({ block: "center" });
   }, [sections, spot]);

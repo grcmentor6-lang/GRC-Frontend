@@ -32,10 +32,12 @@ export function CookieNotice() {
   return (
     // Bottom-left and narrow, so on a phone it sits under the page's content rather than over the hero CTA,
     // and on desktop it stays clear of the app's bottom-right help buttons.
+    // On a phone inside the platform those buttons and the desk's toolbar own the bottom, so it goes under the top bar.
     <div
+      data-paper /* drawn dark already: the platform theme leaves it alone */
       role="region"
       aria-label="Cookie notice"
-      className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-[400px] z-[60] flex items-center gap-3 rounded-2xl bg-[#161f47] px-4 py-3 shadow-[0_18px_44px_-14px_rgba(7,11,26,0.7)] ring-1 ring-[#44528f] print:hidden transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0 starting:translate-y-3 motion-reduce:transition-none"
+      className="fixed bottom-3 left-3 right-3 max-sm:in-data-theme:top-[76px] max-sm:in-data-theme:bottom-auto sm:right-auto sm:max-w-[400px] z-[60] flex items-center gap-3 rounded-2xl bg-[#161f47] px-4 py-3 shadow-[0_18px_44px_-14px_rgba(7,11,26,0.7)] ring-1 ring-[#44528f] print:hidden transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0 starting:translate-y-3 motion-reduce:transition-none"
     >
       <p className="text-[13.5px] leading-snug text-[#c9d4f3]">
         We use only strictly necessary cookies, to sign you in and keep the site secure. No tracking or ads.{" "}
