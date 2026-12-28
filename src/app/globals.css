@@ -546,12 +546,10 @@ body {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* the one curve */
 }
 
-/* Archivo, set a little wide: page titles and the wordmark. Never labels, buttons or data. The face is loaded by
-   components/landing/display-font.ts and put on a root (landing page, auth layout, app shell); anywhere else this falls
-   back to the body face. */
+/* Saira: page titles and the wordmark. Never labels, buttons or data. The face is loaded by
+   components/landing/display-font.ts and put on a root; anywhere else this falls back to the body face. */
 @utility font-display {
   font-family: var(--font-display), var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  font-stretch: 112%;
 }
 
 /* The one dark surface: deep indigo with a soft light from the top. */
@@ -690,56 +688,59 @@ body {
     animation: none;
   }
 }
-/* The public site's dark ground (owner, 28 Dec 2026: "a darker theme maybe of this mentor color"). `night` on a wrapper
-   turns the light palette its pages are written in to the brand's deep indigo: the slate scale is reversed and the pale
-   tints become dark ones, so the pages keep their own markup and words. `paper` inside it goes back to the light palette:
-   a white button, a screenshot, a sheet. Lightest text allowed on a card (#262262): slate-500, 6.4:1. */
+/* The public site's ground (owner's landing design, 28 Dec 2026): deep navy with one lavender. `night` on a wrapper turns
+   the light palette its pages are written in to that scheme: the slate scale is reversed and the pale tints become dark
+   ones, so the pages keep their own markup and words. `paper` inside it goes back to the light palette: a screenshot, a
+   sheet. Lightest text allowed on a card (#161f47): slate-400, 6.6:1. */
 .night {
   --color-slate-900: #ffffff;
-  --color-slate-800: #f1f0fd;
-  --color-slate-700: #dedcf8;
-  --color-slate-600: #c9c7ef;
-  --color-slate-500: #b1aee2;
-  --color-slate-400: #a19ed8;
-  --color-slate-300: #5b56b4;
-  --color-slate-200: #3b3790;
-  --color-slate-100: #302c7a;
-  --color-slate-50: #211e58;
-  --color-indigo-50: #322d82;
-  --color-indigo-100: #433e9e;
-  --color-indigo-200: #4f49b4;
-  --color-violet-50: #3b2a83;
-  --color-violet-100: #51399f;
-  --color-emerald-50: #143f4d;
-  --color-emerald-100: #1c5a5c;
-  --color-emerald-200: #217066;
-  --color-amber-50: #43314f;
-  --color-amber-100: #6a4c4a;
-  --color-rose-50: #462559;
-  --color-rose-100: #6b2f62;
-  --color-sky-50: #1f3a78;
-  --color-sky-100: #2a5296;
-  background-color: #17153f;
-  color: #c9c7ef;
+  --color-slate-800: #eaf0ff;
+  --color-slate-700: #d5def8;
+  --color-slate-600: #c2cdee;
+  --color-slate-500: #b4c0e4;
+  --color-slate-400: #9aa8d4;
+  --color-slate-300: #44528f;
+  --color-slate-200: #2a3768;
+  --color-slate-100: #1b2650;
+  --color-slate-50: #101839;
+  --color-indigo-50: #1b2657;
+  --color-indigo-100: #26317c;
+  --color-indigo-200: #44528f;
+  --color-violet-50: #231f55;
+  --color-violet-100: #2c2766;
+  --color-emerald-50: #0f3440;
+  --color-emerald-100: #154a50;
+  --color-emerald-200: #1d6259;
+  --color-amber-50: #3a2f3a;
+  --color-amber-100: #5e4a3c;
+  --color-rose-50: #3d1f45;
+  --color-rose-100: #5d2a52;
+  --color-sky-50: #17306a;
+  --color-sky-100: #214683;
+  background-color: #070b1a;
+  color: #c2cdee;
 }
-.night .bg-white:not(.paper, .paper *) { background-color: #262262; }
-.night .bg-white\/70:not(.paper, .paper *), .night .bg-white\/80:not(.paper, .paper *) { background-color: rgba(38, 34, 98, 0.8); }
-.night .bg-\[\#FAFAF7\] { background-color: #17153f; }
-.night :is(.bg-\[\#F4F5F8\], .bg-\[\#f3f4fb\], section.bg-white):not(.paper, .paper *) { background-color: #1c1950; }
-.night .bg-brand-gradient { background: linear-gradient(135deg, #302c7a 0%, #4740d4 100%); }
-.night :is(.text-indigo-600, .text-indigo-700):not(.paper, .paper *), .night .hover\:text-indigo-600:hover { color: #a9b4ff; }
-.night .text-indigo-500:not(.paper, .paper *) { color: #98a2ff; }
+.night .bg-white:not(.paper, .paper *) { background-color: #161f47; }
+.night .bg-white\/70:not(.paper, .paper *), .night .bg-white\/80:not(.paper, .paper *) { background-color: rgba(22, 31, 71, 0.8); }
+.night .bg-\[\#FAFAF7\] { background-color: #070b1a; }
+.night :is(.bg-\[\#F4F5F8\], .bg-\[\#f3f4fb\], section.bg-white):not(.paper, .paper *) { background-color: #0c1229; }
+.night .bg-brand-gradient { background: linear-gradient(135deg, #1b2657 0%, #5449b4 100%); }
+/* The one filled button: lavender with navy words. */
+.night .bg-indigo-600:not(.paper, .paper *) { background-color: #a79bff; color: #070b1a; }
+.night .bg-indigo-600.hover\:bg-indigo-700:not(.paper, .paper *):hover { background-color: #c9c1ff; }
+.night :is(.text-indigo-600, .text-indigo-700, .text-indigo-500):not(.paper, .paper *) { color: #a79bff; }
+.night .hover\:text-indigo-600:hover { color: #c9c1ff; }
 .night :is(.text-emerald-600, .text-emerald-700, .text-emerald-500):not(.paper, .paper *) { color: #6ee7b7; }
-.night :is(.text-violet-600, .text-violet-700):not(.paper, .paper *) { color: #c9b8ff; }
-.night :is(.text-amber-600, .text-amber-700, .text-amber-800):not(.paper, .paper *) { color: #fcd34d; }
+.night :is(.text-violet-600, .text-violet-700):not(.paper, .paper *) { color: #c9c1ff; }
+.night :is(.text-amber-600, .text-amber-700, .text-amber-800):not(.paper, .paper *) { color: #ffc46b; }
 .night .text-lime-800:not(.paper, .paper *) { color: #bef264; }
 .night :is(.text-rose-600, .text-rose-700):not(.paper, .paper *) { color: #fda4af; }
 .night :is(.text-sky-600, .text-sky-700):not(.paper, .paper *) { color: #7dd3fc; }
 /* Pale text the pages already set on their own dark bands: the same names as the tints above, so it is put back here. */
-.night :is([class~="text-indigo-50"], [class*="text-indigo-50/"], [class*="text-indigo-100"], [class*="text-indigo-200"]):not(.paper, .paper *) { color: #d5d5fb; }
+.night :is([class~="text-indigo-50"], [class*="text-indigo-50/"], [class*="text-indigo-100"], [class*="text-indigo-200"]):not(.paper, .paper *) { color: #d5def8; }
 .night :is([class*="text-emerald-100"], [class*="text-emerald-200"]):not(.paper, .paper *) { color: #a7f3d0; }
-.night .focus-ring:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
-.night ::selection { background: #a9b4ff; color: #17153f; }
+.night .focus-ring:focus-visible { outline: 3px solid #ffc46b; outline-offset: 3px; }
+.night ::selection { background: #a79bff; color: #070b1a; }
 .night .paper {
   --color-slate-900: #0f172a;
   --color-slate-800: #1e293b;

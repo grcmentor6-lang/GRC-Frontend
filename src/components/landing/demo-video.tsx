@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 
-// The landing page's demo video. Browsers refuse to autoplay a video with sound, so it starts muted when it
+// The demo video on the landing and Features pages. Browsers refuse to autoplay a video with sound, so it starts muted when it
 // scrolls into view (its captions are burned in, so it reads without sound) and "Turn sound on" restarts it
 // from the beginning with sound. Reduced motion: no autoplay, the play button is there.
 export function DemoVideo() {
@@ -31,7 +31,7 @@ export function DemoVideo() {
   };
 
   return (
-    <div className="relative mx-auto max-w-[960px] overflow-hidden rounded-2xl bg-[#F1EFFC] ring-1 ring-slate-200 shadow-[0_24px_60px_-28px_rgba(79,70,229,0.55)]">
+    <div className="relative mx-auto max-w-[1100px] overflow-hidden rounded-[28px] bg-[#F2EFFE] ring-1 ring-[#6A74B8]/40 shadow-[0_0_110px_-20px_rgba(167,155,255,0.6)]">
       <video
         ref={ref}
         className="block aspect-video w-full"
@@ -48,7 +48,7 @@ export function DemoVideo() {
         <button
           type="button"
           onClick={soundOn}
-          className="focus-ring absolute right-2 top-2 sm:right-4 sm:top-4 inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-10 px-3 sm:px-4 rounded-lg sm:rounded-xl paper bg-slate-900/85 text-white text-[12px] sm:text-[13.5px] font-semibold tracking-tight hover:bg-slate-900 active:scale-[0.98] transition-[background-color,transform]"
+          className="focus-ring absolute right-2 top-2 sm:right-4 sm:top-4 inline-flex items-center gap-1.5 sm:gap-2 h-8 sm:h-10 px-3 sm:px-4 rounded-xl sm:rounded-[14px] bg-[#070B1A]/90 text-white text-[12px] sm:text-[13.5px] font-semibold tracking-tight hover:bg-[#1B2657] active:scale-[0.98] transition-[background-color,transform]"
         >
           <Icon name="play" size={14} /> Turn sound on
         </button>

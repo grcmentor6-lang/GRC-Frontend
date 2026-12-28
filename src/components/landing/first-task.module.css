@@ -1,0 +1,183 @@
+/* "This is your first task": F1.1 played on a small desk. The panel is the platform's own light paper. */
+.steps {
+  margin-top: 24px;
+  font-size: 18px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  color: #b4c0e4;
+  transition: color 0.3s ease;
+}
+.steps i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #26326a;
+  color: #fff;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 0.3s ease, color 0.3s ease, transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.steps [data-at] i {
+  background: #a79bff;
+  color: #070b1a;
+}
+.steps [data-at="now"] {
+  color: #fff;
+  font-weight: 600;
+}
+.steps [data-at="now"] i {
+  transform: scale(1.14);
+}
+.desk {
+  position: relative;
+  container-type: inline-size;
+  height: max(556px, calc(765px - 30vw));
+  border-radius: 24px;
+  background: #fff;
+  color: #16152b;
+  font-size: 15px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #44528f, 0 0 90px -10px rgba(167, 155, 255, 0.65);
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+  padding: 0 20px;
+  background: #16152b;
+  color: #fff;
+}
+.view {
+  padding: 0 20px;
+  animation: view 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes view {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+.row {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+  border-top: 1px solid #dde0f2;
+}
+.val {
+  padding: 4px 12px;
+  border-radius: 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  transition: background-color 0.35s ease;
+}
+.val span {
+  display: inline-block;
+  animation: typed 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes typed {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.bad {
+  background: #ffe1b8;
+}
+.good {
+  background: #c9f2dc;
+}
+.check {
+  flex: none;
+  padding: 11px 18px;
+  border-radius: 12px;
+  background: #4733e6;
+  color: #fff;
+  font-weight: 600;
+  transition: background-color 0.3s ease;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 10px;
+  padding: 12px 16px;
+  border: 2px solid #c5cae6;
+  border-radius: 16px;
+  background: #fff;
+  color: #16152b;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.opt:active {
+  transform: scale(0.98);
+}
+.opt[aria-pressed="true"] {
+  border-color: #16152b;
+}
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  transform: translate(var(--x), var(--y));
+  transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.3s ease;
+}
+/* The click: a ring where the pointer lands. */
+.cursor i {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid #4733e6;
+  opacity: 0;
+  animation: click 0.5s 0.75s ease-out;
+}
+@keyframes click {
+  from {
+    opacity: 0.9;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .opt:not([aria-pressed="true"]):hover {
+    border-color: #7f72d8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view,
+  .val span,
+  .cursor i {
+    animation: none;
+  }
+  .steps li,
+  .steps i,
+  .cursor,
+  .opt {
+    transition: none;
+  }
+}

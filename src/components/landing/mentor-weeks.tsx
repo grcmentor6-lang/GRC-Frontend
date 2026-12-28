@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import site from "./site.module.css";
 import s from "./mentor-weeks.module.css";
 
-/** The 12 weeks as a path of blocks, four to a session. They light week by week when the section is reached, and each
- *  fourth one, green, rises with a call window on it. Pointing at or tapping a session goes to it. The words are always
- *  all there; with reduced motion or no script the path is simply finished. */
+/** The 12 weeks as a string of lights over three cards, four to a session. They come on week by week when the section is
+ *  reached, and at each fourth one a call opens: its card lifts and two people light up on it. Pointing at or tapping a
+ *  card goes to it. The words are always all there; with reduced motion or no script the string is simply lit. */
 export function MentorWeeks({ sessions }: { sessions: [string, string, string][] }) {
   const [week, setWeek] = useState(12);
   const ref = useRef<HTMLOListElement>(null);
@@ -17,7 +18,7 @@ export function MentorWeeks({ sessions }: { sessions: [string, string, string][]
     let running = false;
     const step = (w: number) => {
       setWeek(w);
-      if (w < 12) timer.current = setTimeout(() => step(w + 1), w && w % 4 === 0 ? 1700 : 300);
+      if (w < 12) timer.current = setTimeout(() => step(w + 1), w && w % 4 === 0 ? 1500 : 260);
     };
     const io = new IntersectionObserver(
       ([e]) => {
@@ -37,30 +38,15 @@ export function MentorWeeks({ sessions }: { sessions: [string, string, string][]
       {sessions.map(([label, title, body], i) => {
         const end = (i + 1) * 4;
         return (
-          <li key={label} className={s.part} data-now={week === end || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && go(end)} onClick={() => go(end)}>
-            <div aria-hidden className={s.view} style={{ "--part": i } as React.CSSProperties}>
-              <div className={s.deck}>
-                {[end - 3, end - 2, end - 1, end].map((w) => (
-                  <div key={w} className={`${s.block} ${w === end ? s.call : ""}`} data-at={w === week ? "now" : w < week ? "done" : undefined}>
-                    <i className={s.left} /><i className={s.right} /><i className={s.top} />
-                    <b className={s.front}>{w}</b>
-                    {w === end && (
-                      <span className={s.screen}>
-                        <span><Icon name="user" size={24} /></span>
-                        <span><Icon name="user" size={24} /></span>
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
+          <li key={label} data-now={week === end || undefined} data-met={week >= end || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && go(end)} onClick={() => go(end)}>
+            <div aria-hidden className={s.string}>
+              {[end - 3, end - 2, end - 1].map((w) => <span key={w} className={s.week} data-on={w <= week || undefined}>{w}</span>)}
+              <span className={s.call}><i><Icon name="user" size={22} /></i><i><Icon name="user" size={22} /></i></span>
             </div>
-            <div className="flex gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-700 text-white text-[15px] font-semibold tabular-nums">{i + 1}</span>
-              <div className="min-w-0">
-                <h3 className="text-[17px] font-semibold tracking-tight text-slate-900">{title}</h3>
-                <div className="mt-0.5 font-mono text-[12px] font-semibold uppercase tracking-[0.06em] text-emerald-700">After {label}</div>
-                <p className="mt-2 text-[14px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{body}</p>
-              </div>
+            <div data-glow className={`${site.panel} ${s.card}`}>
+              <div className={`${site.num} !text-[34px]`}>{label}</div>
+              <h3 className={`${site.h3} mt-2.5`}>{title}</h3>
+              <p className="mt-1.5 text-[#C2CDEE]" style={{ textWrap: "pretty" }}>{body}</p>
             </div>
           </li>
         );

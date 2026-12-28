@@ -1,0 +1,22 @@
+// From the owner's grcmentor-team-page.html (17 Dec 2026). Photo = public/team/<slug>.jpg, 440px square.
+export const TEAM: [slug: string, name: string, role: string][] = [
+  ["ashish", "Ashish Sharma", "Founder"],
+  ["subeer", "Subeer Mishra", "Head Compliance"],
+  ["abdu", "Abdu Nafih", "Consultant"],
+  ["rohit", "Rohit Sehrawat", "Assurance Service Lead"],
+  ["arsh", "Arsh Mittal", "AI Engineer Lead"],
+  ["yash", "Yash Rohatgi", "CX Products Lead"],
+  ["asha", "Asha Singh", "GTM Lead"],
+  ["priyanshi", "Priyanshi Arora", "Product specialist"],
+  ["khushi", "Khushi", "Product specialist"],
+  ["anshul", "Anshul Chutani", "AI Engineer"],
+  ["shivraj", "Shivraj Choudhary", "AI Engineer"],
+  ["sakshi", "Sakshi Vanjare", "System Engineer"],
+  ["bharti", "Bharti Mali", "Software Engineer"],
+  ["ritika", "Ritika Bhikonde", "System Engineer"],
+  ["dikshika", "Dikshika Manker", "System Engineer"],
+  ["neha", "Neha Alapati", "AI Developer"],
+  ["anmol", "Anmol Gupta", "VAPT Engineer"],
+  ["miriam", "Miriam", "Sales"],
+  ["khder", "Khder", "Sales"],
+];

@@ -1,154 +1,108 @@
-/* The mentor section's 12 weeks (mentor-weeks.tsx). Blocks sink into the panel (#262262): their sides fade to it. */
 .path {
   display: grid;
-  gap: 34px;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 28px 20px;
+  margin-top: 40px;
 }
-.view {
-  height: 222px;
-  margin-bottom: 14px;
-  perspective: 1100px;
-  clip-path: inset(-20px -40px 0);
-}
-.deck {
-  --deep: 72px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  height: 100%;
-  padding-top: 112px;
-  transform-style: preserve-3d;
-  transform: rotateX(-27deg);
-}
-.block {
-  --face: #38338e;
-  --lit: #4c46ad;
+.string {
   position: relative;
-  height: 104px;
-  transform-style: preserve-3d;
-  transform: translateY(26px);
-  transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 12px 0 14px;
 }
-.block[data-at] {
-  --face: #5048c9;
-  --lit: #7d76f2;
-  transform: translateY(12px);
-}
-.block[data-at="now"] {
-  transform: translateY(0);
-}
-.call {
-  --face: #0b5f55;
-  --lit: #137a68;
-}
-.call[data-at] {
-  --face: #047857;
-  --lit: #34d399;
-  transform: translateY(-4px);
-}
-.call[data-at="now"] {
-  transform: translateY(-24px);
-}
-.front,
-.left,
-.right,
-.top {
+/* The wire the weeks hang on, from this card into the next. */
+.string::before {
+  content: "";
   position: absolute;
-  display: block;
-  background: linear-gradient(180deg, var(--face), #262262 82%);
-}
-.front {
-  inset: 0;
-  padding-top: 11px;
-  text-align: center;
-  font-size: 19px;
-  font-weight: 600;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-  transform: translateZ(calc(var(--deep) / 2));
-}
-.top {
   left: 0;
-  right: 0;
-  top: calc(var(--deep) / -2);
-  height: var(--deep);
-  background: var(--lit);
-  transform: rotateX(90deg);
+  right: -20px;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 3px;
+  background: #26326a;
 }
-.left,
-.right {
-  top: 0;
-  bottom: 0;
-  width: var(--deep);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--face) 76%, #17153f), #262262 82%);
+.path > li:last-child .string::before {
+  right: 40px;
 }
-.left {
-  left: calc(var(--deep) / -2);
-  transform: rotateY(-90deg);
-}
-.right {
-  right: calc(var(--deep) / -2);
-  transform: rotateY(90deg);
-}
-/* The call: a window with two people in it, folded down on its block until its week comes. */
-.screen {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  width: 108px;
-  height: 66px;
-  margin-left: -54px;
-  padding: 5px;
-  border-radius: 7px;
-  background: #fff;
-  opacity: 0;
-  transform-origin: 50% 100%;
-  transform: translateZ(-6px) rotateX(-84deg);
-  transition: transform 520ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.screen > span {
+.week {
+  position: relative;
   display: grid;
   place-items: center;
-  border-radius: 4px;
-  background: #dcdcfb;
-  color: #3f38b8;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #1b2650;
+  color: #b4c0e4;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.screen > span + span {
-  background: #a7f3d0;
-  color: #065f46;
+.week[data-on] {
+  background: #5449b4;
+  color: #fff;
+  box-shadow: 0 0 18px 2px rgba(167, 155, 255, 0.45);
+  transform: scale(1.06);
 }
-.call[data-at] .screen {
-  opacity: 1;
-  transform: translateZ(-6px) rotateX(12deg) scale(0.86);
+/* The fourth: a call with two people on it. */
+.call {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 20px;
+  background: #1b2650;
+  transform-origin: 50% 50%;
+  transition: background-color 0.35s ease, box-shadow 0.35s ease, transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.call[data-at="now"] .screen {
-  transform: translateZ(-6px) rotateX(20deg);
+.call i {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 15px;
+  background: #26326a;
+  color: #9aa8d4;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
-@media (min-width: 64rem) {
-  .screen {
-    width: 124px;
-    height: 74px;
-    margin-left: -62px;
+[data-met] > .string .call i {
+  background: #5449b4;
+  color: #fff;
+}
+[data-now] > .string .call {
+  background: #a79bff;
+  box-shadow: 0 0 40px 4px rgba(167, 155, 255, 0.6);
+  transform: scale(1.14);
+}
+[data-now] > .string .call i {
+  background: #070b1a;
+  color: #c9c1ff;
+}
+.card {
+  height: calc(100% - 78px);
+  margin-top: 14px;
+  padding: 26px 28px 30px;
+  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.35s ease;
+}
+[data-now] > .card {
+  background: #26317c;
+  transform: translateY(-6px);
+}
+@media (max-width: 640px) {
+  .card {
+    height: auto;
   }
-  .path {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-  }
-  .part {
-    padding-right: 30px;
-  }
-  /* One vanishing point for all three parts, so the twelve read as one path. */
-  .view {
-    margin-right: -22px;
-    perspective-origin: calc(150% - var(--part) * 100%) 50%;
+  .string::before {
+    right: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .block,
-  .screen {
+  .week,
+  .call,
+  .call i,
+  .card {
     transition: none;
   }
 }

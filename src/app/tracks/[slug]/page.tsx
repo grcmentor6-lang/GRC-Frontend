@@ -242,7 +242,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             </div>
           </section>
 
-          <MentorBand className="bg-[#FAFAF7] pb-20" />
+          <MentorBand />
 
           {/* What you'll get */}
           <section className="bg-white border-y border-slate-200/60">

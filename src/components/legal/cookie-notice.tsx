@@ -35,18 +35,18 @@ export function CookieNotice() {
     <div
       role="region"
       aria-label="Cookie notice"
-      className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-[400px] z-[60] flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.35)] ring-1 ring-slate-200 print:hidden"
+      className="fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-[400px] z-[60] flex items-center gap-3 rounded-2xl bg-[#161f47] px-4 py-3 shadow-[0_18px_44px_-14px_rgba(7,11,26,0.7)] ring-1 ring-[#44528f] print:hidden transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0 starting:translate-y-3 motion-reduce:transition-none"
     >
-      <p className="text-[13.5px] leading-snug text-slate-600">
+      <p className="text-[13.5px] leading-snug text-[#c9d4f3]">
         We use only strictly necessary cookies, to sign you in and keep the site secure. No tracking or ads.{" "}
-        <Link href="/cookies" className="font-medium text-indigo-600 underline underline-offset-2">
+        <Link href="/cookies" className="font-medium text-white underline underline-offset-2">
           Cookie Policy
         </Link>
       </p>
       <button
         type="button"
         onClick={ok}
-        className="focus-ring shrink-0 h-9 rounded-lg bg-slate-900 px-4 text-[13px] font-semibold text-white hover:bg-slate-700"
+        className="focus-ring shrink-0 h-9 rounded-[12px] bg-[#a79bff] px-4 text-[13px] font-semibold text-[#070b1a] transition-[background-color,transform] duration-150 hover:bg-[#c9c1ff] active:scale-[0.97]"
       >
         OK
       </button>
