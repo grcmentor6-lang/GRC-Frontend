@@ -29,7 +29,7 @@ function Wordmark({ onClick, className = "" }: { onClick?: () => void; className
   return (
     <Link href="/app" onClick={onClick} aria-label="grcmentor, dashboard" className={`focus-ring flex items-baseline rounded-md px-2 text-[18px] font-semibold tracking-[-0.02em] text-[var(--frame-ink)] no-underline lg:text-[23px] ${className}`}>
       grc<span className="text-indigo-600">mentor</span>
-      <span aria-hidden className="ml-1 h-1.5 w-1.5 self-center rounded-full bg-[var(--accent)]" />
+      <span aria-hidden className="ml-[3px] h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
     </Link>
   );
 }
@@ -49,11 +49,11 @@ function DashSidebar({
   const isActive = (href: string) => (href === "/app" ? pathname === "/app" : pathname.startsWith(href));
   // Labels are hidden only on desktop when collapsed; the mobile drawer is always full width.
   const hideWhenCollapsed = collapsed ? "md:hidden" : "";
-  // The certificate link is greyed out until the certificate is issued; it still opens, to show what is left.
-  const [certIssued, setCertIssued] = useState(true);
+  // The certificate is a goal, not a closed door: its item reads like the others and carries how far along it is.
+  const [cert, setCert] = useState<{ issued: boolean; done: number; total: number } | null>(null);
   useEffect(() => {
     let live = true;
-    certificateApi.mine().then((c) => live && setCertIssued(c.status !== "preview")).catch(() => {});
+    certificateApi.mine().then((c) => live && setCert({ issued: c.status === "issued", done: c.tasksDone, total: c.tasksTotal })).catch(() => {});
     return () => {
       live = false;
     };
@@ -84,7 +84,7 @@ function DashSidebar({
       <nav data-tour="nav" aria-label="Main" className={`flex min-h-0 flex-1 flex-col justify-between gap-0.5 overflow-y-auto pb-3 pt-1 ${collapsed ? "px-3 md:px-2.5" : "px-3"}`}>
         {DASH_NAV.map((item) => {
           const active = isActive(item.href);
-          const dim = item.id === "certificate" && !certIssued && !active;
+          const goal = item.id === "certificate" && cert && (cert.issued || cert.total > 0) ? cert : null;
           return (
             <Fragment key={item.id}>
               {item.group && (
@@ -98,16 +98,22 @@ function DashSidebar({
                 onClick={closeMobile}
                 data-tour={`nav-${item.id}`}
                 aria-current={active ? "page" : undefined}
-                title={item.soon ? `${item.label}, coming soon` : dim ? `${item.label}: not issued yet` : item.label}
+                title={item.soon ? `${item.label}, coming soon` : goal ? `${item.label}: ${goal.issued ? "issued" : `${goal.done} of ${goal.total} tasks submitted`}` : item.label}
                 /* The items share the menu's full height: never under 44px (36px with a mouse, then the menu scrolls), never over 76px. */
                 className={`stage-press focus-ring relative flex max-h-[76px] min-h-11 flex-1 shrink-0 items-center gap-3.5 rounded-lg px-3 text-[16px] no-underline md:min-h-9 md:[@media(min-height:760px)]:text-[19px] ${collapsed ? "md:justify-center md:px-0" : ""} ${
-                  active ? "bg-[var(--frame-active)] font-medium text-[var(--frame-ink)]" : dim ? "text-[#8283a3] hover:bg-[var(--frame-hover)]" : "text-[var(--frame-dim)] hover:bg-[var(--frame-hover)] hover:text-[var(--frame-ink)]"
+                  active ? "bg-[var(--frame-active)] font-medium text-[var(--frame-ink)]" : "text-[var(--frame-dim)] hover:bg-[var(--frame-hover)] hover:text-[var(--frame-ink)]"
                 }`}
               >
                 {/* Where you are: the mark the landing page's bar puts under its current section, turned on its side. */}
                 {active && <span aria-hidden className="absolute -left-3 top-1/2 h-1/2 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent)] md:-left-2.5" />}
                 <Icon name={item.icon} size={21} strokeWidth={1.7} className={`shrink-0 md:[@media(min-height:760px)]:h-[26px] md:[@media(min-height:760px)]:w-[26px] ${active ? "text-indigo-600" : ""}`} />
                 <span className={`min-w-0 flex-1 truncate ${hideWhenCollapsed}`}>{item.label}</span>
+                {goal && (
+                  <span className={`ml-auto shrink-0 rounded-md px-1.5 text-[12px] font-medium leading-5 tabular-nums ${goal.issued ? "bg-emerald-600 text-white" : "bg-white text-[var(--frame-ink)]"} ${hideWhenCollapsed}`}>
+                    {goal.issued ? "Issued" : `${goal.done}/${goal.total}`}
+                    {!goal.issued && <span className="sr-only"> tasks submitted</span>}
+                  </span>
+                )}
                 {item.badge && <span className={`ml-auto shrink-0 rounded-md bg-white px-1.5 font-mono text-[12px] font-medium text-[var(--frame-ink)] ${hideWhenCollapsed}`}>{item.badge}</span>}
               </Link>
             </Fragment>

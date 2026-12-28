@@ -105,7 +105,7 @@ function CertStage({ children, dep }: { children: React.ReactNode; dep: string }
   }, [dep]);
 
   return (
-    <div ref={stageRef} className="relative w-full overflow-hidden">
+    <div ref={stageRef} className="relative mx-auto w-full max-w-[1000px] overflow-hidden">
       <div ref={sheetRef} className="shadow-[0_1px_2px_rgba(15,23,42,0.04),0_30px_80px_-32px_rgba(15,23,42,0.30)]">{children}</div>
     </div>
   );

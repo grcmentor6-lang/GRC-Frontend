@@ -59,7 +59,7 @@ function Lines({ x, y, lines, size, lh, anchor, fill, weight }: {
 }
 
 /** The wordmark as the app's sidebar draws it (app-shell.tsx): slate "grc", indigo "mentor", indigo dot. */
-const MARK = { x: 60, y: 84, size: 36, weight: 600, spacing: -0.72, grc: "#0f172a", mentor: "#4f46e5", dot: "#6366f1", gap: 8.5, r: 6.3, rise: 8 };
+const MARK = { x: 60, y: 84, size: 36, weight: 600, spacing: -0.72, grc: "#0f172a", mentor: "#4f46e5", dot: "#6366f1", gap: 5, r: 4.6, rise: 4.6 };
 
 function Wordmark() {
   const text = useRef<SVGTextElement>(null);
