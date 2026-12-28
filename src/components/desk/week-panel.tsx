@@ -127,10 +127,12 @@ export function WeekTimeline({ week, onWeek, fit }: { week: number; onWeek: (n: 
 /*
  * The left column, after the owner's sidebar design (docs/redesign-guide/sidebar.html): white, airy,
  * sections named by small uppercase labels rather than bands; the week overview a soft indigo card;
- * tasks as rows split by faint rules; the programme's tally at the foot.
+ * each group and each task row split by a rule; the programme's tally at the foot.
  */
 // font-sans: the design sets these labels in the sans, not the register voice's mono (globals.css).
 const label = "font-sans text-[11px] font-semibold uppercase tracking-[0.09em] text-[#6B7280]";
+// A group's name sits between two rules, so where one group ends and the next starts is drawn, not guessed (owner, 28 Dec 2026).
+const group = "border-y border-[#DDE1E8] bg-[#FAFAFB] px-5 py-2.5";
 const Dot = () => <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-[#C4C8D0]" aria-hidden />;
 
 /** The left column: the week and its tasks first, then the long view. */
@@ -149,7 +151,7 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white">
-      <div className="flex shrink-0 items-center justify-between pb-2.5 pl-5 pr-2.5 pt-3">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#DDE1E8] py-2 pl-5 pr-2.5">
         <h2 className={`${label} text-[12px] text-[#111827]`}>Week {week}</h2>
         <button
           type="button"
@@ -163,7 +165,7 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="px-3 pb-1.5">
+        <div className="px-3 py-2">
           <button
             type="button"
             onClick={onOverview}
@@ -183,8 +185,8 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
           </button>
         </div>
 
-        <h3 className={`${label} px-5 pb-1 pt-5`}>Tasks</h3>
-        <ul className="divide-y divide-[#F0F1F4]">
+        <h3 className={`${label} ${group}`}>Tasks</h3>
+        <ul>
           {tasks.map((t) => {
             const here = t.id === taskId;
             const st = taskStatus(progress, t);
@@ -192,7 +194,7 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
             const d = isOpen(t.week) ? due(plan.find((x) => x.id === t.id)!) : null;
             const gate = taskLock(t.id);
             return (
-              <li key={t.id} data-task-gate={gate ?? undefined} title={gate ? `Opens once you submit ${gate}` : undefined}>
+              <li key={t.id} className="border-[#DDE1E8] not-last:border-b" data-task-gate={gate ?? undefined} title={gate ? `Opens once you submit ${gate}` : undefined}>
                 <button
                   type="button"
                   onClick={() => {
@@ -231,8 +233,8 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
 
         {w.kc && (
           <>
-            <h3 className={`${label} px-5 pb-1 pt-5`}>Before the week closes</h3>
-            <ul className="pb-3.5 text-[14px] text-[#6B7280]">
+            <h3 className={`${label} ${group}`}>Before the week closes</h3>
+            <ul className="border-b border-[#DDE1E8] text-[14px] text-[#6B7280]">
               {/* The week's test: one line, the exam's name in an exam week (it was listed twice, as "Knowledge check FGE" and
                   as the exam). It opens the check as the desk's screen (#KC-01); before the week's tasks are submitted the
                   screen says which ones it waits for. */}
@@ -246,7 +248,7 @@ export function WeekPanel({ week, taskId, overview, onOverview, onCollapse }: { 
         )}
       </div>
 
-      <section aria-labelledby="programme" className="shrink-0 border-t border-[#E8EAEF] bg-[#FAFAFB] px-5 pb-5 pt-4">
+      <section aria-labelledby="programme" className="shrink-0 border-t border-[#DDE1E8] bg-[#FAFAFB] px-5 pb-5 pt-4">
         <div className="flex items-baseline justify-between">
           <h2 id="programme" className="text-[13.5px] font-semibold text-[#111827]">Your programme</h2>
           <span className="text-[20px] font-bold tabular-nums tracking-[-0.02em] text-[#111827]">{pct}%</span>
