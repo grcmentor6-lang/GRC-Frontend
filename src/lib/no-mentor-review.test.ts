@@ -25,7 +25,7 @@ assert.ok(!/most of all|"SOC 2", "GDPR"/.test(landing), "landing lists standards
 assert.match(landing, /GRC 301 and GRC 501/);
 const tracks = read("src/app/tracks/[slug]/page.tsx");
 assert.ok(!/three simulated|AA-00\d|CIS Controls v8|NIST CSF/.test(tracks), "tracks page still describes the old engagements");
-assert.match(tracks, /Corvane/);
+// Public copy names no organisation since f1313ce (each learner sees their own), so the old "names Corvane" check is gone.
 assert.doesNotMatch(tracks + readFileSync("src/app/page.tsx", "utf8"), /GlobalConnect|LearnTech/, "public pages use the fictional public names");
 assert.match(read("src/lib/billing.ts"), /25 tasks/);
 console.log("no-mentor-review: ok");
