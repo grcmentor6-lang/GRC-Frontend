@@ -35,16 +35,13 @@ function WeekConfetti({ week }: { week: number }) {
   const { user } = useAuth();
   // Decided once, when the line first shows, per learner and kept with their record (progress `guides`): the desk this
   // is drawn on mounts only once that record has loaded.
-  const [on, setOn] = useState(() => {
-    const k = `grc101.week-done.W${week}`;
-    if (!user?.email || seen(user.email, k)) return false;
-    markSeen(user.email, k);
-    return true;
-  });
+  const email = user?.email, k = `grc101.week-done.W${week}`;
+  const [on, setOn] = useState(() => !!email && !seen(email, k));
   useEffect(() => {
+    if (email) markSeen(email, k); // after the draw: it writes the learner's record, which other parts of the desk show
     const t = setTimeout(() => setOn(false), 2600);
     return () => clearTimeout(t);
-  }, []);
+  }, [email, k]);
   if (!on) return null;
   const hues = ["#4338CA", "#16A34A", "#F59E0B", "#DB2777", "#0EA5E9"];
   return (
@@ -440,6 +437,7 @@ export function TestDock({ id, folded, onFold }: { id: string; folded: boolean; 
                   data-kc-jump={i + 1}
                   aria-label={`Question ${i + 1}, ${done ? "answered" : "not answered"}`}
                   onClick={(e) => jump(i + 1, e.currentTarget)}
+                  data-kc-answered={done || undefined}
                   className={`grid h-6 min-w-6 place-items-center rounded px-1 text-[11.5px] font-bold tabular-nums ${done ? "bg-white text-[#1E1B4B]" : "border border-white/30 text-[#C7D2FE] hover:bg-white/10"} ${press}`}
                 >
                   {i + 1}
