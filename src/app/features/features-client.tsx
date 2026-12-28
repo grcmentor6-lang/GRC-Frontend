@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import m from "@/components/landing/site-motion.module.css";
+import s from "@/components/landing/site.module.css";
 import { MethodMedal } from "@/components/badges/method-medal";
 import { DemoVideo } from "@/components/landing/demo-video";
 import { BADGES, CAPSTONE, DIST_AVG, DIST_MIN, PASS } from "@/lib/desk/badges";
@@ -89,12 +89,11 @@ export function FeaturesBody({ ctaHref }: { ctaHref: string }) {
 
   return (
     <div ref={ref} className="fp relative">
-      <div aria-hidden className={`pointer-events-none !h-[560px] ${m.ruled}`} />
       <main className="relative">
         <div dangerouslySetInnerHTML={{ __html: hero }} />
         {/* The demo video, where the file's screenshot slideshow was (owner, 18 Dec 2026). */}
-        <section className="wrap" style={{ maxWidth: 1088, paddingTop: 36 }}>
-          <div className={m.lid}><DemoVideo /></div>
+        <section className="wrap film">
+          <div className={s.lid}><DemoVideo /></div>
         </section>
         <div dangerouslySetInnerHTML={{ __html: rest }} />
       </main>
@@ -143,12 +142,12 @@ function BadgeExplorer() {
         ))}
         <div className="cap-row">
           <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ flex: "none", background: "#fff", borderRadius: 8, padding: 3, display: "grid" }}><MethodMedal badge={CAPSTONE} state="earned" size={34} /></span>
+            <span style={{ flex: "none", background: "#fff", borderRadius: 12, padding: 4, display: "grid" }}><MethodMedal badge={CAPSTONE} state="earned" size={34} /></span>
             <span><b>{CAPSTONE.name}</b>Capstone, awarded automatically when all {BADGES.length} badges are earned.</span>
           </span>
         </div>
       </div>
-      <div className="ex-detail" role="tabpanel" aria-live="polite">
+      <div className="ex-detail" data-glow role="tabpanel" aria-live="polite">
         <div key={b.code} className="fadeup">
           <div style={{ display: "flex", gap: 18, alignItems: "flex-start" }}>
             <MethodMedal badge={b} state="earned" size={84} />
