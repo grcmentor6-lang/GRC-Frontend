@@ -12,6 +12,7 @@ import { Phases } from "@/components/landing/phases";
 import { RiskMatrix } from "@/components/landing/risk-matrix";
 import { SiteFx } from "@/components/landing/site-fx";
 import { TeamGrid } from "@/components/landing/team-grid";
+import { Folders, WeekBar } from "@/components/landing/stages";
 import { Town } from "@/components/landing/town";
 import { Close, Hero } from "@/components/landing/vault";
 import s from "@/components/landing/site.module.css";
@@ -33,13 +34,6 @@ const WORRIES: [string, string][] = [
   ["\u201cWhich of these keywords actually matter?\u201d", "ISO 27001, SOC 2, risk register, audit evidence, control testing, vendor risk, SoA, Annex A."],
 ];
 
-const STAGES: { name: string; weeks: string; bg: string; ink?: string }[] = [
-  { name: "Foundation", weeks: "Weeks 1 and 2. Foundation exam in week 2.", bg: "#2C2766" },
-  { name: "Policy, roles, risk, the SoA and support", weeks: "Weeks 3 to 6. Mentor call after week 4.", bg: "#5449B4" },
-  { name: "Controls, audit and certification readiness", weeks: "Weeks 7 to 12. Mentor calls after weeks 8 and 12, final exam in week 12.", bg: "#A79BFF", ink: "#070B1A" },
-];
-/** The three blocks of GRC 101, as on its own page: the folders in its card. */
-const BLOCKS: [string, string, number][] = [["Weeks 1–2", "Foundation and the baseline gap", 5], ["Weeks 3–6", "Policy, roles, risk, the SoA and support", 8], ["Weeks 7–12", "Controls, audit and certification readiness", 12]];
 const COUNTS: [string, string][] = [["25", "tasks"], ["216", "checked steps"], ["113", "judgement calls"], ["93", "Annex A controls"]];
 const POINTS: [string, string][] = [
   ["Real-world task experience", "Join a Group GRC Office and work for a simulated BPO that runs call centres from Manila: real files, inboxes, registers and policies, not slides."],
@@ -132,16 +126,7 @@ function Program() {
         </div>
       </div>
       <div className={s.wrap} style={{ paddingTop: 24 }}>
-        <div className={s.weeks}>
-          <div aria-hidden className={s.lin} />
-          <div className={s.bars}>
-            {STAGES.map((x) => <div key={x.name} style={{ background: x.bg, color: x.ink }}>{x.name}<small>{x.weeks}</small></div>)}
-          </div>
-          <div aria-hidden className={`${s.ticks} font-display`}>{Array.from({ length: 12 }, (_, n) => <div key={n}>{n + 1}</div>)}</div>
-          <div className={`${s.ticks} text-[#B4C0E4]`} style={{ marginTop: 4 }}>
-            <div style={{ gridColumn: "1 / span 2" }}>Foundation exam</div><div style={{ gridColumn: "3 / span 2" }}>Mentor call</div><div style={{ gridColumn: "7 / span 2" }}>Mentor call</div><div style={{ gridColumn: "10 / span 3" }}>Final exam and mentor call</div>
-          </div>
-        </div>
+        <WeekBar />
         <dl className={s.counts}>
           {COUNTS.map(([n, what]) => <div key={what} className="flex flex-col-reverse justify-end"><dt className="mt-1.5 text-[18px]">{what}</dt><dd data-count className={s.num}>{n}</dd></div>)}
         </dl>
@@ -170,11 +155,7 @@ function Tracks() {
               <AccountLink href={CTA_HREF} className={`${s.btn} ${s.dark}`}>{WAITLIST_MODE ? "Enrol now" : "Start GRC 101"}</AccountLink>
               <Link href="/tracks/grc-101" className={s.link}>Know more</Link>
             </div>
-            <ul className={s.files}>
-              {BLOCKS.map(([weeks, title, tasks], n) => (
-                <li key={weeks} style={i(n)}><div><span className="text-[#C9C1FF]">{weeks}</span><b>{title}</b><span className="text-[#C9D4F3]">{tasks} tasks</span></div></li>
-              ))}
-            </ul>
+            <Folders />
           </div>
           <div className={s.later}>
             {LATER.map(([code, who, body], n) => (

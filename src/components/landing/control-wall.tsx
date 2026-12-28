@@ -29,15 +29,15 @@ export function ControlWall({ themes }: { themes: WallTheme[] }) {
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-6">
       <div className="max-lg:contents">
-        <div aria-live="polite" className={`${w.read} min-h-[118px] rounded-xl bg-white px-5 py-4 ring-1 ring-slate-200`}>
-          <p className="font-mono text-[15px] font-semibold text-indigo-600">A.{now.ref}</p>
-          <p key={now.ref} className={`${w.said} mt-1 text-[18px] font-semibold leading-snug tracking-[-0.01em] text-slate-900`}>{now.title}</p>
+        <div aria-live="polite" className={`${w.read} min-h-[124px] rounded-[24px] bg-[#161F47] px-6 py-5`}>
+          <p className="font-display text-[26px] font-semibold leading-tight text-[#A79BFF]">A.{now.ref}</p>
+          <p key={now.ref} className={`${w.said} mt-1 text-[19px] font-semibold leading-snug text-white`}>{now.title}</p>
         </div>
-        <ul className="divide-y lg:mt-5 divide-slate-200">
+        <ul className="lg:mt-4 divide-y divide-[#33407A]">
           {themes.map((t, i) => (
-            <li key={t.name} className="flex items-baseline justify-between gap-4 py-2.5">
-              <span className={`text-[15px] tracking-tight transition-colors duration-150 ${now.ti === i ? "font-semibold text-slate-900" : "text-slate-600"}`}>{t.name}</span>
-              <span className="font-mono text-[15px] font-medium tabular-nums text-slate-900">{t.controls.length}</span>
+            <li key={t.name} className="flex items-baseline justify-between gap-4 py-3">
+              <span className={`transition-colors duration-150 ${now.ti === i ? "font-semibold text-white" : "text-[#B4C0E4]"}`}>{t.name}</span>
+              <span className="font-display text-[20px] font-semibold tabular-nums text-white">{t.controls.length}</span>
             </li>
           ))}
         </ul>

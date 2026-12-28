@@ -602,6 +602,108 @@
   }
 }
 
+/* ---------- A track's own page ---------- */
+.deck {
+  perspective: 1200px;
+}
+.price {
+  padding: clamp(26px, 2.8vw, 40px);
+  background: linear-gradient(140deg, #bdb4ff, #9486f6);
+  color: #070b1a;
+  box-shadow: 0 40px 80px -30px rgba(167, 155, 255, 0.6);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, -9deg));
+  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price::before {
+  background: radial-gradient(420px at var(--mx, -999px) var(--my, -999px), rgba(255, 255, 255, 0.35), transparent);
+}
+.price ul {
+  margin-top: 24px;
+}
+.price li {
+  padding: 15px 0;
+  border-top: 1px solid rgba(84, 73, 180, 0.6);
+  font-size: 19px;
+  font-weight: 600;
+}
+.ticked {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  font-size: 18px;
+}
+.ticked li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  text-wrap: pretty;
+}
+.ticked svg {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--lav);
+  color: #070b1a;
+}
+.stageCard {
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+}
+.tagged {
+  align-self: flex-start;
+  margin-top: auto;
+  translate: 0 4px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px #6a74b8;
+}
+.stageCard .body {
+  margin-bottom: 22px;
+}
+.disc {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #26326a;
+  color: #c9c1ff;
+}
+.next {
+  display: block;
+  padding: clamp(24px, 2.6vw, 36px);
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .next:hover {
+    background: #1d2858;
+  }
+}
+.finish {
+  margin-bottom: clamp(6px, 1.2vw, 20px);
+}
+.finish > div > :last-child {
+  align-self: end;
+  margin-bottom: calc(clamp(60px, 7vw, 104px) * -1);
+}
+.finish .files {
+  margin: 0;
+}
+.finish .files li > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-bottom: 66px;
+}
+.finish .files b {
+  grid-area: 2 / 1 / auto / -1;
+  font-size: 19px;
+}
+
 /* ---------- Universities ---------- */
 .cost {
   display: flex;

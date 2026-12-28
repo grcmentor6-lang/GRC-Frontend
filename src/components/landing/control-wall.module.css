@@ -15,7 +15,7 @@
 .theme {
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--t));
-  gap: 4px;
+  gap: 6px;
   align-content: start;
 }
 .theme:nth-child(1) { grid-area: a; }
@@ -43,11 +43,11 @@
   inset: 0;
   display: grid;
   place-items: center;
-  border-radius: 3px;
-  background: #3d3899;
-  color: #dcdcfb;
-  font: 600 13px/1 var(--font-plex-mono), monospace;
-  box-shadow: inset 0 0 0 1px #5650bd;
+  border-radius: 12px;
+  background: #2f3a86;
+  color: #eaf0ff;
+  font: 600 14px/1 var(--font-plex-sans), sans-serif;
+  box-shadow: inset 0 0 0 1px #5a68b8;
   transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 .south,
@@ -55,16 +55,16 @@
   display: none;
 }
 .block[aria-pressed="true"] b {
-  background: #e8e7fb;
-  color: #1e1b4b;
+  background: #a79bff;
+  color: #070b1a;
   box-shadow: none;
 }
 .block:focus-visible b {
-  outline: 3px solid #c7d2fe;
+  outline: 3px solid #ffc46b;
   outline-offset: 2px;
 }
 .read {
-  box-shadow: 0 16px 24px -16px rgba(8, 7, 32, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(106, 116, 184, 0.28), 0 16px 24px -16px #000;
 }
 .said {
   animation: said 200ms var(--ease-out);
@@ -114,38 +114,25 @@
   .solid b {
     font-size: 14px;
   }
+  /* A tile's thickness: the same rounded shape again, twice, a little lower each time. */
   .south,
   .west {
     position: absolute;
+    inset: 0;
     display: block;
-  }
-  /* The two sides that face the reader, hanging from the top face down to the plate. */
-  .south {
-    left: 0;
-    top: 100%;
-    width: 100%;
-    height: 70px;
-    background: linear-gradient(#2c2876, #1e1b4b 60%);
-    transform-origin: 50% 0;
-    transform: rotateX(-90deg);
+    border-radius: 12px;
+    background: #1b2258;
+    transform: translateZ(-6px);
   }
   .west {
-    right: 100%;
-    top: 0;
-    width: 70px;
-    height: 100%;
-    background: linear-gradient(270deg, #25216a, #1a1743 60%);
-    transform-origin: 100% 50%;
-    transform: rotateY(-90deg);
+    background: #121840;
+    transform: translateZ(-12px);
   }
   .block[aria-pressed="true"] .solid {
     --h: 58px;
   }
-  .block[aria-pressed="true"] .south {
-    background: linear-gradient(#8a86ee, #4f46e5);
-  }
-  .block[aria-pressed="true"] .west {
-    background: linear-gradient(270deg, #6d67dd, #3b35b4);
+  .block[aria-pressed="true"] :is(.south, .west) {
+    background: #6a5fd6;
   }
 }
 /* The model tips up from a flat plan as it is scrolled to, and its blocks stand. */
