@@ -55,7 +55,7 @@ export function OrgLogo({ org, className = "w-11 h-11", iconSize = 22, orgKey }:
   const long = ini.length > 2;
 
   return (
-    <div
+    <span
       aria-hidden
       className={`grid shrink-0 place-items-center ${className.replace(/\brounded(-\S+)?/g, "")} rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,.18),inset_0_-3px_5px_rgba(0,0,0,.12)] ${locked ? "opacity-50 grayscale" : ""}`}
       style={{ background: `linear-gradient(150deg, ${from}, ${to})` }}
@@ -79,7 +79,7 @@ export function OrgLogo({ org, className = "w-11 h-11", iconSize = 22, orgKey }:
           </text>
         )}
       </svg>
-    </div>
+    </span>
   );
 }
 

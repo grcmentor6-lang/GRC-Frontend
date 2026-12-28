@@ -102,7 +102,12 @@ export function DeskIntro({ who, ready, onDone }: { who: string; ready: boolean;
       required
       steps={STEPS}
       step={at}
-      onStep={setAt}
+      onStep={(i) => {
+        // Seen from the first Next on, not only at the last card: a learner who leaves half way (another page, a reload)
+        // was shown all of it again on every visit. Week 0's "Start the tour" brings it back.
+        if (i > 0) markTourSeen(KEY, who);
+        setAt(i);
+      }}
       onClose={() => {
         setAt(-1);
         markTourSeen(KEY, who);
