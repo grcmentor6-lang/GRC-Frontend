@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
+import { display } from "@/components/landing/display-font";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import { VisitCount } from "@/components/visit-count";
 import { IS_PRODUCTION } from "@/lib/flags";
@@ -43,7 +44,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${cormorant.variable} h-full`}>
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${cormorant.variable} ${display.variable} h-full`}>
       <body className="min-h-full">
         {children}
         <CookieNotice />

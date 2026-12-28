@@ -8,7 +8,11 @@
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { useEffect, type CSSProperties, type ReactNode, type RefObject } from "react";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
+// Things stand up out of the floor: tipped back a little and low, then upright. Full transform strings, so the
+// browser can run them off the main thread.
+const DOWN = (y: number) => `perspective(1100px) translateY(${y}px) rotateX(9deg)`;
+const UP = "perspective(1100px) translateY(0px) rotateX(0deg)";
 
 /**
  * Premium enter/exit for header dropdowns: a small scale + lift that grows from the
@@ -100,8 +104,9 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      style={{ transformOrigin: "50% 100%" }}
+      initial={{ opacity: 0, transform: DOWN(y) }}
+      whileInView={{ opacity: 1, transform: UP }}
       viewport={{ once, margin: "-60px" }}
       transition={reduce ? { duration: 0 } : { duration: 0.5, ease: EASE, delay }}
     >
@@ -111,10 +116,10 @@ export function Reveal({
 }
 
 const containerV: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
-const itemV: Variants = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } } };
+const itemV: Variants = { hidden: { opacity: 0, transform: DOWN(16) }, show: { opacity: 1, transform: UP, transition: { duration: 0.5, ease: EASE } } };
 // Reduced motion: the same start state as the server rendered (see Reveal), shown at once with no stagger.
 const containerStillV: Variants = { hidden: {}, show: {} };
-const itemStillV: Variants = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0 } } };
+const itemStillV: Variants = { hidden: { opacity: 0, transform: DOWN(16) }, show: { opacity: 1, transform: UP, transition: { duration: 0 } } };
 
 /** Wrap a group whose direct {@link StaggerItem} children should cascade in. */
 export function Stagger({
@@ -139,7 +144,7 @@ export function Stagger({
 export function StaggerItem({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div className={className} style={style} variants={reduce ? itemStillV : itemV}>
+    <motion.div className={className} style={{ transformOrigin: "50% 100%", ...style }} variants={reduce ? itemStillV : itemV}>
       {children}
     </motion.div>
   );

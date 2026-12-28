@@ -240,7 +240,7 @@ function Hero() {
           <div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> University partnerships
           </div>
-          <h1 className="mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
+          <h1 className="font-display mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
             Build job-ready <span className="text-indigo-600">GRC talent</span> on your campus, through real work.
           </h1>
           <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
@@ -789,7 +789,7 @@ function Partner() {
           <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={GRID_BG(0.9, 30)} />
           <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
-          <h2 className="relative text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-tight">Bring GRC 101 to your students</h2>
+          <h2 className="font-display relative text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-tight">Bring GRC 101 to your students</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-[15px] tracking-tight text-indigo-100/90" style={{ textWrap: "pretty" }}>
             Tell us about your university and we&apos;ll send you a partnership proposal with the cohort plan, commercial terms and agreement summary.
           </p>

@@ -142,7 +142,7 @@ function ComingSoon({ course }: { course: Course }) {
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" /> Coming soon
         </span>
         <div className="mt-6 font-mono text-[12px] tracking-wide text-indigo-200">{course.title} · {course.role}</div>
-        <h1 className="mt-2 text-[44px] md:text-[56px] font-semibold tracking-[-0.035em] text-white leading-[1.02]">{course.code}</h1>
+        <h1 className="font-display mt-2 text-[44px] md:text-[56px] font-semibold tracking-[-0.035em] text-white leading-[1.02]">{course.code}</h1>
         <p className="mt-5 text-[16px] text-indigo-100/85 leading-relaxed tracking-tight max-w-xl mx-auto" style={{ textWrap: "pretty" }}>{course.teaser}</p>
         <div className="mt-8 flex items-center justify-center gap-3 flex-wrap">
           <Link href="/tracks/grc-101" className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors">
@@ -178,7 +178,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
               <span className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white/10 ring-1 ring-white/15 text-[12px] font-medium text-indigo-100 tracking-tight">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Available now · {course.role}
               </span>
-              <h1 className="mt-5 text-[42px] md:text-[58px] font-semibold tracking-[-0.035em] text-white leading-[1.02]">
+              <h1 className="font-display mt-5 text-[42px] md:text-[58px] font-semibold tracking-[-0.035em] text-white leading-[1.02]">
                 {course.code} <span className="text-indigo-300">{course.title}</span>
               </h1>
               <p className="mt-5 text-[16px] md:text-[17px] text-indigo-100/85 leading-relaxed tracking-tight max-w-2xl" style={{ textWrap: "pretty" }}>{course.tagline}</p>
@@ -290,7 +290,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-16">
               <div className="relative overflow-hidden rounded-3xl px-8 py-12 text-center text-white" style={{ background: "linear-gradient(135deg, #4f46e5 0%, #5b53e8 45%, #7c3aed 100%)" }}>
                 <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
-                <h2 className="relative text-[26px] md:text-[32px] font-semibold tracking-[-0.02em]">Ready to start {course.code}?</h2>
+                <h2 className="font-display relative text-[26px] md:text-[32px] font-semibold tracking-[-0.02em]">Ready to start {course.code}?</h2>
                 <p className="relative mt-2 text-[14.5px] text-indigo-100/90 max-w-lg mx-auto tracking-tight">Your first task takes minutes to begin — no prior experience needed.</p>
                 <Link href="/signup" className="relative mt-6 inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors">
                   Start {course.code} <Icon name="arrowRight" size={15} />

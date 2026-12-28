@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AccountLink, SignedOut } from "@/components/landing/account-cta";
+import m from "@/components/landing/site-motion.module.css";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/primitives";
 import { WAITLIST_MODE } from "@/lib/flags";
@@ -48,15 +50,20 @@ export function Nav({ active, cta }: { active?: string; cta?: { href: string; la
         <div className="flex items-center gap-3.5 lg:pl-6 lg:border-l lg:border-slate-200">
           {/* No mentor entry point on the public site: mentors go to /mentor directly. */}
           {!WAITLIST_MODE && !cta && (
+            <SignedOut>
             <Link href="/signin" className="focus-ring rounded-md px-1 py-1 text-[15.5px] font-medium text-slate-600 hover:text-slate-900 tracking-tight no-underline">
               Sign in
             </Link>
+            </SignedOut>
           )}
-          <Link href={cta?.href ?? CTA_HREF} className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[15px] font-semibold tracking-tight whitespace-nowrap no-underline hover:bg-indigo-700 active:scale-[0.98] transition-[background-color,transform] shadow-[0_6px_18px_-6px_rgba(79,70,229,0.65)]">
-            {cta?.label ?? (WAITLIST_MODE ? "Enrol now" : "Get started")} <Icon name="arrowRight" size={16} />
-          </Link>
+          {cta ? (
+            <Link href={cta.href} className={`${m.press} focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[15px] font-semibold tracking-tight whitespace-nowrap no-underline hover:bg-indigo-700 active:scale-[0.98] transition-[background-color,transform] shadow-[0_6px_18px_-6px_rgba(79,70,229,0.65)]`}>{cta.label} <Icon name="arrowRight" size={16} /></Link>
+          ) : (
+            <AccountLink href={CTA_HREF} className={`${m.press} focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[15px] font-semibold tracking-tight whitespace-nowrap no-underline hover:bg-indigo-700 active:scale-[0.98] transition-[background-color,transform] shadow-[0_6px_18px_-6px_rgba(79,70,229,0.65)]`} icon={<Icon name="arrowRight" size={16} />}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>
+          )}
         </div>
       </div>
+      <span aria-hidden className={m.progress} />
     </header>
   );
 }

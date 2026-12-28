@@ -38,7 +38,7 @@ export default function TeamPage() {
           <span className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Our team
           </span>
-          <h1 className="mt-5 text-[36px] md:text-[52px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.06]" style={{ textWrap: "balance" }}>
+          <h1 className="font-display mt-5 text-[36px] md:text-[52px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.06]" style={{ textWrap: "balance" }}>
             The people behind <span className="text-indigo-600">grcmentor</span>
           </h1>
           <p className="mt-4 max-w-xl text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>

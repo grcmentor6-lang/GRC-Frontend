@@ -17,8 +17,8 @@ export function MentorBand({ className = "bg-[#f3f4fb] pb-20" }: { className?: s
             <div className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-emerald-50 ring-1 ring-emerald-200 text-[12px] font-semibold tracking-tight text-emerald-700">
               <Icon name="chat" size={13} /> Included in GRC 101
             </div>
-            <h2 className="mt-4 text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] text-slate-900" style={{ textWrap: "balance" }}>
-              Three one-to-one sessions with a human mentor
+            <h2 className="font-display mt-4 text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] text-slate-900" style={{ textWrap: "balance" }}>
+              Three one-to-one sessions with a <span className="text-emerald-600">human mentor</span>
             </h2>
             <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed tracking-tight text-slate-500" style={{ textWrap: "pretty" }}>
               The work is checked automatically, but you are not left alone with it. Every four weeks you sit down with a GRC mentor, face to face on a call, to clear your doubts and deepen your understanding.

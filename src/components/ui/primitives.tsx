@@ -126,7 +126,7 @@ export function SectionHead({
           {icon && <Icon name={icon} size={14} />} {eyebrow}
         </div>
       )}
-      <h2 className={`mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em] leading-[1.1] ${dark ? "text-white" : "text-slate-900"}`}>
+      <h2 className={`font-display mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em] leading-[1.1] ${dark ? "text-white" : "text-slate-900"}`}>
         {children}
       </h2>
       {sub && (

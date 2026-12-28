@@ -1,22 +1,15 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { MentorBand } from "@/components/landing/mentor-band";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { SectionHead } from "@/components/ui/primitives";
+import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { Faq, type FaqEntry } from "@/components/landing/faq";
 import { DeskDemo } from "@/components/landing/desk-demo";
-import { display } from "@/components/landing/display-font";
-import { HeroCard, HeroField } from "@/components/landing/hero-card";
-import { LandingNav } from "@/components/landing/landing-nav";
-import css from "@/components/landing/landing.module.css";
-import own from "@/components/landing/sections.module.css";
-import { StepStory } from "@/components/landing/step-story";
-import { TaskFlow } from "@/components/landing/task-flow";
-import { FaqDeck } from "@/components/landing/faq-deck";
-import { FLOW, TOTAL_STEPS, TOTAL_TASKS, WEEK_STEPS, WEEK_THEMES } from "@/components/landing/landing-data";
-import { MethodMedal } from "@/components/badges/method-medal";
-import { BADGES, CAPSTONE } from "@/lib/desk/badges";
-import { CTA_HREF, SiteFooter } from "@/components/landing/chrome";
-import { GLOW } from "@/lib/tones";
+import { CTA_HREF, Nav, SiteFooter } from "@/components/landing/chrome";
+import { AccountLink } from "@/components/landing/account-cta";
+import { Tilt } from "@/components/landing/tilt";
+import m from "@/components/landing/site-motion.module.css";
+import { GLOW, SOFT_TONES } from "@/lib/tones";
 import { WAITLIST_MODE } from "@/lib/flags";
 import { FOUNDATION_PRICE } from "@/lib/billing";
 import { INCEPTION_BADGE, PARENT_COMPANY } from "@/lib/inception";
@@ -45,21 +38,21 @@ const INDUSTRIES: { label: string; icon: IconName; tone: string; image: string; 
 const PROGRAM: { title: string; icon: IconName; tone: string; body: string }[] = [
   { title: "Real-world task experience", icon: "desk", tone: "indigo", body: "Join a Group GRC Office and work real tasks for a simulated BPO that runs call centres from Manila: real files, inboxes, registers and policies, not slides." },
   { title: "A 12-week working rhythm", icon: "calendar", tone: "violet", body: "Pick your start date and your plan sets a due date for every task, week by week, like a real engagement." },
-  { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "Make 113 practitioner calls on access, privacy, risk and evidence, and see which option a professional would back, and why." },
+  { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "Make 113 practitioner calls on access, privacy, risk and evidence — and see which option a professional would back, and why." },
   { title: "Feedback on every step", icon: "history", tone: "amber", body: "Each check tells you what you got right and what you missed, and every step is checked automatically against an answer key held on the server. No person grades your work." },
   { title: "Real, measurable impact", icon: "chart", tone: "rose", body: "Completed work compiles into a CV, credential badges and a verifiable certificate that proves capability." },
 ];
 
 const TRACKS = [
-  { code: "GRC 101", title: "Foundations", years: "GRC Analyst, 0 to 2 years", price: FOUNDATION_PRICE, prep: "Prepares you for ISO/IEC 27001 Lead Implementer", mentor: "3 one-to-one sessions with a human mentor", body: "Works an ISO/IEC 27001 management system end to end: scope, gap analysis, risk, controls, internal audit and certification readiness." },
-  { code: "GRC 301", title: "Advanced", years: "GRC Specialist, 2 to 4 years", price: null, prep: null, mentor: null, body: "Leads risk assessments and assurance engagements across frameworks, manages third-party risk, and drives remediation to closure." },
-  { code: "GRC 501", title: "Leadership", years: "GRC Leader, 5+ years", price: null, prep: null, mentor: null, body: "Sets GRC strategy, designs the operating model, and reports risk posture to the board and executive leadership." },
+  { code: "GRC 101", title: "Foundations", years: "GRC Analyst · 0–2 years", price: FOUNDATION_PRICE, prep: "Prepares you for ISO/IEC 27001 Lead Implementer", mentor: "3 one-to-one sessions with a human mentor", body: "Works an ISO/IEC 27001 management system end to end: scope, gap analysis, risk, controls, internal audit and certification readiness." },
+  { code: "GRC 301", title: "Advanced", years: "GRC Specialist · 2–4 years", price: null, prep: null, mentor: null, body: "Leads risk assessments and assurance engagements across frameworks, manages third-party risk, and drives remediation to closure." },
+  { code: "GRC 501", title: "Leadership", years: "GRC Leader · 5+ years", price: null, prep: null, mentor: null, body: "Sets GRC strategy, designs the operating model, and reports risk posture to the board and executive leadership." },
 ];
 
 const FAQS: FaqEntry[] = [
-  { q: "Who is the GRC mentorship programme for?", a: "Anyone starting or growing a career in governance, risk and compliance: students, career-changers and early-career analysts who want hands-on, job-ready experience." },
+  { q: "Who is the GRC mentorship programme for?", a: "Anyone starting or growing a career in governance, risk and compliance — students, career-changers and early-career analysts who want hands-on, job-ready experience." },
   { q: "Do I need prior experience?", a: "No. GRC 101 starts from the foundations and assumes no background; the advanced tracks build on the work you complete." },
-  { q: "How does the programme actually work?", a: "You join the Group GRC Office of a simulated BPO in Manila and work on one engagement, ISO/IEC 27001 certification readiness, over 12 weeks and 25 tasks, with worked examples from a second organisation, an EdTech company. Each task is a short set of steps (check a file, make a decision, fill in a register, answer an inbox message) and every step gives you feedback. Everything is checked automatically against answer keys held on the server, and there is no human mentor review." },
+  { q: "How does the programme actually work?", a: "You join the Group GRC Office of a simulated BPO in Manila and work on one engagement, ISO/IEC 27001 certification readiness, over 12 weeks and 25 tasks, with worked examples from a second organisation, an EdTech company. Each task is a short set of steps — check a file, make a decision, fill in a register, answer an inbox message — and every step gives you feedback. Everything is checked automatically against answer keys held on the server, and there is no human mentor review." },
   { q: "Will I talk to a real person?", a: "Yes. GRC 101 includes three one-to-one sessions with a human mentor: 30 minutes each on Microsoft Teams, one after week 4, one after week 8 and one after week 12. You book a time that suits you from your Dashboard and bring your doubts and questions. The mentor does not grade your work; that stays automated." },
   { q: "Which standards and frameworks will I learn?", a: "GRC 101 is built on ISO/IEC 27001:2022 alone, worked through every task of the engagement. Other standards and frameworks, such as SOC 2, GDPR, NIS2, PCI DSS and HIPAA, come in GRC 301 and GRC 501." },
   { q: "Will this help me get hired?", a: "Yes. Your completed work compiles into a CV, credential badges and a verifiable certificate, and the Career page shows how much of each typical entry-level GRC role your work already covers, with a live search for openings." },
@@ -67,111 +60,54 @@ const FAQS: FaqEntry[] = [
 ];
 
 // ============ SECTIONS ============
-const WRAP = "mx-auto w-full max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] px-6";
-const HEADLINE = "Become a job-ready GRC professional through real work.";
-/** An item's place in the hero's opening sequence, read by the CSS as its delay. */
-const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
-
-// The hero (docs/site-redesign/PLAN.md): deep indigo, in depth. One readable control stands in front of a field of control
-// cards (WebGL on a desktop with a mouse; two still cards otherwise). The words are the page's own, unchanged.
 function Hero() {
   return (
-    <section className={`${css.hero} flex flex-col`}>
-      <HeroField />
-      <div aria-hidden className={css.heroShade} />
-      <div className={`${WRAP} relative grid flex-1 gap-12 pb-10 pt-12 md:pt-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,450px)] lg:items-center lg:gap-14 lg:pb-8 lg:pt-10`}>
-        <div>
-          <h1 className={`${css.display} text-[clamp(36px,3.7vw,54px)] font-bold leading-[1.04] tracking-[-0.03em] text-white`} style={{ textWrap: "balance" }}>
-            {HEADLINE.split(" ").map((w, i) => <Fragment key={i}>{i > 0 && " "}<span className={css.word} style={at(i)}>{w}</span></Fragment>)}
-          </h1>
-          <p style={{ textWrap: "pretty", ...at(9) }} className={`${css.word} mt-7 !block max-w-[54ch] text-[17px] leading-[1.6] text-[#c7c5ee] md:text-[18px]`}>
-            Gain practical GRC experience from anywhere in the world by working real tasks for simulated organisations, each checked automatically against an answer key. Learn with the support of human and AI mentors, and develop skills aligned to industry standards and mapped to the roles you are aiming for.
-          </p>
-          <div style={at(11)} className={`${css.word} mt-9 !flex flex-wrap items-center gap-3`}>
-            <Link href={CTA_HREF} className={css.cta}>{WAITLIST_MODE ? "Enrol now" : "Start GRC 101"}</Link>
-            <Link href="/#tracks" className={css.ghost}>Explore tracks</Link>
-          </div>
-        </div>
-        <div className="lg:pr-4"><HeroCard /></div>
+    <section className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0">
+        {/* faint grid texture for subtle depth */}
+        <div className="absolute inset-0 opacity-[0.5]" style={{ backgroundImage: "linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px", maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 75%)" }} />
+        <div className="absolute -top-24 left-1/3 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.18), transparent 70%)" }} />
+        <div className="absolute top-10 right-10 w-[380px] h-[380px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.14), transparent 70%)" }} />
+        <div className="absolute -bottom-10 left-10 w-[320px] h-[320px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.10), transparent 70%)" }} />
       </div>
-      {/* What GRC 101 leads to (owner, 16 Nov 2026), under the control, on the right: the bottom-left corner is where
-          the cookie notice opens. The certificate itself is an exam body's, and the line says so. */}
-      <div className={`${WRAP} relative grid pb-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,450px)] lg:gap-14`}>
-        <div className="grid gap-y-2 border-t border-[#2f2b66] pt-5 text-[14px] leading-[1.6] text-[#bdbbe6] lg:col-start-2">
-          <p><span className="font-medium text-white">GRC 101 prepares you for ISO/IEC 27001 Lead Implementer.</span> Its topics are worked inside the tasks: ISMS scope, risk assessment and treatment, the Statement of Applicability, internal audit and certification readiness.</p>
-          <p>Practice for the role and its exam. The certificate itself is awarded by an accredited exam body.</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** A section's heading and lead. Hinged at its foot, it stands up as it is reached (landing.module.css, depth on scroll). */
-function Head({ children, sub, dark = false, center = false }: { children: React.ReactNode; sub?: string; dark?: boolean; center?: boolean }) {
-  return (
-    <div className={center ? "mx-auto max-w-[68ch] text-center" : "max-w-[68ch]"}>
-      <h2 className={`${css.display} ${css.stand} m-0 text-[30px] font-semibold leading-[1.08] tracking-[-0.02em] md:text-[40px] ${dark ? "text-white" : "text-slate-900"}`} style={{ textWrap: "balance" }}>{children}</h2>
-      {sub && <p className={`${css.stand} m-0 mt-4 text-[17px] leading-[1.6] ${dark ? "text-[#bdbbe6]" : "text-slate-600"}`} style={{ textWrap: "pretty" }}>{sub}</p>}
-    </div>
-  );
-}
-const PAD = "py-14 md:py-20";
-const num = "font-mono font-medium tabular-nums text-white";
-
-/** The desk's own toolbar, as the Working Desk and its animation draw it. */
-const TOOLBAR: [IconName, string][] = [["home", "Home"], ["paperclip", "Evidence"], ["layers", "Frameworks"], ["checkSquare", "Testing"], ["file", "Policies"], ["book", "Learn"], ["inbox", "Inbox"], ["help", "Help"]];
-
-// The Working Desk: a board of real desk pieces. On a desktop the whole board lies back as you reach it and settles
-// flat (CSS view timeline). The largest piece is the desk's own animation of task F1.1, as it has always been drawn.
-function DeskBoard() {
-  return (
-    <section id="desk" className={`${css.band} scroll-mt-20`}>
-      <div className={`${WRAP} relative ${PAD}`}>
-        <Head dark sub="Every task is worked on the Working Desk: a task sheet, the organisation's own files, a toolbar of sources and an inbox. Task F1.1, the first task, plays below the way a new mentee meets it.">Where the work happens</Head>
-        <div className={`${css.table} mt-10 grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]`}>
-          <div className="lg:row-span-3"><DeskDemo /></div>
-
-          <div className={`${css.card} p-5`}>
-            <p className="m-0 text-[13px] text-[#aeabdf]">A task sheet</p>
-            <p className="m-0 mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="rounded-md border border-[#4a45a8] bg-[#171540] px-2 py-1 font-mono text-[13px] font-medium text-white">{FLOW.task}</span>
-              <span className="text-[16px] font-semibold text-white">Risk method, asset inventory and classification</span>
-            </p>
-            <ol aria-label={`The first eight steps of ${FLOW.task}`} className="m-0 mt-4 grid list-none gap-0 p-0 text-[13px]">
-              {FLOW.work.slice(0, 5).map(([n, kind, title]) => (
-                <li key={n} className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-[#37338a] py-2">
-                  <span className="font-mono tabular-nums text-[#aeabdf]">{n}</span>
-                  <span className="truncate text-[#e8e7fb]">{title}</span>
-                  <span className="font-mono text-[12px] text-[#c7d2fe]">{kind}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="m-0 mt-3 border-t border-[#37338a] pt-3 text-[13px] text-[#aeabdf]">{FLOW.steps} steps in this task. One row open at a time, in order.</p>
+      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
+        <Stagger amount={0}>
+        <StaggerItem><div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Hands-on GRC experience
+        </div></StaggerItem>
+        <StaggerItem><h1 className="font-display mt-5 text-[36px] md:text-[48px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
+          Become a job{"\u2011"}ready <span className="text-indigo-600">GRC professional</span> through real work.
+        </h1></StaggerItem>
+        <StaggerItem><p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
+          Gain practical GRC experience from anywhere in the world by working real tasks for simulated organisations, each checked automatically against an answer key. Learn with the support of human and AI mentors, and develop skills aligned to industry standards and mapped to the roles you are aiming for.
+        </p></StaggerItem>
+        <StaggerItem className="mt-7 flex items-center gap-3 flex-wrap">
+          <AccountLink href={CTA_HREF} className={`${m.press} focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]`} icon={<Icon name="arrowRight" size={15} />}>{WAITLIST_MODE ? "Enrol now" : "Start GRC 101"}</AccountLink>
+          <a href="#tracks" className={`${m.press} focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white ring-1 ring-slate-200/70 text-slate-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-slate-50`}>
+            Explore tracks
+          </a>
+        </StaggerItem>
+        {/* What GRC 101 leads to, where the counts used to sit (owner, 16 Nov 2026). The Lead Implementer topics are the
+            desk's own LI-01 to LI-18 extension steps; the certificate itself is an exam body's, and the card says so. */}
+        <StaggerItem className="mt-9 max-w-xl rounded-2xl bg-white ring-1 ring-indigo-200 shadow-[0_18px_40px_-24px_rgba(79,70,229,0.55)] overflow-hidden">
+          <div className="flex items-start gap-4 p-4 md:p-5">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-indigo-600 text-white shadow-[0_8px_18px_-8px_rgba(79,70,229,0.8)]">
+              <Icon name="ribbon" size={22} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-indigo-600">GRC 101 prepares you for</div>
+              <div className="mt-0.5 text-[19px] md:text-[21px] font-semibold tracking-[-0.02em] text-slate-900 leading-snug">ISO/IEC 27001 Lead Implementer</div>
+              <p className="mt-1.5 text-[13.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
+                Lead Implementer topics are worked inside the tasks: ISMS scope, risk assessment and treatment, the Statement of Applicability, internal audit and certification readiness.
+              </p>
+            </div>
           </div>
-
-          <div className={`${css.card} p-5`}>
-            <p className="m-0 text-[13px] text-[#aeabdf]">The toolbar: where each step reads from</p>
-            <ul className="m-0 mt-3 grid list-none grid-cols-4 gap-2 p-0">
-              {TOOLBAR.map(([icon, label]) => (
-                <li key={label} className="flex flex-col items-center gap-1.5 rounded-md border border-[#37338a] bg-[#171540] px-1 py-2.5 text-[12px] text-[#e8e7fb]">
-                  <Icon name={icon} size={18} className="text-[#c7d2fe]" />{label}
-                </li>
-              ))}
-            </ul>
+          <div className="border-t border-indigo-100 bg-indigo-50/60 px-4 md:px-5 py-2 text-[12px] text-slate-500 tracking-tight">
+            Practice for the role and its exam. The certificate itself is awarded by an accredited exam body.
           </div>
-
-          <div className={`${css.card} p-5`}>
-            <p className="m-0 text-[13px] text-[#aeabdf]">The programme, in the desk&apos;s own figures</p>
-            <dl className="m-0 mt-3 grid grid-cols-3 gap-x-4 gap-y-4">
-              {([[TOTAL_TASKS, "tasks"], [TOTAL_STEPS, "steps"], [WEEK_STEPS.length, "weeks"]] as const).map(([v, l]) => (
-                <div key={l} className="flex flex-col-reverse">
-                  <dt className="mt-1 text-[13px] text-[#aeabdf]">{l}</dt>
-                  <dd className={`m-0 text-[28px] leading-none tracking-[-0.03em] ${num}`}>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
+        </StaggerItem>
+        </Stagger>
+        <Tilt><DeskDemo /></Tilt>
       </div>
     </section>
   );
@@ -181,119 +117,90 @@ function Frameworks() {
   // GRC 101 is ISO/IEC 27001 only; the others come in GRC 301 and 501.
   const items = ["ISO/IEC 27001 (GRC 101)", "More standards in GRC 301 / 501"];
   return (
-    <div className={`${css.rise} flex flex-wrap items-center gap-x-5 gap-y-3`}>
-      <p className="m-0 flex items-center gap-2 text-[15px] font-medium text-slate-700"><Icon name="shield" size={16} className="text-emerald-600" /> Aligned with industry standards</p>
-      <ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">
-        {items.map((f) => (
-          <li key={f} className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 text-[14px] font-medium text-slate-700">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {f}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Inception() {
-  return (
-    // Right under the desk (owner, 5 Nov 2026: near the top); a statement, with no page of its own to link to.
-    <div className={`${css.rise} flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-5 md:flex-row md:items-center md:gap-6 md:p-6`}>
-      <div className="shrink-0 rounded-lg border border-slate-200 bg-white p-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={INCEPTION_BADGE} alt="NVIDIA Inception Program" width={180} height={67} className="block h-auto w-[160px] md:w-[180px]" />
+    <section className="bg-[#FAFAF7]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-4 pb-10">
+        <div className="flex flex-col items-center gap-4">
+          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.14em] uppercase text-slate-500">
+            <Icon name="shield" size={13} className="text-emerald-500" /> Aligned with industry standards
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {items.map((f) => (
+              <span
+                key={f}
+                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-white ring-1 ring-slate-200/70 text-[13px] font-medium text-slate-700 tracking-tight shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:ring-slate-300 hover:-translate-y-0.5"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> {f}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="m-0 text-[20px] font-semibold tracking-[-0.02em] text-slate-900 md:text-[22px]">NVIDIA Inception Program Member</h2>
-        <p className="m-0 mt-1.5 max-w-[72ch] text-[15px] leading-[1.6] text-slate-600" style={{ textWrap: "pretty" }}>
-          grcmentor is a product of {PARENT_COMPANY}, a member of the NVIDIA Inception program, which supports the
-          AI-assisted grading and feedback we are bringing to GRC learners.
-        </p>
-      </div>
-    </div>
+    </section>
   );
 }
 
 function Industries() {
   return (
-    <section id="industries" className={`${css.band} scroll-mt-20 overflow-hidden`}>
-      <div className={`${WRAP} relative ${PAD}`}>
-        <Head dark sub="GRC 101 puts you inside one of them, a customer-operations BPO, with worked examples from an EdTech platform holding student data. The rest are where the same skills take you.">Industries that hire GRC talent</Head>
-        <ul className={`${css.rise} m-0 mt-10 grid list-none grid-cols-2 gap-3.5 p-0 md:grid-cols-3 lg:grid-cols-4`}>
+    <section id="industries" className="relative overflow-hidden border-y border-white/5" style={{ background: "linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #0b1120 100%)" }}>
+      {/* depth: faint grid + indigo/violet glows so the dark band isn't flat */}
+      <div className="pointer-events-none absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
+      <div className="pointer-events-none absolute -top-24 left-1/4 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.22), transparent 70%)" }} />
+      <div className="pointer-events-none absolute -bottom-28 right-1/4 w-[420px] h-[420px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.18), transparent 70%)" }} />
+      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-20">
+        <SectionHead dark eyebrow="Where you'll work" icon="grid" sub="GRC 101 puts you inside one of them — a customer-operations BPO — with worked examples from an EdTech platform holding student data. The rest are where the same skills take you.">
+          Industries that hire <span className="text-indigo-400">GRC</span> talent
+        </SectionHead>
+        <div className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {INDUSTRIES.map((i) => {
             const g = GLOW[i.tone];
             return (
-              <li key={i.label} className={`relative h-32 overflow-hidden rounded-xl ${i.grc101 ? "ring-2 ring-emerald-400/80" : "ring-1 ring-white/10"} shadow-[0_18px_30px_-18px_rgba(12,10,40,0.8)]`}>
+              <div key={i.label} className={`group relative h-32 rounded-2xl overflow-hidden ${i.grc101 ? "ring-2 ring-emerald-400/80" : "ring-1 ring-white/10"} cursor-default shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)] transition-transform duration-300 hover:-translate-y-0.5`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={i.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                {/* an indigo wash keeps the label legible over any photo */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#141238]/95 via-[#141238]/50 to-[#141238]/15" />
-                <div className="absolute inset-0 opacity-35 mix-blend-soft-light" style={{ background: `linear-gradient(150deg, ${g}, transparent 60%)` }} />
-                {i.grc101 && <span className="absolute right-3 top-3 inline-flex h-6 items-center rounded-md bg-emerald-600 px-2 text-[12px] font-semibold text-white">In GRC 101</span>}
-                <div className="relative flex h-full flex-col justify-between p-4">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-white/25"><Icon name={i.icon} size={18} /></span>
-                  <span className="text-[14px] font-semibold leading-tight text-white" style={{ textWrap: "balance" }}>{i.label}</span>
+                <img src={i.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                {/* dark gradient keeps the label legible over any photo */}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/15" />
+                {/* tone tint emanating from the icon corner, brightening on hover */}
+                <div className="absolute inset-0 opacity-35 mix-blend-soft-light transition-opacity duration-300 group-hover:opacity-60" style={{ background: `linear-gradient(150deg, ${g}, transparent 60%)` }} />
+                {i.grc101 && (
+                  <span className="absolute top-3 right-3 inline-flex items-center h-6 px-2 rounded-full bg-emerald-500 text-[10.5px] font-semibold text-white tracking-tight shadow-sm">In GRC 101</span>
+                )}
+                <div className="relative h-full p-4 flex flex-col justify-between">
+                  <span className="w-9 h-9 rounded-lg flex items-center justify-center ring-1 ring-white/25 text-white backdrop-blur-sm bg-white/10 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.5)]">
+                    <Icon name={i.icon} size={18} />
+                  </span>
+                  <span className="text-[12.5px] font-semibold text-white tracking-tight leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" style={{ textWrap: "balance" }}>{i.label}</span>
                 </div>
-              </li>
+              </div>
             );
           })}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-// How GRC 101 works. On a desktop with motion allowed the five points are read beside eight sheets that turn over
-// (task-flow.tsx); everywhere else they are the plain list below.
-function Program() {
-  const points = PROGRAM.map((p) => [p.title, p.body] as [string, string]);
-  return (
-    <section id="program" className="scroll-mt-20 bg-[#FAFAF7]">
-      <div className={`${WRAP} ${PAD}`}>
-        <Head sub="A programme built around doing the work, not watching lectures.">How GRC 101 works</Head>
-        <TaskFlow points={points}>
-          <ol className="m-0 mt-8 grid list-none gap-x-10 gap-y-0 p-0 md:grid-cols-2">
-            {PROGRAM.map((p, i) => (
-              <li key={p.title} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 border-t border-slate-200 py-5">
-                <span aria-hidden className="font-mono text-[22px] font-medium leading-none text-indigo-600">{i + 1}</span>
-                <span>
-                  <h3 className="m-0 text-[18px] font-semibold tracking-[-0.01em] text-slate-900">{p.title}</h3>
-                  <p className="m-0 mt-1.5 text-[15px] leading-[1.6] text-slate-600" style={{ textWrap: "pretty" }}>{p.body}</p>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </TaskFlow>
-      </div>
-    </section>
-  );
-}
-
-// The 12 weeks as solid blocks, each as tall as its week's steps (landing-data.ts) and a link to the track page. The
-// same weeks are listed in words under them.
-function Weeks() {
-  return (
-    <section className="bg-white">
-      <div className={`${WRAP} pt-14 md:pt-20`}>
-        <Head sub={`${TOTAL_TASKS} tasks and ${TOTAL_STEPS} steps. Each block is a week, as tall as the steps that week holds.`}>Twelve weeks, one engagement</Head>
-        <div className={`${css.city} mt-8`}>
-          <div className={css.blocks}>
-            <span aria-hidden className={css.ground} />
-            {WEEK_STEPS.map((steps, w) => (
-              <Link key={w} href="/tracks/grc-101" aria-label={`Week ${w + 1}: ${WEEK_THEMES[w]}. ${steps} steps.`} title={`Week ${w + 1}: ${steps} steps`} className={`${css.block} ${w < 2 ? css.blockA : css.blockB}`} style={{ "--s": steps, "--i": w } as React.CSSProperties}>
-                <i /><i /><i /><b>{w + 1}</b>
-              </Link>
-            ))}
-          </div>
         </div>
-        <ol className="m-0 mt-8 grid list-none gap-x-10 p-0 text-[14px] leading-[1.5] text-slate-600 md:grid-cols-2">
-          {WEEK_THEMES.map((th, w) => (
-            <li key={th} className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-slate-100 py-2">
-              <span className="font-mono tabular-nums text-slate-500">W{w + 1}</span>
-              <span className="text-slate-700">{th}</span>
-              <span className="font-mono text-[13px] tabular-nums text-slate-500">{WEEK_STEPS[w]} steps</span>
-            </li>
+      </div>
+    </section>
+  );
+}
+
+function Program() {
+  return (
+    <section id="program" className="relative" style={{ background: "linear-gradient(180deg, #ffffff, #f3f4fb)" }}>
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-20">
+        <SectionHead eyebrow="How it works" icon="sparkle" sub="A programme built around doing the work — not watching lectures.">
+          How <span className="text-indigo-600">GRC 101</span> works
+        </SectionHead>
+        <Stagger className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {PROGRAM.map((p, i) => (
+            // The first card spans two columns, so five cards tile with no hole (2+1 / 1+1+1, or 2 / 2+2 on md).
+            <StaggerItem key={p.title} className={`group relative bg-white rounded-2xl ring-1 ring-slate-200/70 p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:ring-indigo-200/80 ${i === 0 ? "md:col-span-2" : ""}`}>
+              <span className="absolute top-5 right-6 font-mono text-[13px] font-semibold tabular-nums text-slate-300 transition-colors group-hover:text-indigo-400">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className={`w-11 h-11 rounded-xl flex items-center justify-center ring-1 transition-transform duration-300 group-hover:scale-105 ${SOFT_TONES[p.tone]}`}>
+                <Icon name={p.icon} size={20} />
+              </span>
+              <h3 className="mt-4 text-[16px] font-semibold tracking-tight text-slate-900">{p.title}</h3>
+              <p className="mt-2 text-[13px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{p.body}</p>
+            </StaggerItem>
           ))}
-        </ol>
+        </Stagger>
       </div>
     </section>
   );
@@ -301,107 +208,73 @@ function Weeks() {
 
 function Tracks() {
   return (
-    <section id="tracks" className="scroll-mt-20 bg-white">
-      <div className={`${WRAP} ${PAD}`}>
-        <Head sub="A progression from practitioner to leader. Start where you are and build a portfolio of checked work.">Choose your track</Head>
-        <ul className={`${css.rise} m-0 mt-10 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3`}>
+    <section id="tracks" className="bg-white">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-16 pb-20">
+        <SectionHead eyebrow="Career tracks" icon="rocket" sub="A progression from practitioner to leader — start where you are and build a portfolio of checked work.">
+          Choose your <span className="text-indigo-600">track</span>
+        </SectionHead>
+        <Stagger className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
           {TRACKS.map((t) => (
-            <li key={t.code} className="stage relative flex flex-col overflow-hidden rounded-xl p-6">
-              <div aria-hidden className="stage-grid pointer-events-none absolute inset-0" />
+            <StaggerItem key={t.code} className="relative rounded-2xl overflow-hidden ring-1 ring-white/10 p-6 flex flex-col text-white transition-all duration-300 hover:-translate-y-1 hover:ring-indigo-400/30 hover:shadow-[0_24px_50px_-24px_rgba(79,70,229,0.6)]" style={{ background: "linear-gradient(160deg, #312e81 0%, #1e1b3a 60%, #0f172a 100%)" }}>
+              <div className="pointer-events-none absolute -top-8 -right-6 w-40 h-40 rounded-full blur-2xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.5), transparent 70%)" }} />
+              <div className="pointer-events-none absolute inset-0 opacity-[0.1]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)", backgroundSize: "26px 26px" }} />
               <div className="relative flex-1">
-                <span className="rounded-md border border-[var(--stage-edge)] bg-[var(--stage-well)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--stage-dim)]">{t.title}</span>
-                <h3 className={`${css.display} m-0 mt-3 text-[28px] font-semibold tracking-[-0.02em] text-white`}>{t.code}</h3>
-                <p className="m-0 mt-0.5 text-[13px] text-[var(--stage-muted)]">{t.years}</p>
-                {t.prep && <p className="m-0 mt-3 flex w-fit items-center gap-1.5 rounded-md border border-[var(--stage-edge)] bg-[var(--stage-raise)] px-2.5 py-1.5 text-[13px] font-medium text-white"><Icon name="ribbon" size={14} className="shrink-0 text-[#c7d2fe]" /> {t.prep}</p>}
-                {t.mentor && <p className="m-0 mt-2 flex w-fit items-center gap-1.5 rounded-md border border-emerald-300/40 bg-emerald-400/15 px-2.5 py-1.5 text-[13px] font-medium text-emerald-100"><Icon name="chat" size={14} className="shrink-0 text-emerald-300" /> {t.mentor}</p>}
-                <p className="m-0 mt-3 text-[15px] leading-[1.6] text-[var(--stage-dim)]" style={{ textWrap: "pretty" }}>{t.body}</p>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] tracking-wide text-indigo-200 bg-white/10 ring-1 ring-white/15 rounded px-1.5 py-0.5">{t.title}</span>
+                </div>
+                <h3 className="mt-3 text-[26px] font-semibold tracking-tight">{t.code}</h3>
+                <div className="text-[11.5px] text-indigo-200/90 tracking-tight mt-0.5">{t.years}</div>
+                {t.prep && (
+                  <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/10 ring-1 ring-white/20 px-2.5 py-1.5 text-[12px] font-semibold tracking-tight text-white">
+                    <Icon name="ribbon" size={13} className="shrink-0 text-indigo-200" /> {t.prep}
+                  </div>
+                )}
+                {t.mentor && (
+                  <div className="mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-emerald-400/15 ring-1 ring-emerald-300/40 px-2.5 py-1.5 text-[12px] font-semibold tracking-tight text-emerald-100">
+                    <Icon name="chat" size={13} className="shrink-0 text-emerald-300" /> {t.mentor}
+                  </div>
+                )}
+                <p className="mt-3 text-[13px] text-indigo-50/85 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{t.body}</p>
               </div>
               {t.price && (
-                <div className="relative mt-6 border-t border-[var(--stage-hair)] pt-5">
-                  <p className="m-0 flex items-baseline gap-1.5">
-                    <span className="font-mono text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-white">{t.price}</span>
-                    <span className="text-[13px] font-medium text-[var(--stage-muted)]">USD</span>
+                <div className="relative mt-6 pt-5 border-t border-white/10">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-[34px] font-semibold tracking-[-0.03em] tabular-nums leading-none">{t.price}</span>
+                    <span className="text-[13px] font-semibold text-indigo-200/80">USD</span>
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] text-indigo-200/80 tracking-tight">
+                    One-time payment · full track access
                   </p>
-                  <p className="m-0 mt-1.5 text-[13px] text-[var(--stage-muted)]">One-time payment, full track access</p>
                 </div>
               )}
               {t.code === "GRC 101" ? (
-                <Link href={`/tracks/${t.code.toLowerCase().replace(/\s+/g, "-")}`} className={`${css.cta} relative mt-5 !h-11 !text-[15px]`}>Know more</Link>
+                <Link href={`/tracks/${t.code.toLowerCase().replace(/\s+/g, "-")}`} className="focus-ring relative mt-5 inline-flex items-center justify-center gap-1.5 h-10 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[13px] font-semibold tracking-tight no-underline transition-colors">
+                  Know more <Icon name="arrowRight" size={14} />
+                </Link>
               ) : (
-                <p className="relative m-0 mt-5 flex h-11 items-center justify-center rounded-md border border-[var(--stage-edge)] bg-[var(--stage-raise)] text-[15px] font-medium text-[var(--stage-dim)]">Coming soon</p>
+                <div className="relative mt-5 inline-flex items-center justify-center gap-1.5 h-10 rounded-xl bg-white/10 ring-1 ring-white/15 text-indigo-100/80 text-[13px] font-semibold tracking-tight">
+                  Coming soon
+                </div>
               )}
-            </li>
+            </StaggerItem>
           ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-// The record: what a finished learner holds. Its own deep stage. The certificate and the CV are pictures of the app's
-// own sheets with sample data ("Mentee"); the badges are the app's own medals, unearned on the face and in their earned
-// colour on the back. Every sentence is one the Features page already makes.
-function Record() {
-  return (
-    <section id="record" className={`${own.vault} scroll-mt-20`}>
-      <div className={`${WRAP} relative ${PAD}`}>
-        <Head dark sub={`Finish all ${TOTAL_TASKS} tasks and the exams and your work stands as a record an employer can check.`}>A record of the work you did</Head>
-        <div className="mt-8 grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-          <div className={own.pedestal}>
-            <div className={own.diploma}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/features/certificate.webp" width={1586} height={1309} loading="lazy" alt="A grcmentor Certificate of Completion made out to a sample name, Mentee: 25 of 25 tasks, an average score, both exam results, a credential ID and a QR code." />
-              <span aria-hidden className={own.sheen} />
-            </div>
-          </div>
-          <div>
-            <h3 className={`${css.display} m-0 text-[24px] font-semibold tracking-[-0.02em] text-white`}>A certificate anyone can verify</h3>
-            <p className="m-0 mt-3 text-[16px] leading-[1.6] text-[#c7c5ee]" style={{ textWrap: "pretty" }}>It carries your scores, a credential ID and a QR code that opens a verification page. It is valid for three years from the issue date.</p>
-            <p className="m-0 mt-4 border-t border-[#37338a] pt-4 text-[14px] leading-[1.6] text-[#aeabdf]">A grcmentor training credential, not an ISO/IEC 27001 certification, and not issued or endorsed by ISO, IEC or any accreditation body.</p>
-          </div>
-        </div>
-
-        <div className={`${own.case} ${css.rise} mt-12`}>
-          <h3 className={`${css.display} m-0 text-[22px] font-semibold tracking-[-0.02em] text-white`}>Nine method badges and a capstone</h3>
-          <p className="m-0 mt-2 max-w-[72ch] text-[15px] leading-[1.6] text-[#c7c5ee]">Scores earn the badges. Nothing is awarded by hand. They are shown here unearned: point at one to see it earned.</p>
-          <ul className={`${own.coins} m-0 mt-7 list-none p-0`}>
-            {[...BADGES, CAPSTONE].map((b) => (
-              <li key={b.code}>
-                <div className={own.coin}><div className={own.coinTurn}><span><MethodMedal badge={b} state="not-started" size={80} /></span><span aria-hidden><MethodMedal badge={b} state="earned" size={80} /></span></div></div>
-                <p className="m-0 mt-3 text-[15px] font-semibold leading-[1.3] text-white">{b.name}</p>
-                <p className="m-0 mt-1 font-mono text-[12px] tabular-nums text-[#aeabdf]">{b.code === CAPSTONE.code ? `all ${BADGES.length} badges` : `${b.earn.length} task${b.earn.length === 1 ? "" : "s"}`}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mt-12 grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-          <div>
-            <h3 className={`${css.display} m-0 text-[24px] font-semibold tracking-[-0.02em] text-white`}>A CV that builds itself</h3>
-            <p className="m-0 mt-3 text-[16px] leading-[1.6] text-[#c7c5ee]" style={{ textWrap: "pretty" }}>Your CV updates itself from the work you hand in, and the Career page shows which entry-level GRC roles that work already backs, with a search for live openings.</p>
-            <p className="m-0 mt-4 border-t border-[#37338a] pt-4 text-[14px] leading-[1.6] text-[#aeabdf]">The roles are profiles, not vacancies. The engagements are simulated, and the CV says so.</p>
-          </div>
-          <div className="lg:pr-5">
-            <div className={own.paper}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/features/cv.webp" width={1536} height={1198} loading="lazy" alt="The My CV page for a sample name, Mentee: a professional summary, knowledge areas and method badge progress, marked auto-synced from your work." />
-            </div>
-          </div>
-        </div>
+        </Stagger>
       </div>
     </section>
   );
 }
 
 // The university partnership is its own page (/universities), linked from the header. These two also lead to it:
-// a ribbon above the nav, and a band between the record and the questions.
+// a ribbon above the nav, and a band between the tracks and the FAQ.
 function UniversityRibbon() {
   return (
-    <Link href="/universities" className="group block bg-[#100e2b] text-white no-underline">
-      <div className={`${WRAP} flex min-h-10 items-center justify-center gap-2.5 py-2 text-[13px]`}>
-        <span className="shrink-0 rounded bg-emerald-400 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-950">Universities</span>
+    <Link href="/universities" className="group block bg-[#1e1b3a] text-white no-underline">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 min-h-10 py-2 flex items-center justify-center gap-2.5 text-[13px] tracking-tight">
+        <span className="shrink-0 rounded bg-emerald-400 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-950">Universities</span>
         <span className="text-indigo-100"><span className="font-semibold text-white">Bring GRC 101 to your campus.</span><span className="hidden sm:inline"> A 12-week cohort for your students, at no cost to the university.</span></span>
-        <span className="hidden shrink-0 font-semibold text-emerald-300 group-hover:text-emerald-200 md:inline">See the partnership</span>
+        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-emerald-300 group-hover:text-emerald-200">
+          <span className="hidden md:inline">See the partnership</span> <Icon name="arrowRight" size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </span>
       </div>
     </Link>
   );
@@ -415,31 +288,38 @@ function Universities() {
   ];
   return (
     <section id="universities" className="scroll-mt-20 bg-white">
-      <div className={`${WRAP} ${PAD}`}>
-        <div className={`${css.rise} stage relative overflow-hidden rounded-2xl`}>
-          <div aria-hidden className="stage-grid pointer-events-none absolute inset-0" />
-          <div className="relative grid items-center gap-10 px-7 py-10 md:px-12 md:py-12 lg:grid-cols-[1.15fr_1fr]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pb-20">
+        <div className="relative overflow-hidden rounded-3xl text-white ring-1 ring-white/10" style={{ background: "linear-gradient(135deg, #0b1120 0%, #1e1b4b 55%, #312e81 100%)" }}>
+          <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
+          <div className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.22), transparent 70%)" }} />
+          <div className="relative grid lg:grid-cols-[1.15fr_1fr] gap-10 items-center px-7 py-10 md:px-12 md:py-12">
             <div>
-              <p className="m-0 inline-flex h-7 items-center gap-2 rounded-md border border-emerald-400/40 bg-emerald-400/15 px-3 text-[13px] font-medium text-emerald-200"><Icon name="book" size={14} /> For universities</p>
-              <h2 className={`${css.display} m-0 mt-4 text-[28px] font-semibold leading-[1.1] tracking-[-0.02em] text-white md:text-[36px]`} style={{ textWrap: "balance" }}>
-                Bring GRC 101 to your campus. Your university facilitates, we deliver.
+              <div className="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-emerald-400/15 ring-1 ring-emerald-400/40 text-[12px] font-semibold tracking-tight text-emerald-200">
+                <Icon name="book" size={13} /> For universities
+              </div>
+              <h2 className="font-display mt-4 text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1]" style={{ textWrap: "balance" }}>
+                Bring GRC 101 to your campus. <span className="text-emerald-300">Your university facilitates, we deliver.</span>
               </h2>
-              <p className="m-0 mt-3.5 max-w-[60ch] text-[16px] leading-[1.6] text-[var(--stage-dim)]" style={{ textWrap: "pretty" }}>
+              <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed tracking-tight text-indigo-100/90" style={{ textWrap: "pretty" }}>
                 A partnership that gives your students 12 weeks of checked, real-world GRC work alongside your curriculum, with a defined route to internships at GRC Department.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="/universities" className={css.cta}>See the university partnership</Link>
-                <Link href="/waitlist?audience=university" className={css.ghost}>Request a proposal</Link>
+                <Link href="/universities" className="focus-ring inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 active:scale-[0.98] transition-[background-color,transform] shadow-sm">
+                  See the university partnership <Icon name="arrowRight" size={15} />
+                </Link>
+                <Link href="/waitlist?audience=university" className="focus-ring inline-flex items-center h-12 px-5 rounded-xl bg-white/10 ring-1 ring-white/25 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-white/15 transition-colors">
+                  Request a proposal
+                </Link>
               </div>
             </div>
-            <dl className="m-0 divide-y divide-[var(--stage-hair)] rounded-xl border border-[var(--stage-edge)] bg-[var(--stage-raise)]">
+            <div className="rounded-2xl bg-white/[0.05] ring-1 ring-white/10 divide-y divide-white/10">
               {points.map(([big, line]) => (
                 <div key={big} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-baseline sm:gap-4">
-                  <dt className="w-[160px] shrink-0 whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-white">{big}</dt>
-                  <dd className="m-0 text-[15px] leading-snug text-[var(--stage-dim)]">{line}</dd>
+                  <span className="w-[150px] shrink-0 whitespace-nowrap text-[19px] font-semibold tracking-[-0.02em] text-white">{big}</span>
+                  <span className="text-[13.5px] leading-snug tracking-tight text-indigo-100/85">{line}</span>
                 </div>
               ))}
-            </dl>
+            </div>
           </div>
         </div>
       </div>
@@ -447,21 +327,46 @@ function Universities() {
   );
 }
 
-// The close: the hero's field comes back, and one card rises out of it and turns to face the reader.
-function Closing() {
+function Inception() {
+  return (
+    // Right under the hero (owner, 5 Nov 2026); a statement, with no page of its own to link to.
+    <section className="bg-[#FAFAF7]">
+      <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-2 pb-8">
+        <div className="rounded-2xl ring-1 ring-slate-200/80 bg-white p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-5 md:gap-6">
+          <div className="shrink-0 rounded-xl bg-white ring-1 ring-slate-200/70 p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={INCEPTION_BADGE} alt="NVIDIA Inception Program" width={180} height={67} className="block w-[160px] md:w-[180px] h-auto" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="font-display text-[19px] md:text-[21px] font-semibold tracking-[-0.02em] text-slate-900">NVIDIA Inception Program Member</h2>
+            <p className="mt-1.5 text-[13.5px] text-slate-500 leading-relaxed tracking-tight max-w-2xl" style={{ textWrap: "pretty" }}>
+              grcmentor is a product of {PARENT_COMPANY}, a member of the NVIDIA Inception program, which supports the
+              AI-assisted grading and feedback we are bringing to GRC learners.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CtaFooter() {
   return (
     <>
-      <section className={css.closing}>
-        <HeroField mode="close" />
-        <div aria-hidden className={css.heroShade} />
-        <div className={`${WRAP} relative py-20 md:py-28`}>
-          <h2 className={`${css.display} ${css.stand} m-0 max-w-[16ch] text-[34px] font-bold leading-[1.02] tracking-[-0.03em] text-white md:text-[52px]`} style={{ textWrap: "balance" }}>Ready to build a GRC career?</h2>
-          <p className={`${css.stand} m-0 mt-5 max-w-[46ch] text-[18px] leading-[1.6] text-[#c7c5ee]`} style={{ textWrap: "pretty" }}>
-            {WAITLIST_MODE
-              ? "We're onboarding in batches. Enrol now and we'll let you know the moment your place opens."
-              : "Start GRC 101 today. Your first task takes minutes to begin."}
-          </p>
-          <div className="mt-8"><Link href={CTA_HREF} className={css.cta}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</Link></div>
+      <section className="bg-white">
+        <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 py-12">
+          <div className="bg-brand-gradient relative overflow-hidden rounded-3xl text-white px-8 py-12 md:px-14 md:py-14 text-center">
+            <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
+            <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
+            <h2 className="font-display relative text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-tight">Ready to build a GRC career?</h2>
+            <p className="relative mt-3 text-[15px] text-indigo-100/90 tracking-tight max-w-xl mx-auto" style={{ textWrap: "pretty" }}>
+              {WAITLIST_MODE
+                ? "We're onboarding in batches. Enrol now and we'll let you know the moment your place opens."
+                : "Start GRC 101 today — your first task takes minutes to begin."}
+            </p>
+            <AccountLink href={CTA_HREF} className={`${m.press} focus-ring relative mt-7 inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-white text-indigo-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors shadow-sm`} icon={<Icon name="arrowRight" size={15} />}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>
+          </div>
         </div>
       </section>
       <SiteFooter />
@@ -471,42 +376,26 @@ function Closing() {
 
 export default function LandingPage() {
   return (
-    <div className={`site-zoom ${css.root} ${display.variable} min-h-screen bg-[#FAFAF7]`}>
+    <div className="site-zoom min-h-screen bg-[#FAFAF7]">
       <UniversityRibbon />
-      <LandingNav />
+      <Nav active="/" />
       <Hero />
-      <StepStory wrap={WRAP} />
-      <DeskBoard />
-      {/* The light page opens out over the dark desk. */}
-      <div className={css.under}>
-        <div className={`${css.sheet} overflow-clip`}>
-          <div className={`${WRAP} grid gap-7 pb-2 pt-12 md:pt-16`}>
-            <Inception />
-            <Frameworks />
-          </div>
-          <div className="h-12 md:h-16" />
-        </div>
-      </div>
+      <Inception />
+      <Frameworks />
       <Industries />
-      <div className={css.under}>
-        <div className={`${css.sheet} overflow-clip`}>
-          <Program />
-        </div>
-      </div>
-      <MentorBand className="bg-[#FAFAF7] pb-16" />
-      <Weeks />
+      <Program />
+      <MentorBand className="bg-[#f3f4fb] pb-16" />
       <Tracks />
-      <Record />
       <Universities />
-      <section id="faq" className="scroll-mt-20 border-t border-slate-200 bg-[#FAFAF7]">
-        <div className={`${WRAP} ${PAD}`}>
-          <Head sub="Everything you need to know before you start.">Frequently asked questions</Head>
-          <FaqDeck faqs={FAQS}>
-            <div className="max-w-[760px]"><Faq items={FAQS} /></div>
-          </FaqDeck>
+      <section id="faq" className="bg-[#F4F5F8] border-t border-slate-200/60">
+        <div className="max-w-[760px] mx-auto px-6 pt-16 pb-14">
+          <SectionHead eyebrow="FAQs" icon="info" sub="Everything you need to know before you start.">
+            Frequently asked <span className="text-indigo-600">questions</span>
+          </SectionHead>
+          <Faq items={FAQS} />
         </div>
       </section>
-      <Closing />
+      <CtaFooter />
     </div>
   );
 }
