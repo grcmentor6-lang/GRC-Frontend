@@ -1,6 +1,9 @@
 /* The public site's look (owner's landing design, 28 Dec 2026), with every corner rounded and more of it moving, as they
    asked. Navy ground, one lavender, Saira headings. Radii: 14 controls, 24 panels, 48 section slabs. One curve for things
    that arrive, one for things that travel. */
+body:has(.page) {
+  background: #070b1a;
+}
 .page {
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --go: cubic-bezier(0.77, 0, 0.175, 1);
@@ -841,6 +844,31 @@
     opacity: 0;
   }
 }
+/* How far down the page you are: a thin line on the header's lower edge, drawn by the scroll itself (no listener). */
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #a79bff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .progress {
+      animation: progress linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .menu {
   position: fixed;
   inset: 84px 12px auto;
@@ -942,5 +970,13 @@
 @media (max-width: 480px) {
   .signin {
     display: none;
+  }
+}
+
+/* The bar on a small phone: a longer button (Partner with us) still fits. */
+@media (max-width: 420px) {
+  .bar .btn {
+    padding-inline: 14px;
+    font-size: 15px;
   }
 }

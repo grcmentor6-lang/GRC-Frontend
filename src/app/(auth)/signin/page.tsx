@@ -40,10 +40,10 @@ export default function SignInPage() {
   return (
     <div className="bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_50px_-24px_rgba(15,23,42,0.18)] p-7">
       <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Welcome back</h1>
-      <p className="text-[13px] text-slate-500 mt-1">Sign in to continue your GRC 101 work.</p>
+      <p className="text-[16px] text-slate-500 mt-1">Sign in to continue your GRC 101 work.</p>
 
       {error && (
-        <div role="alert" className="mt-4 text-[12.5px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
+        <div role="alert" className="mt-4 text-[15px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -67,14 +67,14 @@ export default function SignInPage() {
             onChange={(e) => setRememberMe(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/60 focus:ring-2 focus:ring-offset-0 cursor-pointer"
           />
-          <span className="text-[12.5px] text-slate-600">Remember me on this device</span>
+          <span className="text-[15px] text-slate-600">Remember me on this device</span>
         </label>
         <PrimaryBtn type="submit" disabled={busy} className="w-full">
           {busy ? "Signing in…" : "Sign in"}
         </PrimaryBtn>
       </form>
 
-      <p className="mt-5 text-center text-[12.5px] text-slate-500">
+      <p className="mt-5 text-center text-[15px] text-slate-500">
         New to grcmentor?{" "}
         <Link href="/signup" className="font-medium text-indigo-600 hover:text-indigo-700">
           Create an account

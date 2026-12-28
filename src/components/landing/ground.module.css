@@ -1,0 +1,100 @@
+/* The page under it too: pulled past its end, or shorter than the window, it is still navy. */
+body:has(.ground) {
+  background: #070b1a;
+}
+.ground {
+  color-scheme: dark;
+  accent-color: #a79bff;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(820px 620px at 50% 34%, #2a2270, #070b1a 76%);
+  overflow: clip;
+}
+.on {
+  position: relative;
+  min-height: inherit;
+}
+/* Cut rings, as on the vault: each has gaps, so its turning can be seen. */
+.rings i {
+  --w: 26px;
+  position: absolute;
+  left: 50%;
+  top: 340px;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2);
+  border-radius: 50%;
+  background: conic-gradient(from 10deg, #7f72d8 0 74deg, transparent 0 90deg, #5449b4 0 196deg, transparent 0 212deg, #a79bff 0 238deg, transparent 0 254deg, #5449b4 0 344deg, transparent 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 1px) calc(100% - 1px), transparent);
+  opacity: 0.3;
+}
+.rings i:nth-child(1) {
+  --d: 680px;
+}
+.rings i:nth-child(2) {
+  --d: 880px;
+  --w: 14px;
+  opacity: 0.22;
+}
+.rings i:nth-child(3) {
+  --d: 1120px;
+  --w: 40px;
+  opacity: 0.12;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rings i {
+    animation: turn 90s linear infinite;
+  }
+  .rings i:nth-child(2) {
+    animation-duration: 130s;
+    animation-direction: reverse;
+  }
+  .rings i:nth-child(3) {
+    animation-duration: 180s;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Cards, boxes and buttons a size rounder and larger than the app's. */
+.on :global(.rounded-2xl) {
+  border-radius: 28px;
+}
+.on :global(.shadow-sm),
+.on [class*="shadow-[0_1px_2px"] {
+  box-shadow: inset 0 0 0 1px rgba(106, 116, 184, 0.32), 0 40px 90px -30px rgba(2, 4, 14, 0.9);
+}
+.on :is(input:not([type="checkbox"]), select) {
+  height: 48px;
+  border-radius: 14px;
+  background: #101839;
+  font-size: 16px;
+}
+.on :is(a, button):global(.bg-indigo-600) {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: none;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease;
+}
+.on :is(a, button):global(.bg-indigo-600):active {
+  transform: scale(0.98);
+}
+:global(.night).ground .on section:global(.bg-white) {
+  background: #161f47;
+}
+.on h1 {
+  font-family: var(--font-display), var(--font-plex-sans), system-ui, sans-serif;
+  font-size: 30px;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.on :is(a, button):focus-visible {
+  outline: 3px solid #ffc46b;
+  outline-offset: 3px;
+}

@@ -9,7 +9,7 @@ import { CONTACT } from "@/lib/legal";
 import { SkeletonForm } from "@/components/ui/skeleton";
 
 const CARD = "bg-white rounded-2xl ring-1 ring-slate-200/70 p-7";
-const BTN = "focus-ring mt-5 h-10 w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-medium flex items-center justify-center no-underline";
+const BTN = "focus-ring mt-5 h-10 w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[16px] font-medium flex items-center justify-center no-underline";
 
 // ponytail: written here, not read from the desk content: five lines that change only if the 12-week plan does.
 const WEEKS: [string, string, string][] = [
@@ -32,7 +32,7 @@ const DESK: [string, string][] = [
   ["An office around you", "Colleagues write to your Inbox during a task, and five Tech Labs put you on the systems the office runs."],
   ["A record you keep", "Finished work builds your CV, your badges and, at 100%, a certificate anyone can verify."],
 ];
-const H2 = "text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
+const H2 = "text-[20px] font-semibold text-slate-900";
 
 /** Shown once, straight after paying: what was bought, how the 12 weeks run and what the work is (owner, 7 Dec 2026:
  *  the bare "You're in" card read as an empty page). Wider than the sign-in column it sits in. */
@@ -41,9 +41,9 @@ function Enrolled() {
     <div data-enrolled className="relative left-1/2 w-[min(760px,calc(100vw-3rem))] -translate-x-1/2 space-y-4">
       <section className={`${CARD} sm:flex sm:items-center sm:justify-between sm:gap-8`}>
         <div>
-          <p className="text-[12px] font-medium text-emerald-700">Payment received</p>
+          <p className="text-[14px] font-medium text-emerald-700">Payment received</p>
           <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-slate-900">You are enrolled in GRC 101</h1>
-          <p className="mt-1.5 max-w-[46ch] text-[13px] leading-relaxed text-slate-600">
+          <p className="mt-1.5 max-w-[46ch] text-[16px] leading-relaxed text-slate-600">
             For 12 weeks you are the ISMS implementer at one organisation&apos;s office. You take it from a first gap check to
             certification readiness against ISO/IEC 27001:2022.
           </p>
@@ -55,7 +55,7 @@ function Enrolled() {
         {[["12", "weeks"], ["25", "tasks"], ["93", "Annex A controls"], ["5", "Tech Labs"]].map(([n, l]) => (
           <div key={l} className="rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200/70">
             <dd className="text-[20px] font-semibold tabular-nums tracking-tight text-slate-900">{n}</dd>
-            <dt className="text-[12px] text-slate-500">{l}</dt>
+            <dt className="text-[14px] text-slate-500">{l}</dt>
           </div>
         ))}
       </dl>
@@ -66,23 +66,23 @@ function Enrolled() {
           <ol className="mt-4 space-y-4 border-l border-slate-200 pl-4">
             {WEEKS.map(([when, name, what]) => (
               <li key={when} className="relative">
-                <span aria-hidden className="absolute -left-[21px] top-[5px] h-2 w-2 rounded-full bg-indigo-600 ring-4 ring-white" />
-                <p className="text-[13px] font-semibold text-slate-900">{name} <span className="font-normal text-slate-500">· {when}</span></p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-slate-600">{what}</p>
+                <span aria-hidden className="absolute -left-[21px] top-[5px] h-2 w-2 rounded-full bg-indigo-600 ring-4 ring-[#161f47]" />
+                <p className="text-[16px] font-semibold text-slate-900">{name} <span className="font-normal text-slate-500">· {when}</span></p>
+                <p className="mt-0.5 text-[15px] leading-relaxed text-slate-600">{what}</p>
               </li>
             ))}
           </ol>
         </section>
         <section className={CARD}>
           <h2 className={H2}>The five kinds of GRC work</h2>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">Every task you do is one of these. A GRC role is all five, on repeat.</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-slate-600">Every task you do is one of these. A GRC role is all five, on repeat.</p>
           <dl className="mt-4 space-y-3.5">
             {WORK.map(([name, what], i) => (
               <div key={name} className="flex gap-3">
-                <span aria-hidden className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold tabular-nums text-slate-600">{i + 1}</span>
+                <span aria-hidden className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[14px] font-semibold tabular-nums text-slate-600">{i + 1}</span>
                 <div>
-                  <dt className="text-[13px] font-semibold text-slate-900">{name}</dt>
-                  <dd className="mt-0.5 text-[12.5px] leading-relaxed text-slate-600">{what}</dd>
+                  <dt className="text-[16px] font-semibold text-slate-900">{name}</dt>
+                  <dd className="mt-0.5 text-[15px] leading-relaxed text-slate-600">{what}</dd>
                 </div>
               </div>
             ))}
@@ -95,8 +95,8 @@ function Enrolled() {
         <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
           {DESK.map(([name, what]) => (
             <div key={name}>
-              <dt className="text-[13px] font-semibold text-slate-900">{name}</dt>
-              <dd className="mt-0.5 text-[12.5px] leading-relaxed text-slate-600">{what}</dd>
+              <dt className="text-[16px] font-semibold text-slate-900">{name}</dt>
+              <dd className="mt-0.5 text-[15px] leading-relaxed text-slate-600">{what}</dd>
             </div>
           ))}
         </dl>
@@ -159,7 +159,7 @@ export default function CheckoutSuccessPage() {
     return (
       <div className={CARD}>
         <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">No payment for this checkout</h1>
-        <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
+        <p className="text-[16px] text-slate-500 mt-1.5 leading-relaxed">
           Stripe has no completed payment for this checkout on your account, so nothing was charged. You can start the checkout again.
           If money has left your account, write to <a className="underline" href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a> and we will sort it out.
         </p>
@@ -171,7 +171,7 @@ export default function CheckoutSuccessPage() {
     return (
       <div className={CARD}>
         <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Your payment is still processing</h1>
-        <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
+        <p className="text-[16px] text-slate-500 mt-1.5 leading-relaxed">
           Some payment methods take a little longer to clear. GRC 101 opens as soon as it does, and you will not be charged twice.
           If it is still not open after ten minutes, write to <a className="underline" href={`mailto:${CONTACT.support}`}>{CONTACT.support}</a>.
         </p>
@@ -182,7 +182,7 @@ export default function CheckoutSuccessPage() {
   return (
     <div className={CARD} role="status">
       <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Confirming your payment…</h1>
-      <p className="text-[13px] text-slate-500 mt-1.5">This takes a few seconds. Please keep this page open.</p>
+      <p className="text-[16px] text-slate-500 mt-1.5">This takes a few seconds. Please keep this page open.</p>
     </div>
   );
 }

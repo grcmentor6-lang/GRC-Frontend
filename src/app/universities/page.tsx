@@ -1,16 +1,16 @@
+import type { CSSProperties, ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/ui/icon";
-import { SectionHead } from "@/components/ui/primitives";
-import { Stagger, StaggerItem } from "@/components/ui/motion";
+import { Icon } from "@/components/ui/icon";
 import { Nav, SiteFooter } from "@/components/landing/chrome";
-import { ControlFloor } from "@/components/landing/control-floor";
-import { Tilt } from "@/components/landing/tilt";
-import m from "@/components/landing/site-motion.module.css";
-import { SOFT_TONES } from "@/lib/tones";
+import { Cohort } from "@/components/landing/cohort";
+import { SiteFx } from "@/components/landing/site-fx";
+import { Town } from "@/components/landing/town";
+import s from "@/components/landing/site.module.css";
 import { PARTNER_PRICE } from "@/lib/billing";
 import { PARENT_COMPANY } from "@/lib/inception";
 import { CERT_DISCLAIMER, CONTACT } from "@/lib/legal";
+import u from "./uni.module.css";
 
 export const metadata: Metadata = {
   title: "Universities | GRC Mentor",
@@ -28,32 +28,27 @@ export const metadata: Metadata = {
 // internship stipend amounts are not (owner, 3 Dec 2026) and go in the partnership proposal only.
 // The named graduates have agreed in writing to appear (owner, 3 Dec 2026).
 
-const W = "max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6";
-const CARD = "bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-card";
-const MONO_TAG = "inline-block font-mono text-[11px] font-medium tracking-[0.04em] text-indigo-600 bg-indigo-50 rounded px-1.5 py-0.5";
-const KICKER = "font-mono text-[11px] font-semibold tracking-[0.08em] uppercase";
 const PROPOSAL_HREF = "/waitlist?audience=university";
 const PARTNER_MAIL = `mailto:${CONTACT.partners}?subject=University%20partnership%20enquiry`;
-const BTN = "focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl text-[14px] font-semibold tracking-tight no-underline active:scale-[0.98] transition-[background-color,transform]";
 
-type Card = { title: string; icon: IconName; tone: string; body: string };
+type Card = { title: string; body: string };
 
 const WHY: Card[] = [
-  { title: "Structured learning", icon: "calendar", tone: "indigo", body: "A defined 12-week programme with a due date for every task, feedback at every step and an AI mentor students can ask as they work." },
-  { title: "Complement the curriculum", icon: "book", tone: "emerald", body: "Students build practical, industry-relevant GRC knowledge alongside your academic programmes." },
-  { title: "Professional exposure", icon: "briefcase", tone: "violet", body: "Students use the processes, registers, documentation and working methods real GRC functions use." },
-  { title: "Internship pathway", icon: "treeDown", tone: "amber", body: "A structured route through which eligible students can be assessed for internships at GRC Department." },
-  { title: "Career preparedness", icon: "chart", tone: "sky", body: "The partnership strengthens your industry engagement and prepares students for GRC careers." },
-  { title: "Transparent framework", icon: "handshake", tone: "rose", body: "The commercial and operational terms of your participation are set out clearly from the start." },
+  { title: "Structured learning", body: "A defined 12-week programme with a due date for every task, feedback at every step and an AI mentor students can ask as they work." },
+  { title: "Complement the curriculum", body: "Students build practical, industry-relevant GRC knowledge alongside your academic programmes." },
+  { title: "Professional exposure", body: "Students use the processes, registers, documentation and working methods real GRC functions use." },
+  { title: "Internship pathway", body: "A structured route through which eligible students can be assessed for internships at GRC Department." },
+  { title: "Career preparedness", body: "The partnership strengthens your industry engagement and prepares students for GRC careers." },
+  { title: "Transparent framework", body: "The commercial and operational terms of your participation are set out clearly from the start." },
 ];
 
 const PROGRAMME: Card[] = [
-  { title: "Real-world task experience", icon: "desk", tone: "indigo", body: "Students join a Group GRC Office and work tasks for a simulated call-centre operator in Manila: files, inboxes, registers and policies, not slides." },
-  { title: "A 12-week working rhythm", icon: "calendar", tone: "violet", body: "25 tasks, each with its own due date, week by week, like a real engagement. The cohort's start date is agreed with you." },
-  { title: "Decisions with no clean answer", icon: "target", tone: "emerald", body: "113 judgement calls on access, privacy, risk and evidence, each followed by the option a professional would back, and why." },
-  { title: "Feedback on every step", icon: "history", tone: "amber", body: "Each check tells the student what they got right and what they missed, so they improve as they go." },
-  { title: "Real, measurable impact", icon: "ribbon", tone: "rose", body: "Completed work builds into a CV, credential badges and a verifiable certificate." },
-  { title: "One learner dashboard", icon: "gauge", tone: "sky", body: "Students see their progress and their next step. The Working Desk sets out each week's tasks, and the Career view shows how their work maps to entry-level GRC roles." },
+  { title: "Real-world task experience", body: "Students join a Group GRC Office and work tasks for a simulated call-centre operator in Manila: files, inboxes, registers and policies, not slides." },
+  { title: "A 12-week working rhythm", body: "25 tasks, each with its own due date, week by week, like a real engagement. The cohort's start date is agreed with you." },
+  { title: "Decisions with no clean answer", body: "113 judgement calls on access, privacy, risk and evidence, each followed by the option a professional would back, and why." },
+  { title: "Feedback on every step", body: "Each check tells the student what they got right and what they missed, so they improve as they go." },
+  { title: "Real, measurable impact", body: "Completed work builds into a CV, credential badges and a verifiable certificate." },
+  { title: "One learner dashboard", body: "Students see their progress and their next step. The Working Desk sets out each week's tasks, and the Career view shows how their work maps to entry-level GRC roles." },
 ];
 
 const STANDARD: { tag: string; body: string }[] = [
@@ -61,13 +56,6 @@ const STANDARD: { tag: string; body: string }[] = [
   { tag: "93 Annex A controls", body: "Every control is worked across 13 control sprints, ending in a Statement of Applicability." },
   { tag: "5 Tech Labs", body: "Mandatory hands-on labs where students examine technical evidence themselves." },
   { tag: "113 decisions", body: "Judgement calls where two options look right and the student has to commit to one." },
-];
-
-// `grc101`: the two sectors GRC 101's organisations come from, as on the landing page.
-const INDUSTRIES: [string, boolean?][] = [
-  ["Business process outsourcing", true], ["Education", true], ["Technology & IT services"], ["Banking & financial services"],
-  ["Healthcare & life sciences"], ["Legal & consulting services"], ["E-commerce & retail"], ["Manufacturing & industrial"],
-  ["Government & public sector"], ["Transportation & logistics"], ["Media & telecommunications"], ["Energy & utilities"],
 ];
 
 const UNI_ROLE: [string, string][] = [
@@ -186,136 +174,103 @@ const TERMS: [string, string][] = [
 ];
 
 const NEXT: Card[] = [
-  { title: "University review and approval", icon: "clipboard", tone: "indigo", body: "We send you a tailored partnership proposal to route through your relevant authorities." },
-  { title: "Cohort planning", icon: "calendarCheck", tone: "emerald", body: "We confirm points of contact and agree the 12-week cohort schedule around your academic calendar." },
-  { title: "Student outreach and enrolment", icon: "users", tone: "violet", body: "Launch through your official channels, and students enrol with your university's referral link." },
+  { title: "University review and approval", body: "We send you a tailored partnership proposal to route through your relevant authorities." },
+  { title: "Cohort planning", body: "We confirm points of contact and agree the 12-week cohort schedule around your academic calendar." },
+  { title: "Student outreach and enrolment", body: "Launch through your official channels, and students enrol with your university's referral link." },
 ];
 
-const GRID_BG = (alpha: number, size = 44) => ({
-  backgroundImage: `linear-gradient(rgba(255,255,255,${alpha}) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,${alpha}) 1px, transparent 1px)`,
-  backgroundSize: `${size}px ${size}px`,
-});
+const i = (n: number) => ({ "--i": n }) as CSSProperties;
 
-function Check() {
+function Head({ title, children, big }: { title: string; children?: ReactNode; big?: boolean }) {
   return (
-    <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">
-      <Icon name="check" size={12} />
-    </span>
+    <>
+      <h2 data-decode className={big ? s.h2big : s.h2} style={{ maxWidth: 980 }}>{title}</h2>
+      {children && <p className={s.lead} style={{ maxWidth: 820 }}>{children}</p>}
+    </>
   );
 }
 
-function IconCards({ items, numbered }: { items: Card[]; numbered?: boolean }) {
+/** Title and a sentence, each under a line that draws itself as you reach it. */
+function Points({ items }: { items: Card[] }) {
   return (
-    <Stagger className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {items.map((c, i) => (
-        <StaggerItem key={c.title} className={`group relative ${CARD} p-6 transition-all duration-300 hover:-translate-y-1 hover:ring-indigo-200/80`}>
-          {numbered && (
-            <span className="absolute top-5 right-6 font-mono text-[13px] font-semibold tabular-nums text-slate-400 transition-colors group-hover:text-indigo-200">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-          )}
-          <span className={`grid h-10 w-10 place-items-center rounded-xl ring-1 ${SOFT_TONES[c.tone]}`}>
-            <Icon name={c.icon} size={20} />
-          </span>
-          <h3 className="mt-4 text-[16px] font-semibold tracking-tight text-slate-900">{c.title}</h3>
-          <p className="mt-2 text-[13.5px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{c.body}</p>
-        </StaggerItem>
+    <div className={`${s.points} ${u.lined}`}>
+      {items.map((c, n) => (
+        <div key={c.title} className={s.rise} style={i(n % 3)}>
+          <h3 className={s.h3}>{c.title}</h3>
+          <p className={s.body}>{c.body}</p>
+        </div>
       ))}
-    </Stagger>
+    </div>
   );
 }
 
 function Hero() {
-  const stats: [string, string][] = [
-    ["12", "Week cohort"], ["25", "Tasks"], ["93", "Annex A controls"],
-    [PARTNER_PRICE, "Per student · one-time"], ["216", "Checked steps"], ["113", "Judgement calls"],
-  ];
   return (
-    <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0">
-        <div className={m.ruled} />
-        <ControlFloor />
-        <div className={m.heroShade} />
+    <section className={u.hero}>
+      <div className={`${s.wrap} ${u.heroText}`}>
+        <h1 className={`${s.h1} ${s.in}`}>Build job-ready GRC talent on your campus, through real work.</h1>
+        <p className={`${s.lead} ${s.in}`} style={{ ...i(1), maxWidth: 780, color: "#C9D4F3" }}>
+          grcmentor gives your students a structured 12-week Governance, Risk and Compliance programme. They work a simulated
+          enterprise engagement on ISO/IEC 27001, every step is checked and gets feedback at once, and there is a defined route
+          into live GRC work at GRC Department. Your university facilitates. We deliver.
+        </p>
+        <div className={`mt-8 flex flex-wrap justify-center gap-3.5 ${s.in}`} style={i(2)}>
+          <Link href={PROPOSAL_HREF} className={s.btn}>Request a partnership proposal</Link>
+          <a href="#how" className={`${s.btn} ${s.quiet}`}>See how the partnership works</a>
+        </div>
       </div>
-      <div className={`relative ${W} pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-20 items-center`}>
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> University partnerships
-          </div>
-          <h1 className="font-display mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
-            Build job‑ready <span className="text-indigo-600">GRC talent</span> on your campus, through real work.
-          </h1>
-          <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
-            grcmentor gives your students a structured 12-week Governance, Risk and Compliance programme. They work a simulated
-            enterprise engagement on ISO/IEC 27001, every step is checked and gets feedback at once, and there is a defined route
-            into live GRC work at GRC Department. Your university facilitates. We deliver.
-          </p>
-          <div className="mt-7 flex items-center gap-3 flex-wrap">
-            <Link href={PROPOSAL_HREF} className={`${BTN} bg-indigo-600 text-white hover:bg-indigo-700 shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]`}>
-              Request a partnership proposal <Icon name="arrowRight" size={15} />
-            </Link>
-            <a href="#how" className={`${BTN} bg-white ring-1 ring-slate-200/70 text-slate-700 hover:bg-slate-50`}>See how the partnership works</a>
-          </div>
-          <div className="mt-9 max-w-xl flex items-start gap-3.5 rounded-2xl bg-white ring-1 ring-indigo-200 shadow-card px-4 py-4">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ${SOFT_TONES.emerald}`}><Icon name="book" size={20} /></span>
-            <div>
-              <div className="text-[14px] font-semibold tracking-tight text-slate-900">Complements your curriculum. It doesn&apos;t replace it.</div>
-              <p className="mt-0.5 text-[13px] text-slate-500 leading-relaxed tracking-tight">
-                Your curriculum, examinations, assessment and award requirements stay exactly as they are. Your faculty don&apos;t teach or mentor anything.
-              </p>
+      <div className={`${u.stream} ${s.in}`} style={i(4)}>
+        <Cohort />
+        <div className="mt-2.5 grid grid-cols-3 gap-3 font-semibold"><span>Your students</span><span className="text-center">One answer key</span><span className="text-right text-[#A79BFF]">Checked work</span></div>
+      </div>
+    </section>
+  );
+}
+
+const STATS: [string, string][] = [
+  ["12", "Week cohort"], ["25", "Tasks"], ["93", "Annex A controls"],
+  [PARTNER_PRICE, "Per student, one-time"], ["216", "Checked steps"], ["113", "Judgement calls"],
+];
+const DOES: [string, string[]][] = [
+  ["Your university", ["Approves the partnership", "Tells eligible students", "Supports outreach"]],
+  ["grcmentor", ["Delivers the programme", "Checks every step", "Runs the internship pathway"]],
+];
+
+function Glance() {
+  return (
+    <section aria-label="Partnership at a glance" className={s.slab}>
+      <div className={s.wrap}>
+        <div className={s.two}>
+          <div>
+            <h2 data-decode className={s.h2}>Partnership at a glance</h2>
+            <div className={u.stats}>
+              {STATS.map(([big, label], n) => (
+                <div key={label} className={s.rise} style={i(n % 3)}>
+                  <div data-count className={s.num}>{big}</div>
+                  <div className="mt-2 text-[#C2CDEE]">{label}</div>
+                </div>
+              ))}
             </div>
+          </div>
+          <div className="grid gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              {DOES.map(([who, does], k) => (
+                <div key={who} data-glow className={`${s.panel} ${s.rise} p-7`} style={i(k)}>
+                  <h3 className={s.h3}>{who}</h3>
+                  <ul className={u.dots}>{does.map((d) => <li key={d}>{d}</li>)}</ul>
+                </div>
+              ))}
+            </div>
+            <div data-glow className={`${s.panel} ${s.rise} p-7`}>
+              <h3 className={s.h3}>Complements your curriculum. It doesn&apos;t replace it.</h3>
+              <p className={s.body} style={{ color: "#C2CDEE" }}>Your curriculum, examinations, assessment and award requirements stay exactly as they are. Your faculty don&apos;t teach or mentor anything.</p>
+            </div>
+            <p className="font-semibold text-[#C9C1FF]">Approval usually takes 1 to 2 weeks, depending on your internal process.</p>
           </div>
         </div>
-
-        <Tilt>
-          <div className={m.pose}>
-            <div className={m.desk}>
-              {/* The agreement behind the summary: blank sheets here, the terms are further down the page. */}
-              <div aria-hidden className={m.behind} style={{ transform: "translate3d(72px, -44px, -200px)" }}><i style={{ left: "64%", top: 24, width: "28%" }} /></div>
-              <div aria-hidden className={m.behind} style={{ transform: "translate3d(36px, -22px, -100px)", background: "#3a3590" }}><i style={{ left: "74%", top: 20, width: "20%" }} /></div>
-        <aside aria-label="Partnership at a glance" className="relative overflow-hidden rounded-[16px] bg-white ring-1 ring-slate-200/70 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.25)]">
-          <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50 px-5 py-3.5">
-            <span className={`${KICKER} text-slate-600`}>Partnership at a glance</span>
-            <span className="rounded-[3px] bg-indigo-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">GRC 101</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3">
-            {stats.map(([big, label]) => (
-              <div key={label} className="border-b border-r border-slate-200/80 p-5 [&:nth-child(2n)]:border-r-0 sm:[&:nth-child(2n)]:border-r sm:[&:nth-child(3n)]:border-r-0">
-                <div className="text-[28px] font-semibold leading-none tracking-[-0.03em] text-slate-900 tabular-nums">{big}</div>
-                <div className="mt-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">{label}</div>
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-2">
-            {([["Your university", ["Approves the partnership", "Tells eligible students", "Supports outreach"], "bg-emerald-500"], ["grcmentor", ["Delivers the programme", "Checks every step", "Runs the internship pathway"], "bg-indigo-500"]] as [string, string[], string][]).map(([who, does, dot], i) => (
-              <div key={who} className={`px-5 py-4 ${i === 0 ? "border-r border-slate-200/80" : ""}`}>
-                <div className={`${KICKER} text-slate-500`}>{who}</div>
-                <ul className="mt-2.5 space-y-2 text-[13px] text-slate-700 tracking-tight">
-                  {does.map((d) => (
-                    <li key={d} className="flex items-center gap-2"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />{d}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-indigo-100 bg-indigo-50 px-5 py-3.5 text-[13px] font-medium text-indigo-700 tracking-tight">
-            Approval usually takes 1 to 2 weeks, depending on your internal process.
-          </div>
-        </aside>
-            </div>
-          </div>
-        </Tilt>
-      </div>
-
-      <div className={`relative ${W} pb-14 flex flex-wrap justify-center gap-2.5`}>
-        {["ISO/IEC 27001:2022", "All 93 Annex A controls", "5 Tech Labs", "Verifiable certificate"].map((s) => (
-          <span key={s} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-white ring-1 ring-slate-200/70 text-[13px] font-medium text-slate-700 tracking-tight shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> {s}
-          </span>
-        ))}
-        <span className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-white ring-1 ring-lime-200 text-[13px] font-medium text-lime-800 tracking-tight">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#76b900]" /> NVIDIA Inception Program member
-        </span>
+        <ul className={u.chips}>
+          {["ISO/IEC 27001:2022", "All 93 Annex A controls", "5 Tech Labs", "Verifiable certificate", "NVIDIA Inception Program member"].map((c, n) => <li key={c} className={s.rise} style={i(n)}>{c}</li>)}
+        </ul>
       </div>
     </section>
   );
@@ -323,34 +278,20 @@ function Hero() {
 
 function Standard() {
   return (
-    <section className="relative overflow-hidden text-white">
-      <div aria-hidden className={`pointer-events-none ${m.ruled}`} />
-      <div className={`relative ${W} py-20`}>
-        <SectionHead eyebrow="Standard and setting" icon="shield" sub="GRC 101 works one standard properly: ISO/IEC 27001:2022, from scope to certification readiness. More standards and frameworks come in GRC 301 and GRC 501.">
-          Built on the standard <span className="text-indigo-200">employers certify against</span>
-        </SectionHead>
-        <Stagger className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {STANDARD.map((s) => (
-            <StaggerItem key={s.tag} className="rounded-2xl bg-white ring-1 ring-slate-200/70 p-5">
-              <span className="inline-block rounded bg-[#17153f]/40 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-200 ring-1 ring-white/15">{s.tag}</span>
-              <p className="mt-3 text-[13.5px] leading-relaxed tracking-tight text-indigo-100" style={{ textWrap: "pretty" }}>{s.body}</p>
-            </StaggerItem>
-          ))}
-        </Stagger>
-        <div className="mt-14 text-center">
-          <h3 className="text-[19px] font-semibold tracking-tight">One engagement, skills that carry to every sector</h3>
-          <p className="mx-auto mt-2 max-w-2xl text-[14px] leading-relaxed tracking-tight text-indigo-100" style={{ textWrap: "pretty" }}>
-            Students work inside a business process outsourcer, with worked examples from an education technology platform holding student data.
-          </p>
-        </div>
-        <div className="mt-7 flex flex-wrap justify-center gap-2">
-          {INDUSTRIES.map(([label, in101]) => (
-            <span key={label} className={`inline-flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] font-medium tracking-tight ${in101 ? "bg-emerald-400/10 text-emerald-100 ring-1 ring-emerald-400/60" : "bg-white/[0.06] text-indigo-100 ring-1 ring-white/10"}`}>
-              {label}
-              {in101 && <span className="rounded-full bg-emerald-400 px-1.5 py-px text-[10px] font-semibold text-emerald-950">In GRC 101</span>}
-            </span>
+    <section className={s.sec}>
+      <div className={s.wrap}>
+        <Head title="Built on the standard employers certify against">GRC 101 works one standard properly: ISO/IEC 27001:2022, from scope to certification readiness. More standards and frameworks come in GRC 301 and GRC 501.</Head>
+        <div className="mt-11 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {STANDARD.map((x, n) => (
+            <div key={x.tag} data-glow data-tilt className={`${s.panel} ${s.rise} ${u.tilt} p-7`} style={i(n)}>
+              <h3 className={s.h3}>{x.tag}</h3>
+              <p className={s.body} style={{ color: "#C2CDEE" }}>{x.body}</p>
+            </div>
           ))}
         </div>
+        <h3 className={s.h2} style={{ marginTop: "clamp(60px, 7vw, 104px)", fontSize: "clamp(26px, 2.6vw, 36px)" }}>One engagement, skills that carry to every sector</h3>
+        <p className={s.lead}>Students work inside a business process outsourcer, with worked examples from an education technology platform holding student data.</p>
+        <Town notes={["In GRC 101", "In GRC 101"]} />
       </div>
     </section>
   );
@@ -362,83 +303,56 @@ function Assessment() {
     { k: "At the hard moments", title: "Judgement calls", body: "113 decisions with no clean answer. The student commits to a choice, then sees which option a professional would back, and why." },
   ];
   return (
-    <section>
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Assessment and quality assurance" icon="checkCircle" sub="Work is checked throughout the engagement, not only at the end, and every student in the cohort is held to the same answer key.">
-          Checked at every step, <span className="text-indigo-600">to one standard</span>
-        </SectionHead>
-        <div className="mt-10 grid md:grid-cols-2 gap-4">
-          {stages.map((s) => (
-            <div key={s.title} className={`${CARD} p-6`}>
-              <span className={`${KICKER} text-indigo-600`}>{s.k}</span>
-              <h3 className="mt-2 text-[19px] font-semibold tracking-tight text-slate-900">{s.title}</h3>
-              <p className="mt-2 text-[13.5px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{s.body}</p>
+    <section className={`${s.slab} ${s.violet}`}>
+      <div className={s.wrap}>
+        <Head title="Checked at every step, to one standard">Work is checked throughout the engagement, not only at the end, and every student in the cohort is held to the same answer key.</Head>
+        <div className="mt-11 grid gap-5 md:grid-cols-2">
+          {stages.map((x, n) => (
+            <div key={x.title} data-glow className={`${s.panel} ${s.rise} p-8 md:p-10`} style={i(n)}>
+              {/* 216 steps ticking off, and one choice of four being made: what the words beside them say. */}
+              {n === 0 ? <div aria-hidden className={u.steps}>{Array.from({ length: 24 }, (_, k) => <i key={k} style={{ "--k": k } as CSSProperties} />)}</div> : <div aria-hidden className={u.options}><i /><i /><i /><i /></div>}
+              <p className="font-semibold text-[#C9C1FF]">{x.k}</p>
+              <h3 className={s.h3} style={{ marginTop: 6, fontSize: 26 }}>{x.title}</h3>
+              <p className={s.body} style={{ color: "#C2CDEE" }}>{x.body}</p>
             </div>
           ))}
         </div>
-        <div className="mt-4 grid md:grid-cols-[1.1fr_1fr] gap-4">
-          <div className="rounded-2xl bg-[#F4F5F8] px-6 py-5">
-            <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">No person grades student work</div>
-            <p className="mt-1 text-[13.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
-              A cohort of 30 and a cohort of 300 are checked the same way, and no student waits on a reviewer. You are not asked to supply markers or mentors.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-[#F4F5F8] px-6 py-5">
-            <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">A certificate that can be verified</div>
-            <p className="mt-1 text-[13.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
-              Issued only at 100% completion, with a public verification link and a three-year validity.
-            </p>
-          </div>
+        <div className={`${s.points} ${u.lined}`}>
+          <div className={s.rise}><h3 className={s.h3}>No person grades student work</h3><p className={s.body}>A cohort of 30 and a cohort of 300 are checked the same way, and no student waits on a reviewer. You are not asked to supply markers or mentors.</p></div>
+          <div className={s.rise} style={i(1)}><h3 className={s.h3}>A certificate that can be verified</h3><p className={s.body}>Issued only at 100% completion, with a public verification link and a three-year validity.</p></div>
         </div>
-        <p className="mx-auto mt-6 max-w-3xl text-center text-[12.5px] leading-relaxed text-slate-500">{CERT_DISCLAIMER}</p>
+        <p className="mt-10 max-w-[900px] text-[16px] text-[#B4C0E4]">{CERT_DISCLAIMER}</p>
       </div>
     </section>
   );
 }
 
+function Numbered({ items, two }: { items: [string, string][]; two?: boolean }) {
+  return (
+    <ol className={`${u.numbered} ${two ? "sm:grid-cols-2" : ""}`}>
+      {items.map(([t, d], n) => (
+        <li key={t}><span className={`${u.disc} font-display`}>{n + 1}</span><div><h4 className={s.h3} style={{ fontSize: 19 }}>{t}</h4><p className={s.body} style={{ marginTop: 4 }}>{d}</p></div></li>
+      ))}
+    </ol>
+  );
+}
+
 function Roles() {
   return (
-    <section id="how" className="scroll-mt-20">
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Roles and responsibilities" icon="users" sub="Your university's role is institutional facilitation. You won't need to deliver the grcmentor programme or provide technical mentorship unless we agree that separately.">
-          Your university facilitates. <span className="text-indigo-600">We deliver.</span>
-        </SectionHead>
-        <div className="mt-10 grid lg:grid-cols-[0.85fr_1.15fr] gap-4">
-          <div className={`${CARD} flex flex-col rounded-[20px] p-7`}>
-            <span className={`${KICKER} text-slate-500`}>Your university</span>
-            <h3 className="mt-1.5 text-[22px] font-semibold tracking-[-0.025em] text-slate-900">An institutional facilitation role</h3>
-            <div className="mt-4">
-              {UNI_ROLE.map(([t, d], i) => (
-                <div key={t} className="flex gap-3.5 border-t border-slate-100 py-[18px]">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-50 font-mono text-[12px] font-semibold text-emerald-700">{i + 1}</span>
-                  <div>
-                    <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">{t}</div>
-                    <div className="mt-0.5 text-[13px] text-slate-500 leading-relaxed tracking-tight">{d}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-600">
-              Your role complements your existing academic activities. It doesn&apos;t replace or change your curriculum, examinations, assessment or award requirements.
-            </p>
+    <section id="how" className={s.sec}>
+      <div className={s.wrap}>
+        <Head big title="Your university facilitates. We deliver.">Your university&apos;s role is institutional facilitation. You won&apos;t need to deliver the grcmentor programme or provide technical mentorship unless we agree that separately.</Head>
+        <div className="mt-11 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+          <div data-glow className={`${s.panel} ${u.fromLeft} flex flex-col p-7 md:p-10`}>
+            <p className="font-semibold text-[#C9C1FF]">Your university</p>
+            <h3 className={s.h3} style={{ fontSize: 26, marginTop: 4 }}>An institutional facilitation role</h3>
+            <Numbered items={UNI_ROLE} />
+            <p className={u.note} style={{ marginTop: "auto" }}>Your role complements your existing academic activities. It doesn&apos;t replace or change your curriculum, examinations, assessment or award requirements.</p>
           </div>
-          <div className="bg-brand-gradient relative overflow-hidden rounded-[20px] p-7 text-white">
-            <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={GRID_BG(0.9, 30)} />
-            <div className="relative">
-              <span className={`${KICKER} text-indigo-200`}>grcmentor</span>
-              <h3 className="mt-1.5 text-[22px] font-semibold tracking-[-0.025em]">We run the programme end to end</h3>
-              <div className="mt-4 grid sm:grid-cols-2 gap-x-6">
-                {OUR_ROLE.map(([t, d], i) => (
-                  <div key={t} className="flex gap-3.5 border-t border-white/15 py-3.5">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/15 font-mono text-[12px] font-semibold">{i + 1}</span>
-                    <div>
-                      <div className="text-[14.5px] font-semibold tracking-tight">{t}</div>
-                      <div className="mt-0.5 text-[13px] text-indigo-100 leading-relaxed tracking-tight">{d}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div data-glow className={`${s.panel} ${u.fromRight} p-7 md:p-10`} style={{ background: "#2C2766" }}>
+            <p className="font-semibold text-[#C9C1FF]">grcmentor</p>
+            <h3 className={s.h3} style={{ fontSize: 26, marginTop: 4 }}>We run the programme end to end</h3>
+            <div className={u.onViolet}><Numbered items={OUR_ROLE} two /></div>
           </div>
         </div>
       </div>
@@ -448,37 +362,29 @@ function Roles() {
 
 function Implementation() {
   return (
-    <section>
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Implementation" icon="list" sub="GRC 101 runs as a 12-week cohort. We agree the cohort schedule with you before it starts, and plan it around your academic calendar.">
-          From approval to cohort review in <span className="text-indigo-600">seven phases</span>
-        </SectionHead>
-        {/* Phase 5, the 12 weeks themselves, takes two columns, so seven phases tile a four-column grid with no hole. */}
-        <Stagger className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {PHASES.map((p, i) => {
-            const main = i === 4;
-            return (
-              <StaggerItem key={p.title} className={`flex flex-col rounded-2xl p-5 ${main ? "lg:col-span-2 bg-indigo-50/60 ring-[1.5px] ring-indigo-500 shadow-card" : CARD}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`${KICKER} text-indigo-600`}>Phase {i + 1}</span>
-                  {main && <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10.5px] font-semibold text-white">12 weeks</span>}
+    <section className={s.slab}>
+      <div className={s.wrap}>
+        <Head title="From approval to cohort review in seven phases">GRC 101 runs as a 12-week cohort. We agree the cohort schedule with you before it starts, and plan it around your academic calendar.</Head>
+        <ol className={u.phases}>
+          {PHASES.map((p, n) => (
+            <li key={p.title} className={n === 4 ? u.main : undefined}>
+              <span className={`${u.stop} font-display`}>{n + 1}</span>
+              <div data-glow className={`${s.panel} ${u.phase}`}>
+                <div>
+                  <h3 className={s.h3}>{p.title}</h3>
+                  {n === 4 && <><p className="mt-1 font-semibold text-[#C9C1FF]">12 weeks</p><div aria-hidden className={u.twelve}>{Array.from({ length: 12 }, (_, k) => <i key={k} style={{ "--k": k } as CSSProperties} />)}</div></>}
                 </div>
-                <h3 className="mt-2 text-[15px] font-semibold tracking-tight text-slate-900">{p.title}</h3>
-                <p className="mt-1.5 flex-1 text-[13px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{p.body}</p>
-                <div className="mt-3.5 border-t border-dashed border-slate-200 pt-2.5 font-mono text-[10.5px] font-medium tracking-[0.02em] text-slate-600">
-                  <span className="text-slate-400">OUTPUT · </span>{p.out}
-                </div>
-              </StaggerItem>
-            );
-          })}
-        </Stagger>
-        <div className="mt-5 grid grid-cols-2 lg:grid-cols-5 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70">
-          {TIMING.map(([k, v]) => (
-            <div key={k} className="border-b border-r border-slate-100 px-4 py-3.5 lg:border-b-0 last:border-r-0">
-              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">{k}</div>
-              <div className="mt-1 text-[13px] text-slate-800 tracking-tight">{v}</div>
-            </div>
+                <p className="text-[#C2CDEE]">{p.body}</p>
+                <p><span className="block text-[#B4C0E4]">Result</span><b className="font-semibold">{p.out}</b></p>
+              </div>
+            </li>
           ))}
+        </ol>
+        <div data-glow className={`${s.panel} ${s.rise} mt-10 p-7 md:p-10`}>
+          <h3 className={s.h3}>How long each part takes</h3>
+          <dl className={u.timing}>
+            {TIMING.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
         </div>
       </div>
     </section>
@@ -487,46 +393,33 @@ function Implementation() {
 
 function Costs() {
   return (
-    <section id="costs" className="scroll-mt-20">
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Costs and incentives" icon="chart" sub="Students pay a one-time fee for full track access. Your university earns an incentive linked to the number of qualifying enrolments that come through the partnership.">
-          One student fee. <span className="text-indigo-600">An incentive for your university.</span>
-        </SectionHead>
-        <div className="mt-10 grid lg:grid-cols-[0.9fr_1.1fr] gap-4">
-          <div className={`${CARD} flex flex-col p-7`}>
-            <span className={MONO_TAG}>PARTNER PROGRAMME FEE</span>
-            <div className="mt-3 flex items-baseline gap-2.5 flex-wrap">
-              <span className="text-[52px] font-semibold leading-none tracking-[-0.04em] text-slate-900 tabular-nums">{PARTNER_PRICE}</span>
-              <span className="text-[15px] font-medium text-slate-500">USD per student · one-time</span>
+    <section id="costs" className={s.sec}>
+      <div className={s.wrap}>
+        <Head title="One student fee. An incentive for your university.">Students pay a one-time fee for full track access. Your university earns an incentive linked to the number of qualifying enrolments that come through the partnership.</Head>
+        <div className={`${s.two} mt-12`} style={{ alignItems: "center" }}>
+          <div className={s.deck}>
+            <div data-glow data-tilt className={`${s.panel} ${s.price}`}>
+              <h3 className={s.h3}>Partner programme fee</h3>
+              <div className={s.num} style={{ color: "#070B1A", fontSize: "clamp(76px, 9vw, 128px)", marginTop: 14 }}>{PARTNER_PRICE}</div>
+              <p className="mt-2 text-[19px] font-semibold">USD per student, one-time</p>
+              <p className="mt-3 text-[#1D1746]">This covers each student&apos;s place on the structured GRC 101 programme.</p>
+              <ul>
+                {["Full access to the GRC 101 track", "No subscription or recurring charge", "Paid at enrolment, by students signing up with their university email", "No cost to the university"].map((c) => <li key={c}>{c}</li>)}
+              </ul>
+              <p className="mt-4 text-[16px] text-[#1D1746]">The payer, invoicing, taxes, payment schedule and refund or cancellation terms are confirmed in the partnership agreement.</p>
             </div>
-            <p className="mt-3 text-[14px] text-slate-500 leading-relaxed tracking-tight">This covers each student&apos;s place on the structured GRC 101 programme.</p>
-            <ul className="mt-5 mb-5 space-y-3">
-              {["Full access to the GRC 101 track", "No subscription or recurring charge", "Paid at enrolment, by students signing up with their university email", "No cost to the university"].map((c) => (
-                <li key={c} className="flex items-start gap-2.5 text-[14px] text-slate-700 tracking-tight"><Check />{c}</li>
-              ))}
-            </ul>
-            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-600">
-              The payer, invoicing, taxes, payment schedule and refund or cancellation terms are confirmed in the partnership agreement.
-            </p>
           </div>
-          <div className={`${CARD} flex flex-col p-7`}>
-            <span className={MONO_TAG}>UNIVERSITY PARTNERSHIP INCENTIVE</span>
-            <h3 className="mt-3 text-[22px] font-semibold tracking-[-0.025em] text-slate-900">The incentive grows with qualifying enrolments</h3>
-            <p className="mt-2 text-[14px] text-slate-500 leading-relaxed tracking-tight">
-              An institutional incentive linked to the number of qualifying student enrolments that come through your university&apos;s partnership.
-            </p>
-            <div className="mt-5 mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {INCENTIVE.map(([t, d], i) => (
-                <div key={t} className="rounded-[14px] bg-[#f3f4fb] p-[18px] ring-1 ring-indigo-100">
-                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-white font-mono text-[12px] font-semibold text-indigo-600 ring-1 ring-indigo-100">{i + 1}</span>
-                  <div className="mt-3 text-[14.5px] font-semibold tracking-tight text-slate-900">{t}</div>
-                  <div className="mt-1 text-[13px] leading-relaxed tracking-tight text-slate-600">{d}</div>
-                </div>
+          <div>
+            <p className="font-semibold text-[#C9C1FF]">University partnership incentive</p>
+            <h3 className={s.h2} style={{ marginTop: 6, fontSize: "clamp(26px, 2.6vw, 36px)" }}>The incentive grows with qualifying enrolments</h3>
+            <p className={s.lead}>An institutional incentive linked to the number of qualifying student enrolments that come through your university&apos;s partnership.</p>
+            {/* Three steps, each higher than the last: the shape says it rises, and no rate is named. */}
+            <ol className={u.rises}>
+              {INCENTIVE.map(([t, d], n) => (
+                <li key={t} className={s.rise} style={i(n)}><span className={`${s.num} ${u.big}`}>{n + 1}</span><div><h4 className={s.h3}>{t}</h4><p className={s.body} style={{ marginTop: 4 }}>{d}</p></div></li>
               ))}
-            </div>
-            <p className="mt-auto rounded-xl bg-[#F4F5F8] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-600">
-              We keep the qualifying enrolment records and calculate your incentive during the cohort review, then issue an incentive statement for the cohort.
-            </p>
+            </ol>
+            <p className={u.note}>We keep the qualifying enrolment records and calculate your incentive during the cohort review, then issue an incentive statement for the cohort.</p>
           </div>
         </div>
       </div>
@@ -534,43 +427,41 @@ function Costs() {
   );
 }
 
+/** Steps along one line; a light runs down it and the last stop stays lit. */
+function Line({ items }: { items: [string, string][] }) {
+  return (
+    <ol className={u.line} style={{ "--n": items.length } as CSSProperties}>
+      {items.map(([t, d], n) => (
+        <li key={t} className={s.rise} style={{ ...i(n), "--k": n } as CSSProperties}>
+          <span className={`${u.stop} font-display`} data-end={n === items.length - 1 || undefined}>{n + 1}</span>
+          <h3 className={s.h3}>{t}</h3>
+          <p className={s.body}>{d}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Pathway() {
   return (
-    <section id="pathway" className="scroll-mt-20">
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="GRC Department" icon="treeDown" sub="GRC Department is the practical, industry-oriented arm of the pathway. After GRC 101, selected students work on live GRC engagements there, which reinforces what they learned in the programme.">
-          Where learning <span className="text-indigo-600">becomes practice</span>
-        </SectionHead>
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-8">
-          {PATH.map(([t, d], i) => {
-            const last = i === PATH.length - 1;
-            return (
-              <div key={t} className="px-2.5">
-                <div className="mb-4 flex items-center">
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-mono text-[13px] font-semibold ring-[1.5px] ring-indigo-500 ${last ? "bg-indigo-600 text-white" : "bg-white text-indigo-600"}`}>{i + 1}</span>
-                  {!last && <span className="ml-1.5 hidden h-0.5 flex-1 lg:block" style={{ background: "repeating-linear-gradient(90deg, #a5b4fc 0 6px, transparent 6px 12px)" }} />}
-                </div>
-                <span className={`${KICKER} text-slate-500`}>Stage {i + 1}</span>
-                <h3 className="mt-1 text-[17px] font-semibold tracking-[-0.02em] text-slate-900">{t}</h3>
-                <p className="mt-1.5 text-[13.5px] text-slate-500 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>{d}</p>
-              </div>
-            );
-          })}
-        </div>
-        <div className={`mt-8 grid grid-cols-1 sm:grid-cols-3 overflow-hidden rounded-[20px] ${CARD}`}>
-          {INTERNSHIP.map((s, i) => (
-            <div key={s.label} className={`border-b border-slate-100 p-6 sm:border-b-0 sm:border-r last:border-0 ${i === INTERNSHIP.length - 1 ? "bg-[#F4F5F8]" : ""}`}>
-              <div className="text-[30px] font-semibold leading-none tracking-[-0.035em] text-slate-900">{s.big}</div>
-              <div className="mt-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-600">{s.label}</div>
-              <div className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">{s.note}</div>
+    <section id="pathway" className={`${s.slab} ${s.violet}`}>
+      <div className={s.wrap}>
+        <Head title="Where learning becomes practice">GRC Department is the practical, industry-oriented arm of the pathway. After GRC 101, selected students work on live GRC engagements there, which reinforces what they learned in the programme.</Head>
+        <Line items={PATH} />
+        <div className="mt-14 grid gap-5 md:grid-cols-3">
+          {INTERNSHIP.map((x, n) => (
+            <div key={x.label} data-glow className={`${s.panel} ${s.rise} p-7 md:p-9`} style={i(n)}>
+              <div className={s.num} style={{ fontSize: "clamp(38px, 3.8vw, 54px)" }}>{x.big}</div>
+              <h3 className={s.h3} style={{ marginTop: 12 }}>{x.label}</h3>
+              <p className={s.body} style={{ color: "#C2CDEE" }}>{x.note}</p>
             </div>
           ))}
         </div>
-        <div className="mt-6 flex items-start gap-3.5 rounded-2xl bg-amber-50 px-[18px] py-4 text-amber-800 ring-1 ring-amber-200">
-          <Icon name="alertTriangle" size={20} className="mt-px shrink-0" />
+        <div className={u.caution}>
+          <Icon name="alertTriangle" size={22} />
           <div>
-            <div className="text-[14px] font-semibold tracking-tight">Consideration is not automatic</div>
-            <p className="mt-0.5 text-[13.5px] leading-relaxed tracking-tight">
+            <h3 className={s.h3}>Consideration is not automatic</h3>
+            <p className="mt-1.5">
               Every student who completes GRC 101 can be considered, but each step depends on eligibility, interview performance, selection and the
               opportunities available at the time. Taking part doesn&apos;t guarantee internship selection, employment or continued engagement.
             </p>
@@ -583,31 +474,18 @@ function Pathway() {
 
 function Benefits() {
   return (
-    <section>
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Benefits" icon="ribbon">
-          Value for your university <span className="text-indigo-600">and your students</span>
-        </SectionHead>
-        <div className="mt-10 grid lg:grid-cols-[1fr_1.4fr] gap-4">
-          <div className={`${CARD} p-7`}>
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ring-1 ${SOFT_TONES.indigo}`}><Icon name="book" size={20} /></span>
-            <h3 className="mt-4 text-[19px] font-semibold tracking-tight text-slate-900">For your university</h3>
-            <ul className="mt-3">
-              {FOR_UNI.map((b) => (
-                <li key={b} className="flex items-start gap-2.5 border-t border-slate-100 py-3.5 text-[14px] leading-normal text-slate-700 tracking-tight first:border-t-0"><Check />{b}</li>
-              ))}
-            </ul>
+    <section className={s.sec}>
+      <div className={s.wrap}>
+        <Head title="Value for your university and your students" />
+        <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
+          <div>
+            <h3 className={s.h2} style={{ fontSize: "clamp(26px, 2.6vw, 36px)" }}>For your university</h3>
+            <ul className={s.ticked}>{FOR_UNI.map((b, n) => <li key={b} className={s.rise} style={i(n * 0.6)}><Icon name="check" size={28} strokeWidth={3} />{b}</li>)}</ul>
           </div>
-          <div className={`${CARD} p-7`}>
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ring-1 ${SOFT_TONES.emerald}`}><Icon name="users" size={20} /></span>
-            <h3 className="mt-4 text-[19px] font-semibold tracking-tight text-slate-900">For your students</h3>
-            <div className="mt-3 grid sm:grid-cols-2 gap-x-5">
-              {FOR_STUDENTS.map(([t, d]) => (
-                <div key={t} className="border-t border-slate-100 py-2.5">
-                  <div className="text-[14px] font-semibold tracking-tight text-slate-900">{t}</div>
-                  <div className="mt-0.5 text-[13px] text-slate-500 leading-normal tracking-tight">{d}</div>
-                </div>
-              ))}
+          <div>
+            <h3 className={s.h2} style={{ fontSize: "clamp(26px, 2.6vw, 36px)" }}>For your students</h3>
+            <div className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+              {FOR_STUDENTS.map(([t, d], n) => <div key={t} className={s.rise} style={i(n % 2)}><h4 className={s.h3}>{t}</h4><p className={s.body} style={{ marginTop: 4 }}>{d}</p></div>)}
             </div>
           </div>
         </div>
@@ -616,121 +494,71 @@ function Benefits() {
   );
 }
 
-function Avatar({ initials, large }: { initials: string; large?: boolean }) {
+function Graduates() {
+  const story: [string, string][] = [
+    ["Starting point", `Came from ${FEATURED.university} with academic grounding, but no hands-on experience of how GRC work is done inside organisations.`],
+    ["In GRC 101", "Worked through simulated engagements on grcmentor, with checked deliverables at each stage."],
+    ["Outcome", "Completed GRC 101, cleared the GRC Department interview and now does GRC work for live clients."],
+  ];
   return (
-    <div className={`grid place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 font-semibold text-white ${large ? "h-16 w-16 text-[20px]" : "h-11 w-11 text-[15px]"}`}>{initials}</div>
+    <section className={s.slab}>
+      <div className={s.wrap}>
+        <Head title="From fresh graduate to GRC professional">Fresh cybersecurity graduates from universities in several countries have completed GRC 101 and now work with GRC Department.</Head>
+        <Line items={JOURNEY} />
+        <div data-glow className={`${s.panel} ${s.rise} ${u.story}`}>
+          <div>
+            <p className="font-semibold text-[#C9C1FF]">Featured story</p>
+            <span aria-hidden className={`${u.face} ${u.large} font-display`}>{FEATURED.initials}</span>
+            <h3 className={s.h2} style={{ fontSize: "clamp(28px, 3vw, 40px)" }}>{FEATURED.name}</h3>
+            <p className="mt-1.5 text-[#C2CDEE]">{FEATURED.university}</p>
+            <p className="mt-6 text-[#C2CDEE]">Now working at<b className="block text-[22px] font-semibold text-white">grcdepartment</b>GRC 101 graduate</p>
+          </div>
+          <div>
+            <ol className={u.told}>
+              {story.map(([k, p]) => <li key={k}><h4 className={s.h3}>{k}</h4><p className="mt-1 text-[#C2CDEE]">{p}</p></li>)}
+            </ol>
+            <p className="mt-6 font-semibold text-[#C9C1FF]">From {FEATURED.university} to live GRC delivery: {FEATURED.name.split(" ")[0]} completed GRC 101 on grcmentor and now works with GRC Department.</p>
+          </div>
+        </div>
+        <h3 className={s.h3} style={{ marginTop: 56, fontSize: 24 }}>More graduates now working with GRC Department</h3>
+        <div className="mt-6 grid gap-5 md:grid-cols-3">
+          {GRADUATES.map((g, n) => (
+            <div key={g.name} data-glow className={`${s.panel} ${s.rise} p-7`} style={i(n)}>
+              <span aria-hidden className={`${u.face} font-display`}>{g.initials}</span>
+              <h4 className={s.h3}>{g.name}</h4>
+              <p className="text-[#C2CDEE]">{g.university}</p>
+              <p className={s.body}>Completed GRC 101 on grcmentor, then cleared the GRC Department interview.</p>
+              <p className="mt-4 font-semibold text-[#C9C1FF]">GRC 101. Now at GRC Department</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
-function Wordmark({ className = "" }: { className?: string }) {
-  return <span className={className}>grc<span className="text-indigo-200">department</span></span>;
-}
-
-function Graduates() {
+function Department() {
   return (
-    <section>
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Graduate outcomes" icon="sparkle" sub="Fresh cybersecurity graduates from universities in several countries have completed GRC 101 and now work with GRC Department.">
-          From fresh graduate to <span className="text-indigo-600">GRC professional</span>
-        </SectionHead>
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {JOURNEY.map(([t, d], i) => {
-            const end = i === JOURNEY.length - 1;
-            return (
-              <div key={t} className={`rounded-2xl bg-white p-[18px] shadow-card ${end ? "ring-[1.5px] ring-emerald-500" : "ring-1 ring-slate-200/70"}`}>
-                <span className={`${KICKER} ${end ? "text-emerald-700" : "text-indigo-600"}`}>Step {i + 1}</span>
-                <h3 className="mt-1.5 text-[15px] font-semibold tracking-tight text-slate-900">{t}</h3>
-                <p className="mt-1.5 text-[13px] text-slate-500 leading-relaxed tracking-tight">{d}</p>
-              </div>
-            );
-          })}
+    <section className={s.sec}>
+      <div className={`${s.wrap} ${s.two}`} style={{ alignItems: "start" }}>
+        <div>
+          <Head title="Where our graduates work">Audit-ready GRC work delivered as discrete, scoped services. Graduates apply what they practised in GRC 101 to live client work.</Head>
+          <h3 className={s.h3} style={{ marginTop: 26 }}>grcdepartment, remote GRC delivery</h3>
+          <p className={s.body}>Governance, risk and compliance specialists in your time zone, wherever you operate.</p>
+          <div className={u.stats} style={{ marginTop: 34 }}>
+            {([["320", "Catalogue services"], ["16", "Delivery categories"], ["4 hrs", "Daily working overlap"]] as [string, string][]).map(([b, l], n) => (
+              <div key={l} className={s.rise} style={i(n)}><div data-count className={s.num} style={{ fontSize: "clamp(38px, 3.8vw, 54px)" }}>{b}</div><div className="mt-2 text-[#C2CDEE]">{l}</div></div>
+            ))}
+          </div>
         </div>
-
-        <>
-            <div className="mt-4 grid md:grid-cols-[0.8fr_1.2fr] overflow-hidden rounded-[20px] bg-white ring-[1.5px] ring-indigo-300 shadow-card">
-              <div className="border-b border-indigo-100 p-7 md:border-b-0 md:border-r bg-slate-50">
-                <span className={MONO_TAG}>FEATURED STORY</span>
-                <div className="mt-4"><Avatar initials={FEATURED.initials} large /></div>
-                <h3 className="mt-3.5 text-[24px] font-semibold tracking-[-0.03em] text-slate-900">{FEATURED.name}</h3>
-                <div className="mt-0.5 text-[14px] text-slate-500">{FEATURED.university}</div>
-                <div className="mt-5 rounded-[14px] bg-white px-4 py-3.5 ring-1 ring-slate-200/70">
-                  <span className={`${KICKER} text-slate-500`}>Now working at</span>
-                  <div className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-slate-900">grc<span className="text-indigo-500">department</span></div>
-                  <div className="mt-0.5 text-[12.5px] text-emerald-700">GRC 101 graduate</div>
-                </div>
-              </div>
-              <div className="p-7">
-                {([
-                  ["Starting point", `Came from ${FEATURED.university} with academic grounding, but no hands-on experience of how GRC work is done inside organisations.`],
-                  ["In GRC 101", "Worked through simulated engagements on grcmentor, with checked deliverables at each stage."],
-                  ["Outcome", "Completed GRC 101, cleared the GRC Department interview and now does GRC work for live clients."],
-                ] as [string, string][]).map(([k, p], i) => {
-                  const end = i === 2;
-                  return (
-                    <div key={k} className={`relative ml-1.5 border-l-2 pb-[18px] pl-[22px] ${end ? "border-transparent" : "border-indigo-100"}`}>
-                      <span className={`absolute -left-[7px] top-0.5 h-3 w-3 rounded-full ring-2 ${end ? "bg-emerald-500 ring-emerald-500" : "bg-white ring-indigo-500"}`} />
-                      <span className={`${KICKER} ${end ? "text-emerald-700" : "text-indigo-600"}`}>{k}</span>
-                      <p className="mt-1 text-[14.5px] text-slate-700 leading-relaxed tracking-tight">{p}</p>
-                    </div>
-                  );
-                })}
-                <p className="rounded-xl bg-indigo-50 px-4 py-3.5 text-[14px] font-medium leading-normal text-indigo-700 tracking-tight">
-                  From {FEATURED.university} to live GRC delivery: {FEATURED.name.split(" ")[0]} completed GRC 101 on grcmentor and now works with GRC Department.
-                </p>
-              </div>
-            </div>
-            <h3 className="mt-10 text-center text-[17px] font-semibold tracking-[-0.02em] text-slate-900">More graduates now working with GRC Department</h3>
-            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-              {GRADUATES.map((g) => (
-                <div key={g.name} className={`${CARD} flex flex-col p-5`}>
-                  <Avatar initials={g.initials} />
-                  <h4 className="mt-3 text-[15.5px] font-semibold tracking-tight text-slate-900">{g.name}</h4>
-                  <div className="mt-0.5 text-[12.5px] text-slate-500">{g.university}</div>
-                  <p className="mt-3 flex-1 text-[13px] text-slate-500 leading-relaxed tracking-tight">Completed GRC 101 on grcmentor, then cleared the GRC Department interview.</p>
-                  <div className="mt-3.5 flex flex-wrap gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.04em]">
-                    <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">GRC 101</span>
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">Now at GRC Department</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-        </>
-
-        <div className="mt-10 grid md:grid-cols-2 overflow-hidden rounded-[20px] ring-1 ring-slate-200/70 shadow-card">
-          <div className="p-8 text-white" style={{ background: "linear-gradient(135deg, #302c7a 0%, #4740d4 100%)" }}>
-            <span className="inline-block rounded bg-[#17153f]/40 px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-[0.04em] text-indigo-200">WHERE OUR GRADUATES WORK</span>
-            <div className="mt-4"><Wordmark className="text-[28px] font-semibold tracking-[-0.03em]" /></div>
-            <span className={`${KICKER} mt-3.5 block text-indigo-200`}>Remote GRC delivery</span>
-            <p className="mt-1.5 text-[18px] font-semibold leading-snug tracking-[-0.02em]">Governance, risk and compliance specialists in your time zone, wherever you operate.</p>
-            <p className="mt-2.5 text-[14px] leading-relaxed tracking-tight text-indigo-100">
-              Audit-ready GRC work delivered as discrete, scoped services. Graduates apply what they practised in GRC 101 to live client work.
-            </p>
-            <div className="mt-6 grid grid-cols-3 gap-2.5">
-              {([["320", "Catalogue services"], ["16", "Delivery categories"], ["4 hrs", "Daily working overlap"]] as [string, string][]).map(([b, l]) => (
-                <div key={l} className="rounded-xl bg-[#17153f]/40 p-3.5 ring-1 ring-white/10">
-                  <div className="text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{b}</div>
-                  <div className="mt-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-indigo-100">{l}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="bg-white p-8">
-            <span className={`${KICKER} text-slate-500`}>Sample services · 320 in the catalogue</span>
-            <div className="mt-1">
-              {SERVICES.map(([code, name, cat]) => (
-                <div key={code} className="flex items-center gap-3.5 border-b border-slate-100 py-3.5">
-                  <span className="grid h-9 w-12 shrink-0 place-items-center rounded-lg bg-indigo-600 font-mono text-[12px] font-semibold text-white">{code}</span>
-                  <div>
-                    <div className="text-[14.5px] font-semibold tracking-tight text-slate-900">{name}</div>
-                    <div className="mt-0.5 text-[12.5px] text-slate-500">{cat}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <a href="https://grcdepartment.com" target="_blank" rel="noopener noreferrer" className="focus-ring mt-4 inline-flex items-center gap-1.5 rounded-md text-[14px] font-semibold text-indigo-600 no-underline hover:text-indigo-700">
-              All services on grcdepartment.com <Icon name="arrowUpRight" size={14} />
-            </a>
-          </div>
+        <div>
+          <h3 className={s.h3}>Sample services, from 320 in the catalogue</h3>
+          <ul className="mt-5 grid gap-3">
+            {SERVICES.map(([code, name, cat], n) => (
+              <li key={code} data-glow className={`${s.panel} ${u.service} ${u.slide}`} style={i(n)}><span className="font-display">{code}</span><div><b className="text-[19px] font-semibold">{name}</b><div className="text-[#B4C0E4]">{cat}</div></div></li>
+            ))}
+          </ul>
+          <a href="https://grcdepartment.com" target="_blank" rel="noopener noreferrer" className={`${s.link} mt-5`}>All services on grcdepartment.com</a>
         </div>
       </div>
     </section>
@@ -739,23 +567,21 @@ function Graduates() {
 
 function Tracks() {
   return (
-    <section>
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Learning tracks" icon="rocket" sub="GRC 101 is the foundation track offered through university partnerships. Later tracks can be extended to your university by mutual agreement as they become available.">
-          A progression from <span className="text-indigo-600">practitioner to leader</span>
-        </SectionHead>
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:items-end lg:gap-6 lg:px-3">
+    <section className={s.slab}>
+      <div className={s.wrap}>
+        <Head title="A progression from practitioner to leader">GRC 101 is the foundation track offered through university partnerships. Later tracks can be extended to your university by mutual agreement as they become available.</Head>
+        {/* Each track stands on a higher step than the last. */}
+        <div className={u.stairs}>
           {TRACKS.map((t, n) => (
-            <div key={t.code}>
-            <div className={`lg:h-[300px] flex flex-col overflow-hidden rounded-2xl p-6 text-white ring-1 ring-white/10 ${t.live ? "bg-brand-gradient" : ""}`} style={t.live ? undefined : { background: "#262262" }}>
-              <span className="self-start rounded bg-[#17153f]/40 px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-wide text-indigo-200 ring-1 ring-white/15">{t.tag}</span>
-              <h3 className="mt-3.5 text-[24px] font-semibold tracking-[-0.03em]">{t.code}</h3>
-              <div className="mt-0.5 text-[13.5px] text-indigo-200">{t.role}</div>
-              <p className="mt-3 flex-1 text-[13.5px] leading-relaxed tracking-tight text-indigo-50/90" style={{ textWrap: "pretty" }}>{t.body}</p>
-              <div className={`mt-5 flex h-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold tracking-tight ${t.live ? "paper bg-white text-indigo-700" : "bg-white/10 text-indigo-100/85 ring-1 ring-white/15"}`}>{t.foot}</div>
-            </div>
-            {/* Each track stands on a higher step than the last, as on the home page. */}
-            <span aria-hidden className={m.plinth} style={{ "--n": n } as React.CSSProperties} />
+            <div key={t.code} style={i(n)}>
+              <div data-glow className={`${s.panel} ${u.track}`} data-live={t.live || undefined}>
+                <p>{t.tag}</p>
+                <h3 className={s.h2}>{t.code}</h3>
+                <p className="mt-1.5 font-semibold">{t.role}</p>
+                <p className="mt-4 flex-1">{t.body}</p>
+                <p className={u.foot}>{t.foot}</p>
+              </div>
+              <span aria-hidden className={u.step} />
             </div>
           ))}
         </div>
@@ -766,22 +592,14 @@ function Tracks() {
 
 function Terms() {
   return (
-    <section id="terms" className="scroll-mt-20">
-      <div className={`${W} py-20`}>
-        <SectionHead eyebrow="Partnership terms" icon="handshake" sub="A summary of the proposed agreement. The full terms, including the term period and governing law, are set out in your university's partnership agreement.">
-          Thirteen terms that <span className="text-indigo-600">frame the collaboration</span>
-        </SectionHead>
-        <div className="mx-auto mt-10 grid max-w-[900px] md:grid-cols-2 gap-2.5 items-start">
-          {TERMS.map(([t, a], i) => (
-            <details key={t} className="group rounded-2xl bg-white ring-1 ring-slate-200">
-              <summary className="focus-ring flex cursor-pointer list-none items-center gap-3 rounded-2xl px-[18px] py-4 [&::-webkit-details-marker]:hidden">
-                <span className="shrink-0 rounded-md bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-600">{String(i + 1).padStart(2, "0")}</span>
-                <span className="flex-1 text-[14.5px] font-semibold tracking-tight text-slate-900">{t}</span>
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 transition-transform duration-200 group-open:rotate-45 group-open:bg-indigo-50 group-open:text-indigo-600">
-                  <Icon name="plus" size={14} />
-                </span>
-              </summary>
-              <div className="px-[18px] pb-4 text-[13.5px] text-slate-500 leading-relaxed tracking-tight">{a}</div>
+    <section id="terms" className={s.sec}>
+      <div className={s.wrap}>
+        <Head title="Thirteen terms that frame the collaboration">A summary of the proposed agreement. The full terms, including the term period and governing law, are set out in your university&apos;s partnership agreement.</Head>
+        <div className={u.terms}>
+          {TERMS.map(([t, a], n) => (
+            <details key={t} name="terms" data-glow className={s.panel}>
+              <summary><span className="font-display">{n + 1}</span><b>{t}</b><Icon name="plus" size={18} strokeWidth={2.4} /></summary>
+              <p>{a}</p>
             </details>
           ))}
         </div>
@@ -792,67 +610,64 @@ function Terms() {
 
 function Partner() {
   return (
-    <section id="partner" className="scroll-mt-20">
-      <div className={`${W} pt-20 pb-16`}>
-        <SectionHead eyebrow="Next steps" icon="arrowRight">
-          Let&apos;s build job-ready GRC talent <span className="text-indigo-600">together</span>
-        </SectionHead>
-        <IconCards items={NEXT} numbered />
-        <div className={`${m.band} bg-brand-gradient relative mt-12 overflow-hidden rounded-3xl px-8 py-12 text-center text-white md:px-14 md:py-14`}>
-          <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={GRID_BG(0.9, 30)} />
-          <h2 className="font-display relative text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-tight">Bring GRC 101 to your students</h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-[15px] tracking-tight text-indigo-100/90" style={{ textWrap: "pretty" }}>
-            Tell us about your university and we&apos;ll send you a partnership proposal with the cohort plan, commercial terms and agreement summary.
-          </p>
-          <div className="relative mt-7 flex flex-wrap justify-center gap-3">
-            <Link href={PROPOSAL_HREF} className={`${BTN} paper h-12 px-6 bg-white text-indigo-700 hover:bg-indigo-50 shadow-sm`}>
-              Request a partnership proposal <Icon name="arrowRight" size={15} />
-            </Link>
-            <a href={PARTNER_MAIL} className={`${BTN} h-12 px-6 bg-white/[0.12] text-white ring-1 ring-white/30 hover:bg-white/20`}>
-              <Icon name="mail" size={15} /> {CONTACT.partners}
-            </a>
+    <>
+      <section id="partner" className={s.slab}>
+        <div className={s.wrap}>
+          <Head title="Let's build job-ready GRC talent together" />
+          <Line items={NEXT.map((c) => [c.title, c.body])} />
+        </div>
+      </section>
+      <section className={`${s.slab} ${s.lavender} ${u.end}`}>
+        <span aria-hidden className={u.rings}><i /><i /><i /></span>
+        <div className={s.wrap}>
+          <h2 data-decode className={s.h2big}>Bring GRC 101 to your students</h2>
+          <p className={s.lead} style={{ marginInline: "auto" }}>Tell us about your university and we&apos;ll send you a partnership proposal with the cohort plan, commercial terms and agreement summary.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3.5">
+            <Link href={PROPOSAL_HREF} className={`${s.btn} ${s.dark}`}>Request a partnership proposal</Link>
+            <a href={PARTNER_MAIL} className={`${s.btn} ${s.light}`}>{CONTACT.partners}</a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
 export default function UniversitiesPage() {
   return (
-    <div className="site-zoom night min-h-screen [&>section:nth-of-type(even)]:bg-[#1c1950]">
+    <div className={`site-zoom night min-h-screen ${s.page}`}>
+      <SiteFx />
       <Nav active="/universities" cta={{ href: "#partner", label: "Partner with us" }} />
-      <Hero />
-      <section>
-        <div className={`${W} py-20`}>
-          <SectionHead eyebrow="Why partner" icon="sparkle" sub="Sound GRC practice depends as much on capable people as on frameworks and controls. This partnership helps your students build real capability, in practical ways that scale, rather than theory alone.">
-            A structured bridge between <span className="text-indigo-600">academia and industry</span>
-          </SectionHead>
-          <IconCards items={WHY} />
-        </div>
-      </section>
-      <section>
-        <div className={`${W} py-20`}>
-          <SectionHead eyebrow="The programme" icon="sparkle" sub="GRC 101 connects concepts to the processes, registers, documentation and working methods used in practice. Students carry an engagement from scope to certification readiness, and every step is checked rather than simply marked complete.">
-            Students learn GRC by <span className="text-indigo-600">doing the work</span>
-          </SectionHead>
-          <IconCards items={PROGRAMME} numbered />
-          <p className="mx-auto mt-7 max-w-2xl text-center text-[13px] leading-relaxed text-slate-500">
-            grcmentor is a product of {PARENT_COMPANY}, a member of the NVIDIA Inception program, which supports the AI-assisted grading and feedback we are bringing to GRC learners.
-          </p>
-        </div>
-      </section>
-      <Standard />
-      <Assessment />
-      <Roles />
-      <Implementation />
-      <Costs />
-      <Pathway />
-      <Benefits />
-      <Graduates />
-      <Tracks />
-      <Terms />
-      <Partner />
+      <main>
+        <Hero />
+        <Glance />
+        <section className={s.sec}>
+          <div className={s.wrap}>
+            <Head title="A structured bridge between academia and industry">Sound GRC practice depends as much on capable people as on frameworks and controls. This partnership helps your students build real capability, in practical ways that scale, rather than theory alone.</Head>
+            <Points items={WHY} />
+          </div>
+        </section>
+        <section className={s.slab}>
+          <div className={s.wrap}>
+            <Head title="Students learn GRC by doing the work">GRC 101 connects concepts to the processes, registers, documentation and working methods used in practice. Students carry an engagement from scope to certification readiness, and every step is checked rather than simply marked complete.</Head>
+            <Points items={PROGRAMME} />
+            <p className="mt-12 max-w-[900px] text-[16px] text-[#B4C0E4]">
+              grcmentor is a product of {PARENT_COMPANY}, a member of the NVIDIA Inception program, which supports the AI-assisted grading and feedback we are bringing to GRC learners.
+            </p>
+          </div>
+        </section>
+        <Standard />
+        <Assessment />
+        <Roles />
+        <Implementation />
+        <Costs />
+        <Pathway />
+        <Benefits />
+        <Graduates />
+        <Department />
+        <Tracks />
+        <Terms />
+        <Partner />
+      </main>
       <SiteFooter />
     </div>
   );

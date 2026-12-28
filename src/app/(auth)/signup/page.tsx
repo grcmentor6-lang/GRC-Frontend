@@ -127,7 +127,7 @@ export default function SignUpPage() {
       <StepDots step={step} />
 
       {error && (
-        <div role="alert" className="mb-4 text-[12.5px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
+        <div role="alert" className="mb-4 text-[15px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -135,11 +135,11 @@ export default function SignUpPage() {
       {step === "account" && (
         <>
           <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Create your account</h1>
-          <p className="text-[13px] text-slate-500 mt-1">Start GRC 101 — it takes a minute.</p>
+          <p className="text-[16px] text-slate-500 mt-1">Start GRC 101 — it takes a minute.</p>
           {partner && (
             <div data-partner className="mt-4 flex items-start gap-2.5 rounded-xl bg-indigo-50 px-3.5 py-3 ring-1 ring-indigo-100">
               <Icon name="book" size={16} className="mt-0.5 shrink-0 text-indigo-600" />
-              <p className="text-[12.5px] leading-relaxed text-indigo-900">
+              <p className="text-[15px] leading-relaxed text-indigo-900">
                 You are enrolling through <span className="font-semibold">{partner.name}</span>. Sign up with{" "}
                 {partner.domains.length
                   ? <>your university email address (<span className="font-medium">{partner.domains.map((d) => `@${d}`).join(", ")}</span>)</>
@@ -162,7 +162,7 @@ export default function SignUpPage() {
             </Field>
             <ul className="grid grid-cols-2 gap-1.5">
               {rules.map((r) => (
-                <li key={r.label} className="flex items-center gap-1.5 text-[11.5px]">
+                <li key={r.label} className="flex items-center gap-1.5 text-[14px]">
                   <span className={`w-4 h-4 rounded-full flex items-center justify-center ${r.ok ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-300"}`}>
                     <Icon name="check" size={10} strokeWidth={2.5} />
                   </span>
@@ -183,19 +183,19 @@ export default function SignUpPage() {
                 placeholder="Re-enter your password"
               />
               {confirmPassword.length > 0 && !passwordsMatch && (
-                <span className="mt-1.5 block text-[11.5px] text-rose-600">Passwords don&apos;t match</span>
+                <span className="mt-1.5 block text-[14px] text-rose-600">Passwords don&apos;t match</span>
               )}
             </Field>
             {SIGNUP_CODE && <Field label="Access code">
               <TextInput icon="lock" type="text" autoComplete="off" required value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="Invite-only — enter your access code" />
-              <span className="mt-1.5 block text-[11.5px] text-slate-500">grcmentor is invite-only during early access. Don&apos;t have a code? Ask whoever invited you.</span>
+              <span className="mt-1.5 block text-[14px] text-slate-500">grcmentor is invite-only during early access. Don&apos;t have a code? Ask whoever invited you.</span>
             </Field>}
             <PrimaryBtn type="submit" disabled={busy || !passOk || !passwordsMatch || needCode} className="w-full">
               {busy ? "Sending code…" : "Continue"}
             </PrimaryBtn>
             {/* A greyed button with no reason reads as a broken page (owner, 4 Dec 2026: taken for a wrong access code). */}
             {!busy && (email || password) && (!passOk || !passwordsMatch || needCode) && (
-              <p data-signup-missing className="text-center text-[11.5px] text-slate-500">
+              <p data-signup-missing className="text-center text-[14px] text-slate-500">
                 To continue:{" "}
                 {[
                   ...rules.filter((r) => !r.ok).map((r) => `password needs ${r.label.toLowerCase()}`),
@@ -205,7 +205,7 @@ export default function SignUpPage() {
               </p>
             )}
           </form>
-          <p className="mt-5 text-center text-[12.5px] text-slate-500">
+          <p className="mt-5 text-center text-[15px] text-slate-500">
             Already have an account?{" "}
             <Link href="/signin" className="font-medium text-indigo-600 hover:text-indigo-700">Sign in</Link>
           </p>
@@ -215,7 +215,7 @@ export default function SignUpPage() {
       {step === "verify" && (
         <>
           <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Verify your email</h1>
-          <p className="text-[13px] text-slate-500 mt-1">
+          <p className="text-[16px] text-slate-500 mt-1">
             We sent a code to <span className="font-medium text-slate-700">{email}</span>.
           </p>
           <form onSubmit={submitVerify} className="mt-5 space-y-4">
@@ -226,7 +226,7 @@ export default function SignUpPage() {
               {busy ? "Verifying…" : "Verify & continue"}
             </PrimaryBtn>
           </form>
-          <button onClick={resendOtp} disabled={busy} className="mt-4 w-full text-center text-[12.5px] text-slate-500 hover:text-indigo-600">
+          <button onClick={resendOtp} disabled={busy} className="mt-4 w-full text-center text-[15px] text-slate-500 hover:text-indigo-600">
             Didn&apos;t get it? Resend code
           </button>
         </>
@@ -248,7 +248,7 @@ export default function SignUpPage() {
               }}
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/60 cursor-pointer"
             />
-            <label htmlFor="agree-terms" className="text-[12.5px] text-slate-600 leading-snug">
+            <label htmlFor="agree-terms" className="text-[15px] text-slate-600 leading-snug">
               I agree to the{" "}
               <Link href="/terms" target="_blank" className="font-medium text-indigo-600 hover:text-indigo-700">Terms of Service</Link>
               {" "}and have read the{" "}
@@ -344,7 +344,7 @@ function TermsModal({ onClose, onAccept }: { onClose: () => void; onAccept: () =
             <h2 id="terms-title" className="text-[17px] font-semibold tracking-tight text-slate-900">
               Terms &amp; Conditions
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-slate-500">Tick each box below to accept and continue.</p>
+            <p className="mt-0.5 text-[15px] text-slate-500">Tick each box below to accept and continue.</p>
           </div>
           <button
             type="button"
@@ -358,7 +358,7 @@ function TermsModal({ onClose, onAccept }: { onClose: () => void; onAccept: () =
 
         {/* Progress */}
         <div className="px-6 pt-3.5 pb-3">
-          <div className="flex items-center justify-between text-[11.5px] font-medium">
+          <div className="flex items-center justify-between text-[14px] font-medium">
             <span className="text-slate-500">Accepted</span>
             <span className={allChecked ? "text-emerald-600" : "text-slate-600"}>
               {count} of {TERMS.length}
@@ -399,8 +399,8 @@ function TermsModal({ onClose, onAccept }: { onClose: () => void; onAccept: () =
                   {on && <Icon name="check" size={12} strokeWidth={3} />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-medium tracking-tight text-slate-900">{t.title}</span>
-                  <span className="block mt-0.5 text-[12.5px] leading-snug text-slate-500">{t.body}</span>
+                  <span className="block text-[16px] font-medium tracking-tight text-slate-900">{t.title}</span>
+                  <span className="block mt-0.5 text-[15px] leading-snug text-slate-500">{t.body}</span>
                 </span>
               </button>
             );
@@ -409,7 +409,7 @@ function TermsModal({ onClose, onAccept }: { onClose: () => void; onAccept: () =
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-slate-100">
-          <p className="mb-3 text-[12px] text-slate-500">
+          <p className="mb-3 text-[14px] text-slate-500">
             Read the full{" "}
             <Link href="/terms" target="_blank" className="font-medium text-indigo-600 underline underline-offset-2">Terms of Service</Link>
             {" "}and{" "}

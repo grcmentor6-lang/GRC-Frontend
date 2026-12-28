@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Ground } from "@/components/landing/ground";
 import { Logo } from "@/components/ui/primitives";
 import { Field, TextInput, Select, PrimaryBtn } from "@/components/ui/forms";
 import { Icon } from "@/components/ui/icon";
@@ -143,10 +144,11 @@ export default function WaitlistPage() {
   const firstName = (audience === "university" ? form.contactName : form.name).split(" ")[0];
 
   return (
-    <main className="min-h-screen bg-[#FAFAF7] flex flex-col items-center px-6 py-14">
-      <div className="w-full max-w-[440px]">
+    <Ground>
+    <main className="flex flex-col items-center px-4 py-14 sm:px-6">
+      <div className="w-full max-w-[480px]">
         <div className="flex justify-center mb-8">
-          <Logo />
+          <Logo large />
         </div>
 
         <div className="bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_50px_-24px_rgba(15,23,42,0.18)] p-7">
@@ -162,7 +164,7 @@ export default function WaitlistPage() {
                     ? "Thanks — we've got it"
                     : "You're enrolled"}
               </h1>
-              <p className="mt-2 text-[13px] text-slate-500 leading-relaxed">
+              <p className="mt-2 text-[16px] text-slate-500 leading-relaxed">
                 {done.alreadyRegistered ? (
                   <>
                     <span className="font-medium text-slate-700">{form.email}</span>{" "}
@@ -190,7 +192,7 @@ export default function WaitlistPage() {
                     type="button"
                     onClick={() => setAudience(a)}
                     aria-pressed={audience === a}
-                    className={`flex-1 h-8 rounded-lg text-[12.5px] font-medium tracking-tight transition-colors ${
+                    className={`flex-1 h-8 rounded-lg text-[15px] font-medium tracking-tight transition-colors ${
                       audience === a
                         ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200/70"
                         : "text-slate-600 hover:text-slate-800"
@@ -201,32 +203,32 @@ export default function WaitlistPage() {
                 ))}
               </div>
 
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-600 bg-indigo-50 ring-1 ring-indigo-100 rounded-full px-2.5 py-1 uppercase tracking-wide">
+              <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-indigo-600 bg-indigo-50 ring-1 ring-indigo-100 rounded-full px-2.5 py-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> {copy.eyebrow}
               </span>
               <h1 className="mt-3 text-[21px] font-semibold tracking-tight text-slate-900 leading-snug">
                 {copy.title}
               </h1>
-              <p className="text-[13px] text-slate-500 mt-1.5 leading-relaxed">{copy.body}</p>
+              <p className="text-[16px] text-slate-500 mt-1.5 leading-relaxed">{copy.body}</p>
               {audience === "student" && (
                 <div className="mt-5 rounded-xl bg-slate-50/80 ring-1 ring-slate-200/70 px-4 py-3.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-[30px] font-semibold tracking-[-0.03em] tabular-nums leading-none text-slate-900">{FOUNDATION_PRICE}</span>
-                      <span className="text-[12.5px] font-semibold text-slate-500">USD</span>
+                      <span className="text-[15px] font-semibold text-slate-500">USD</span>
                     </div>
-                    <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 bg-white ring-1 ring-slate-200/70 rounded-full px-2 py-1">
+                    <span className="text-[14px] font-medium text-slate-500 bg-white ring-1 ring-slate-200/70 rounded-full px-2 py-1">
                       GRC 101
                     </span>
                   </div>
-                  <p className="mt-2 text-[11.5px] text-slate-500 tracking-tight">
+                  <p className="mt-2 text-[14px] text-slate-500 tracking-tight">
                     One-time payment · full track access · no subscription
                   </p>
                 </div>
               )}
 
               {(error || li.error) && (
-                <div className="mt-4 text-[12.5px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
+                <div className="mt-4 text-[15px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
                   {error || li.error}
                 </div>
               )}
@@ -235,7 +237,7 @@ export default function WaitlistPage() {
                 <div className="mt-5">
                   <LinkedInGate identity={li.identity} onStart={() => li.begin(form)} />
                   {!verified && (
-                    <p className="mt-2 text-[11.5px] text-slate-500 text-center">
+                    <p className="mt-2 text-[14px] text-slate-500 text-center">
                       Verify your identity with LinkedIn to join.
                     </p>
                   )}
@@ -340,7 +342,7 @@ export default function WaitlistPage() {
                       : "Enrol now"}
                 </PrimaryBtn>
               </form>
-              <p className="mt-4 text-center text-[11.5px] text-slate-500">
+              <p className="mt-4 text-center text-[14px] text-slate-500">
                 {audience === "university"
                   ? "We'll only use your details to discuss the partnership programme."
                   : "We'll only use your details to invite you to early access."}
@@ -350,5 +352,6 @@ export default function WaitlistPage() {
         </div>
       </div>
     </main>
+    </Ground>
   );
 }

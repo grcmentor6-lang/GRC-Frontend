@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AccountLink, SignedOut } from "@/components/landing/account-cta";
 import { NavLinks } from "@/components/landing/nav-links";
-import m from "@/components/landing/site-motion.module.css";
 import s from "@/components/landing/site.module.css";
 import { Logo } from "@/components/ui/primitives";
 import { WAITLIST_MODE } from "@/lib/flags";
@@ -45,7 +44,7 @@ export function Nav({ active, cta, over }: { active?: string; cta?: { href: stri
             : <AccountLink href={CTA_HREF} className={`${s.btn} ${s.light} ${s.small}`}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>}
         </div>
       </div>
-      <span aria-hidden className={m.progress} />
+      <span aria-hidden className={s.progress} />
     </header>
   );
 }

@@ -57,14 +57,14 @@ export default function ForgotPasswordPage() {
   return (
     <div className="bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_50px_-24px_rgba(15,23,42,0.18)] p-7">
       <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">Reset your password</h1>
-      <p className="text-[13px] text-slate-500 mt-1">
+      <p className="text-[16px] text-slate-500 mt-1">
         {stage === "request"
           ? "Enter your email and we'll send a reset code."
           : `Enter the code sent to ${email} and a new password.`}
       </p>
 
       {error && (
-        <div className="mt-4 text-[12.5px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
+        <div className="mt-4 text-[15px] text-rose-700 bg-rose-50 ring-1 ring-rose-100 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
           </Field>
           <ul className="grid grid-cols-2 gap-1.5">
             {rules.map((r) => (
-              <li key={r.label} className="flex items-center gap-1.5 text-[11.5px]">
+              <li key={r.label} className="flex items-center gap-1.5 text-[14px]">
                 <span className={`w-4 h-4 rounded-full flex items-center justify-center ${r.ok ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-300"}`}>
                   <Icon name="check" size={10} strokeWidth={2.5} />
                 </span>
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
         </form>
       )}
 
-      <p className="mt-5 text-center text-[12.5px] text-slate-500">
+      <p className="mt-5 text-center text-[15px] text-slate-500">
         <Link href="/signin" className="font-medium text-indigo-600 hover:text-indigo-700">Back to sign in</Link>
       </p>
     </div>

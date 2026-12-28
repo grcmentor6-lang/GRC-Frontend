@@ -24,7 +24,7 @@ export function EmailVerify({
         <span className="shrink-0 grid place-items-center w-5 h-5 rounded-full bg-emerald-600 text-white">
           <Icon name="check" size={12} strokeWidth={3} />
         </span>
-        <span className="text-[12.5px] font-medium text-emerald-900">Email verified</span>
+        <span className="text-[15px] font-medium text-emerald-900">Email verified</span>
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function EmailVerify({
   if (hook.sent) {
     return (
       <div className="rounded-xl ring-1 ring-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
-        <p className="text-[12px] text-slate-600">
+        <p className="text-[14px] text-slate-600">
           We sent a code to <span className="font-medium text-slate-800">{email}</span>. Enter it below.
         </p>
         <div className="flex gap-2">
@@ -47,17 +47,17 @@ export function EmailVerify({
             type="button"
             onClick={() => hook.verifyCode(email, otp)}
             disabled={hook.busy || otp.trim().length < 4}
-            className="shrink-0 h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-50 text-white text-[13px] font-medium transition-colors"
+            className="shrink-0 h-10 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-[16px] font-medium transition-colors"
           >
             {hook.busy ? "Checking…" : "Verify"}
           </button>
         </div>
-        {hook.error && <p className="text-[11.5px] text-rose-600">{hook.error}</p>}
+        {hook.error && <p className="text-[14px] text-rose-600">{hook.error}</p>}
         <button
           type="button"
           onClick={() => hook.sendCode(email)}
           disabled={hook.busy}
-          className="text-[11.5px] text-slate-500 hover:text-indigo-600"
+          className="text-[14px] text-slate-500 hover:text-indigo-600"
         >
           Didn&apos;t get it? Resend code
         </button>
@@ -71,12 +71,12 @@ export function EmailVerify({
         type="button"
         onClick={() => hook.sendCode(email)}
         disabled={hook.busy || !emailOk}
-        className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-white ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-[13.5px] font-semibold tracking-tight transition-colors"
+        className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-white ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-[16px] font-semibold tracking-tight transition-colors"
       >
         <Icon name="mail" size={16} /> {hook.busy ? "Sending…" : "Verify email address"}
       </button>
-      {hook.error && <p className="mt-2 text-[11.5px] text-rose-600 text-center">{hook.error}</p>}
-      {!emailOk && <p className="mt-1.5 text-[11px] text-slate-500 text-center">Enter your email above first.</p>}
+      {hook.error && <p className="mt-2 text-[14px] text-rose-600 text-center">{hook.error}</p>}
+      {!emailOk && <p className="mt-1.5 text-[14px] text-slate-500 text-center">Enter your email above first.</p>}
     </div>
   );
 }

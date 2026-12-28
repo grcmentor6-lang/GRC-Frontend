@@ -1,0 +1,80 @@
+/* One turn of the ring every 80 seconds. Each face works out its own place from the turn, so it always looks at you. */
+@property --turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+.hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(560px, 48vw, 720px);
+  margin-top: -80px;
+  padding-top: 80px;
+  background: radial-gradient(860px 480px at 50% 56%, #2a2270, transparent 72%);
+  overflow: hidden;
+}
+.words {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 640px;
+  padding: 0 24px;
+  text-align: center;
+}
+.ring {
+  --r: clamp(210px, 42vw, 620px);
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 40px);
+}
+.ring img {
+  --a: calc(var(--turn) + 360deg / var(--n) * var(--k));
+  --near: calc((sin(var(--a)) + 1) / 2);
+  position: absolute;
+  width: 112px;
+  max-width: none;
+  height: 112px;
+  margin: -56px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 4px #070b1a, 0 0 0 6px #a79bff;
+  z-index: round(calc(var(--near) * 50));
+  opacity: calc(0.22 + var(--near) * 0.78);
+  transform: translate(calc(cos(var(--a)) * var(--r)), calc(sin(var(--a)) * 215px)) scale(calc(0.5 + var(--near) * 0.5));
+}
+/* On a phone the ring stands under the words, not round them. */
+@media (max-width: 760px) {
+  .hero {
+    align-items: start;
+    min-height: 700px;
+    padding-top: 130px;
+  }
+  .ring {
+    top: 510px;
+  }
+  .ring img {
+    width: 84px;
+    height: 84px;
+    margin: -42px;
+    transform: translate(calc(cos(var(--a)) * 44vw), calc(sin(var(--a)) * 92px)) scale(calc(0.5 + var(--near) * 0.5));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    animation: turn 80s linear infinite, gather 1.4s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+}
+@keyframes turn {
+  to {
+    --turn: 360deg;
+  }
+}
+@keyframes gather {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}

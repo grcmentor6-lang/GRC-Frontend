@@ -729,6 +729,7 @@ body {
 .night .bg-indigo-600:not(.paper, .paper *) { background-color: #a79bff; color: #070b1a; }
 .night .bg-indigo-600.hover\:bg-indigo-700:not(.paper, .paper *):hover { background-color: #c9c1ff; }
 .night :is(.text-indigo-600, .text-indigo-700, .text-indigo-500):not(.paper, .paper *) { color: #a79bff; }
+.night .bg-indigo-500:not(.paper, .paper *) { background-color: #a79bff; }
 .night .hover\:text-indigo-600:hover { color: #c9c1ff; }
 .night :is(.text-emerald-600, .text-emerald-700, .text-emerald-500):not(.paper, .paper *) { color: #6ee7b7; }
 .night :is(.text-violet-600, .text-violet-700):not(.paper, .paper *) { color: #c9c1ff; }

@@ -45,10 +45,10 @@ function decode(h: HTMLElement) {
   step(t0);
 }
 function count(el: HTMLElement) {
-  const n = el.firstChild!, end = parseInt(n.nodeValue!, 10), t0 = performance.now();
+  const n = el.firstChild!, text = n.nodeValue!, end = parseInt(text.match(/\d+/)![0], 10), t0 = performance.now();
   const step = (now: number) => {
     const p = isStill() ? 1 : Math.min(1, (now - t0) / 1100);
-    n.nodeValue = String(Math.round(end * (1 - (1 - p) ** 4)));
+    n.nodeValue = text.replace(/\d+/, String(Math.round(end * (1 - (1 - p) ** 4)))); // keeps "$" and "hrs"
     if (p < 1) requestAnimationFrame(step);
   };
   step(t0);

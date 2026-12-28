@@ -20,8 +20,8 @@ export function LinkedInGate({
           <Icon name="check" size={13} strokeWidth={3} />
         </span>
         <div className="min-w-0">
-          <div className="text-[13px] font-medium text-emerald-900">Verified with LinkedIn</div>
-          <div className="text-[12px] text-emerald-700/90 truncate">
+          <div className="text-[16px] font-medium text-emerald-900">Verified with LinkedIn</div>
+          <div className="text-[14px] text-emerald-700/90 truncate">
             {identity.name} · {identity.email}
           </div>
         </div>
@@ -33,7 +33,7 @@ export function LinkedInGate({
     <button
       type="button"
       onClick={onStart}
-      className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-[13.5px] font-semibold tracking-tight transition-colors"
+      className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-[16px] font-semibold tracking-tight transition-colors"
     >
       <Icon name="linkedin" size={17} /> Continue with LinkedIn
     </button>

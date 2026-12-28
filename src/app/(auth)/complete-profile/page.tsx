@@ -29,12 +29,12 @@ export default function CompleteProfilePage() {
 
   return (
     <div className="bg-white rounded-2xl ring-1 ring-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_50px_-24px_rgba(15,23,42,0.18)] p-7">
-      <div className="mb-4 text-[12px] text-slate-500 bg-slate-50 ring-1 ring-slate-200/70 rounded-lg px-3 py-2">
+      <div className="mb-4 text-[14px] text-slate-500 bg-slate-50 ring-1 ring-slate-200/70 rounded-lg px-3 py-2">
         Finish setting up your profile to continue to your dashboard.
       </div>
       {/* Someone who left signup before this step never ticked the agreement there, so it is asked here. */}
       <ProfileForm disabled={!agreed} termsVersion={TERMS_VERSION} footer={
-        <label className="flex items-start gap-2 text-[12.5px] text-slate-600 leading-snug">
+        <label className="flex items-start gap-2 text-[15px] text-slate-600 leading-snug">
           <input
             type="checkbox"
             checked={agreed}
@@ -51,7 +51,7 @@ export default function CompleteProfilePage() {
       } />
       <button
         onClick={() => signOut("/signin")}
-        className="mt-5 w-full text-center text-[12.5px] text-slate-400 hover:text-slate-600"
+        className="mt-5 w-full text-center text-[15px] text-slate-400 hover:text-slate-600"
       >
         Sign out
       </button>
