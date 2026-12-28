@@ -162,3 +162,16 @@
     animation: none;
   }
 }
+/* A small laptop or a tablet on its side: smaller blocks, so the last themes do not run past the section's edge. */
+@media (min-width: 64rem) and (max-width: 71.99rem) {
+  .plate {
+    --t: 38px;
+    gap: 12px;
+  }
+  .theme {
+    gap: 5px;
+  }
+  .solid b {
+    font-size: 12.5px;
+  }
+}
