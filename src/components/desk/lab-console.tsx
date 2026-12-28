@@ -12,6 +12,7 @@ import { allCaptures, captureFilters, deleteCapture, filterLabel, filterValues, 
 import { deepMap, toLearner } from "@/lib/desk/names";
 import { askMentor, MentorNudge, setOpenLab } from "@/lib/desk/where";
 import { labWhy, offerWhy } from "@/lib/desk/mentor-help";
+import { ExInput } from "@/components/ui/example-field";
 
 const NONE: LabState = { parts: {} };
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel);
@@ -222,7 +223,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
                   })}
                   <label className="grid gap-0.5 text-[11.5px] text-[#5B6474]">
                     Search
-                    <input value={q} onChange={(e) => setQ(e.target.value)} className="h-8 w-[130px] rounded border border-[#C9CED8] px-1.5 text-[13px] text-[#111827]" />
+                    <ExInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. any word" className="h-8 w-[130px] rounded border border-[#C9CED8] px-1.5 text-[13px] text-[#111827] placeholder:text-[#6B7280]" />
                   </label>
                   <button type="button" onClick={clear} className="h-8 rounded border border-[#C9CED8] bg-white px-2.5 text-[12.5px] font-semibold text-[#3F4757] hover:bg-[#F3F4F7]">Clear filters</button>
                   <span data-lab="count" className="h-8 content-center text-[12.5px] tabular-nums text-[#3F4757]">{shown.length} of {view.rows.length} rows</span>

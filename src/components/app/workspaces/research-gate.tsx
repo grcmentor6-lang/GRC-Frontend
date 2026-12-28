@@ -9,6 +9,7 @@
 // the deterministic client engine (lib/rs-engine.ts); the AI mentor still grades the payload as
 // Layer 2, and the page's real "Submit for review" button fires once `objectiveMet` is true.
 
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
 import { useState } from "react";
 import { CriterionMark } from "@/components/app/criterion-mark";
 import { Icon } from "@/components/ui/icon";
@@ -47,11 +48,11 @@ function SourcesEditor({ sources, onChange, hint }: {
               className="shrink-0 h-10 sm:w-[168px] rounded-lg bg-slate-50 ring-1 ring-slate-200 px-2.5 text-[12px] text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer">
               {RESEARCH_SOURCE_TYPES.map((t) => <option key={t}>{t}</option>)}
             </select>
-            <input value={s.title} aria-label="Source title" onChange={(e) => upd(i, "title", e.target.value)}
-              placeholder="Source title — e.g. ISO/IEC 27001:2022 Clause 6.1.2, ENISA Threat Landscape 2026"
-              className="flex-1 min-w-0 h-10 rounded-lg bg-slate-50 ring-1 ring-slate-200 px-3 text-[12.5px] text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/30" />
-            <input value={s.link ?? ""} aria-label="Source link" onChange={(e) => upd(i, "link", e.target.value)} placeholder="Link / reference (optional)"
-              className="sm:w-[190px] h-10 rounded-lg bg-slate-50 ring-1 ring-slate-200 px-3 text-[12px] text-slate-700 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <ExInput value={s.title} aria-label="Source title" onChange={(e) => upd(i, "title", e.target.value)}
+              placeholder="e.g. Publisher, document title, year"
+              className="flex-1 min-w-0 h-10 rounded-lg bg-slate-50 ring-1 ring-slate-200 px-3 text-[12.5px] text-slate-800 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <ExInput value={s.link ?? ""} aria-label="Source link" onChange={(e) => upd(i, "link", e.target.value)} placeholder="e.g. https://example.org/page"
+              className="sm:w-[190px] h-10 rounded-lg bg-slate-50 ring-1 ring-slate-200 px-3 text-[12px] text-slate-700 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-indigo-500/30" />
             <button onClick={() => del(i)} aria-label="Remove source" className="shrink-0 w-10 h-10 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 cursor-pointer focus-ring flex items-center justify-center transition-colors"><Icon name="trash" size={15} /></button>
           </div>
         ))}
@@ -138,9 +139,9 @@ function MethodEditor({ ctx, m, prog, patch, res }: {
             <div className="text-[10.5px] font-semibold tracking-[0.1em] uppercase text-slate-500">Research findings</div>
             <span className="text-[10.5px] font-mono text-slate-400 tabular-nums">{res.checks[0].ev}</span>
           </div>
-          <textarea value={entry.findings ?? ""} onChange={(e) => set("findings", e.target.value)} rows={8} aria-label="Research findings"
-            placeholder={`What did your research find? Write in your own words, name ${ctx.org} explicitly, and reference what you consulted…`}
-            className="w-full resize-y rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 px-3.5 py-3 text-[13px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none" />
+          <ExTextarea value={entry.findings ?? ""} onChange={(e) => set("findings", e.target.value)} rows={8} aria-label="Research findings"
+            placeholder="For example: The guidance I read says a fire drill record should show the time taken to clear the floor. Our organisation logs drills without that time, so I would add it, citing the fire safety leaflet, page 3."
+            className="w-full resize-y rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 px-3.5 py-3 text-[13px] leading-relaxed text-slate-800 placeholder:text-slate-500 outline-none" />
         </div>
 
         <div data-guide="rs:sowhat" className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 mb-3.5">
@@ -148,9 +149,9 @@ function MethodEditor({ ctx, m, prog, patch, res }: {
             <div className="text-[10.5px] font-semibold tracking-[0.1em] uppercase text-slate-500">So what — implication for the deliverable</div>
             <span className="text-[10.5px] font-mono text-slate-400 tabular-nums">{res.checks[1].ev}</span>
           </div>
-          <textarea value={entry.soWhat ?? ""} onChange={(e) => set("soWhat", e.target.value)} rows={3} aria-label="Implication for the deliverable"
-            placeholder={`How did this research change the ${ctx.deliverable.toLowerCase()}? One or two concrete decisions…`}
-            className="w-full resize-y rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 px-3.5 py-3 text-[13px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none" />
+          <ExTextarea value={entry.soWhat ?? ""} onChange={(e) => set("soWhat", e.target.value)} rows={3} aria-label="Implication for the deliverable"
+            placeholder="For example: I added a column for the time taken to clear the floor and moved the drill from once a year to twice, because the leaflet showed that a yearly drill misses most new starters."
+            className="w-full resize-y rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 px-3.5 py-3 text-[13px] leading-relaxed text-slate-800 placeholder:text-slate-500 outline-none" />
         </div>
 
         <div data-guide="rs:sources" className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 mb-3.5">

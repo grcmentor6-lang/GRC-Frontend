@@ -7,6 +7,7 @@
 // lifted into the graded `fields` payload. There are NO free message/chat inputs anywhere;
 // stakeholder exchanges are pre-scripted and shown read-only.
 
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
 import { DateField } from "@/components/app/date-field";
 import { useEffect } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -63,8 +64,8 @@ export function WTextInput({ value, onChange, placeholder, type = "text", classN
 }) {
   return (
     <div className={`flex items-center gap-2 h-10 px-3 rounded-lg bg-white ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500/30 transition-all ${className}`}>
-      {type === "date" ? <DateField value={value} onChange={onChange} className="bg-transparent outline-none text-[13px] text-slate-900" /> : <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="flex-1 bg-transparent outline-none text-[13px] text-slate-900 placeholder:text-slate-400" />}
+      {type === "date" ? <DateField value={value} onChange={onChange} className="bg-transparent outline-none text-[13px] text-slate-900" /> : <ExInput type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+        className="flex-1 bg-transparent outline-none text-[13px] text-slate-900 placeholder:text-slate-500" />}
     </div>
   );
 }
@@ -74,8 +75,8 @@ export function WTextArea({ value, onChange, placeholder, rows = 4, hint }: {
 }) {
   return (
     <div className="rounded-xl bg-white ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500/30 transition-all">
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} rows={rows}
-        className="w-full px-4 py-3 bg-transparent outline-none resize-none text-[13.5px] text-slate-900 placeholder:text-slate-400 leading-relaxed tracking-tight" />
+      <ExTextarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} rows={rows}
+        className="w-full px-4 py-3 bg-transparent outline-none resize-none text-[13.5px] text-slate-900 placeholder:text-slate-500 leading-relaxed tracking-tight" />
       {hint && (
         <div className="flex items-center justify-end px-4 py-2 border-t border-slate-100">
           <span className="text-[11px] text-slate-400 tabular-nums">{hint}</span>

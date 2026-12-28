@@ -1,5 +1,6 @@
 "use client";
 
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
 import { useMemo, useState } from "react";
 import { CriterionMark } from "@/components/app/criterion-mark";
 import { Icon } from "@/components/ui/icon";
@@ -56,14 +57,14 @@ function ScriptedPrioritiseFlow({ task, value, onChange }: { task: PrioTask } & 
                   <td className="px-3 py-2 text-[12px] font-medium text-slate-900">{it.label}
                     {tied && <CriterionMark guide="tiebreak" className="ml-1.5" />}
                     {tied && (
-                      <input data-guide="tiebreak" value={tiebreak[it.id] ?? ""} onChange={(e) => setTiebreak((t) => ({ ...t, [it.id]: e.target.value }))} placeholder="Tiebreaker rationale (required)…"
-                        className="mt-1.5 w-full h-8 px-2 rounded-md bg-white ring-1 ring-amber-300 focus:ring-2 focus:ring-amber-400/50 outline-none text-[11.5px]" />
+                      <ExInput data-guide="tiebreak" value={tiebreak[it.id] ?? ""} onChange={(e) => setTiebreak((t) => ({ ...t, [it.id]: e.target.value }))} placeholder="For example: Both score the same, but the fire door affects everyone on the floor and the faded sign affects only visitors, so the door comes first. It is also quicker to put right."
+                        className="placeholder:text-slate-500 mt-1.5 w-full h-8 px-2 rounded-md bg-white ring-1 ring-amber-300 focus:ring-2 focus:ring-amber-400/50 outline-none text-[11.5px]" />
                     )}
                   </td>
                   {task.criteria.map((cr) => (
                     <td key={cr} className="px-3 py-2 text-center">
-                      <input value={scoreOf(it.id, cr)} onChange={(e) => setScore(it.id, cr, e.target.value)} inputMode="numeric" placeholder="—"
-                        className="w-12 h-8 px-1 text-center rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px] tabular-nums" />
+                      <ExInput value={scoreOf(it.id, cr)} onChange={(e) => setScore(it.id, cr, e.target.value)} inputMode="numeric" placeholder="e.g. 0"
+                        className="placeholder:text-slate-500 w-12 h-8 px-1 text-center rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px] tabular-nums" />
                     </td>
                   ))}
                   <td className="px-3 py-2 text-center text-[13px] font-semibold text-slate-900 tabular-nums">{agg(it.id) ?? "—"}</td>
@@ -92,48 +93,48 @@ function ScriptedPrioritiseFlow({ task, value, onChange }: { task: PrioTask } & 
 type FF = { key: string; label: string; type: "text" | "textarea" | "date" | "select"; required?: boolean; minLen?: number; placeholder?: string; options?: string[]; optionsFrom?: "owners" | "item" | "scale"; condOn?: { key: string; equals: string }; condOutlier?: boolean };
 const FORM_FIELDS: Record<FormKind, FF[]> = {
   recommend: [
-    { key: "action", label: "Action", type: "textarea", required: true, placeholder: "A specific, actionable remediation…" },
-    { key: "control", label: "Control reference", type: "text", required: true, placeholder: "e.g. ISO A.5.17 / CIS 4.7" },
+    { key: "action", label: "Action", type: "textarea", required: true, placeholder: "For example: Fit a self-closing arm to the upper floor fire door this month, test it the same day and add the door to the weekly walk, with the facilities lead recording each result." },
+    { key: "control", label: "Control reference", type: "text", required: true, placeholder: "e.g. ISO A.0.00 / CIS 0.0" },
     { key: "owner", label: "Owner role", type: "select", required: true, optionsFrom: "owners" },
     { key: "date", label: "Target date", type: "date", required: true },
-    { key: "rationale", label: "Rationale", type: "textarea", required: true, minLen: 30, placeholder: "Why this matters / the risk it closes (≥ 30 chars)…" },
+    { key: "rationale", label: "Rationale", type: "textarea", required: true, minLen: 30, placeholder: "For example: A door that stays open lets smoke reach the stairs, the only way out for the upper floor. Closing the fault removes that risk and the weekly walk shows it stays closed." },
   ],
   validate: [
-    { key: "citation", label: "Citation / source", type: "textarea", required: true, placeholder: "Standard control + how it was confirmed…" },
+    { key: "citation", label: "Citation / source", type: "textarea", required: true, placeholder: "For example: Fire safety leaflet, page 3, on door closers. Confirmed by testing the upper floor door twice on 4 May 2031 with the facilities lead, who signed the check sheet both times." },
     { key: "status", label: "Status", type: "select", required: true, options: ["Verified", "Unverified"] },
-    { key: "followup", label: "Follow-up action", type: "textarea", required: true, condOn: { key: "status", equals: "Unverified" }, placeholder: "Required for unverified findings…" },
+    { key: "followup", label: "Follow-up action", type: "textarea", required: true, condOn: { key: "status", equals: "Unverified" }, placeholder: "For example: Ask the night guard whether the door was seen open after hours, by 15 June 2031, and compare the answer with the access list for that week before recording it as confirmed." },
   ],
   draft: [
-    { key: "content", label: "Section content", type: "textarea", required: true, placeholder: "Write this section in plain language…" },
-    { key: "citation", label: "Standards cited (if applicable)", type: "text", placeholder: "e.g. ISO 27001 A.5.26" },
+    { key: "content", label: "Section content", type: "textarea", required: true, placeholder: "For example: Every visitor signs in at reception, wears a badge while in the building and signs out when leaving. The host collects the badge. Reception checks the log at closing time each day." },
+    { key: "citation", label: "Standards cited (if applicable)", type: "text", placeholder: "e.g. ISO 27001 A.0.00" },
   ],
   schedule: [
-    { key: "purpose", label: "Purpose", type: "text", required: true, placeholder: "Why you're meeting…" },
-    { key: "agenda", label: "Agenda", type: "textarea", required: true, placeholder: "What you'll cover…" },
+    { key: "purpose", label: "Purpose", type: "text", required: true, placeholder: "e.g. Agree who checks the fire doors" },
+    { key: "agenda", label: "Agenda", type: "textarea", required: true, placeholder: "For example: Last month's check results, who owns the weekly walk, how a fault is reported and closed, and the date each action is due. Please bring the signed check sheets for April and May." },
     { key: "time", label: "Agreed time", type: "select", required: true, optionsFrom: "item" },
   ],
   compile: [
-    { key: "source", label: "Source artefact", type: "text", required: true, placeholder: "Which prior step this comes from…" },
-    { key: "content", label: "Section content / key figure", type: "textarea", required: true, placeholder: "Summarise the section; keep figures consistent with the detail…" },
+    { key: "source", label: "Source artefact", type: "text", required: true, placeholder: "e.g. Step 0, the check sheet" },
+    { key: "content", label: "Section content / key figure", type: "textarea", required: true, placeholder: "For example: 18 of 20 fire doors closed fully on the May walk. The two that did not are both on the upper floor, have closing arms ordered and are due to be retested by the end of June." },
   ],
   document: [
-    { key: "content", label: "Section content", type: "textarea", required: true, placeholder: "Write in a professional tone (no first-person/contractions)…" },
-    { key: "crossref", label: "Cross-reference", type: "text", required: true, placeholder: "Link to a prior-step artefact, e.g. 'See AA-003 RoPA'…" },
+    { key: "content", label: "Section content", type: "textarea", required: true, placeholder: "For example: The weekly walk of May 2031 covered 20 fire doors. Two doors on the upper floor did not close fully. Replacement closing arms have been ordered and a retest is planned for June." },
+    { key: "crossref", label: "Cross-reference", type: "text", required: true, placeholder: "e.g. See XX-000 check sheet" },
   ],
   signoff: [
     { key: "decision", label: "Decision", type: "select", required: true, options: ["Approved", "Approved with Conditions", "Rejected"] },
     { key: "date", label: "Decision date", type: "date", required: true },
-    { key: "conditions", label: "Conditions", type: "textarea", required: true, condOn: { key: "decision", equals: "Approved with Conditions" }, placeholder: "What must be done…" },
-    { key: "revision", label: "Revision plan", type: "textarea", required: true, condOn: { key: "decision", equals: "Rejected" }, placeholder: "What to fix and re-present…" },
+    { key: "conditions", label: "Conditions", type: "textarea", required: true, condOn: { key: "decision", equals: "Approved with Conditions" }, placeholder: "For example: The plan may go ahead once the facilities lead is named on it as owner and the two upper floor doors have passed a retest. Both must be shown on the check sheet by 30 June 2031." },
+    { key: "revision", label: "Revision plan", type: "textarea", required: true, condOn: { key: "decision", equals: "Rejected" }, placeholder: "For example: Name one owner instead of the whole team, give each action a date, and replace the estimate of faulty doors with the count from the May walk. Present it again at the next meeting." },
   ],
   score: [
     { key: "score", label: "Score (0–4)", type: "select", required: true, options: ["0", "1", "2", "3", "4"] },
-    { key: "justification", label: "Justification", type: "textarea", required: true, minLen: 15, placeholder: "Why this score, against the anchor (≥ 15 chars)…" },
+    { key: "justification", label: "Justification", type: "textarea", required: true, minLen: 15, placeholder: "For example: I scored this 2 because a weekly walk exists and is recorded, but nobody reviews the sheets or sets a target, which the next level of the scale asks for. The May sheets show this." },
   ],
   assess: [
     { key: "level", label: "Assigned level", type: "select", required: true, optionsFrom: "scale" },
-    { key: "evidence", label: "Cited evidence", type: "textarea", required: true, placeholder: "The specific evidence supporting this level…" },
-    { key: "outlier", label: "Outlier justification", type: "textarea", required: true, condOutlier: true, placeholder: "This level is far from the cluster — justify it…" },
+    { key: "evidence", label: "Cited evidence", type: "textarea", required: true, placeholder: "For example: Check sheets signed for each week of April and May 2031, two fault reports for the upper floor doors, and the order for replacement closing arms raised on 6 May." },
+    { key: "outlier", label: "Outlier justification", type: "textarea", required: true, condOutlier: true, placeholder: "For example: Most items scored 3, but this one scores 1 because there is no record of any check at all, only a verbal assurance from the night guard, which cannot be tested." },
   ],
 };
 
@@ -196,16 +197,16 @@ export function FormFlow({ task, value, onChange }: { task: FormTask } & Pick<Wo
                     <div key={f.key} data-guide={`f:${f.key}`} className={wide ? "sm:col-span-2" : ""}>
                       <div className="text-[10.5px] font-medium tracking-[0.06em] uppercase text-slate-500 mb-1">{f.label}{f.required ? <span className="text-rose-500"> *</span> : null}</div>
                       {f.type === "textarea" ? (
-                        <textarea value={val(it.id, f.key)} onChange={(e) => set(it.id, f.key, e.target.value)} rows={2} placeholder={f.placeholder}
-                          className="w-full px-2.5 py-2 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px] resize-none" />
+                        <ExTextarea value={val(it.id, f.key)} onChange={(e) => set(it.id, f.key, e.target.value)} rows={2} placeholder={f.placeholder}
+                          className="placeholder:text-slate-500 w-full px-2.5 py-2 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px] resize-none" />
                       ) : f.type === "select" ? (
                         <select value={val(it.id, f.key)} onChange={(e) => set(it.id, f.key, e.target.value)} className="w-full h-9 px-2 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px]">
                           <option value="">— pick —</option>
                           {optionsFor(it, f).map((o) => <option key={o}>{o}</option>)}
                         </select>
                       ) : (
-                        <input type={f.type} value={val(it.id, f.key)} onChange={(e) => set(it.id, f.key, e.target.value)} placeholder={f.placeholder}
-                          className="w-full h-9 px-2.5 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px]" />
+                        <ExInput type={f.type} value={val(it.id, f.key)} onChange={(e) => set(it.id, f.key, e.target.value)} placeholder={f.placeholder}
+                          className="placeholder:text-slate-500 w-full h-9 px-2.5 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px]" />
                       )}
                     </div>
                   );
@@ -273,7 +274,7 @@ function LegacyDraftWorkspace({ value, onChange, openRef }: WorkspaceProps) {
             {sections.map((s) => (
               <div key={s.id}>
                 <div className="flex items-center gap-2 mb-1.5"><h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-slate-900">{s.title}</h3>{s.content.trim() ? <span className="text-[10px] font-medium text-emerald-700">complete</span> : <span className="text-[10px] font-medium text-amber-700">empty</span>}</div>
-                <textarea value={s.content} onChange={(e) => set(s.id, e.target.value)} rows={s.content ? 3 : 2} placeholder="Draft this section…" className="w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none leading-relaxed" />
+                <ExTextarea value={s.content} onChange={(e) => set(s.id, e.target.value)} rows={s.content ? 3 : 2} placeholder="For example: This section sets out how visitors are signed in and out at reception. It applies to every visitor, names the reception lead as owner, and says the log is reviewed at the end of each day." className="placeholder:text-slate-500 w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none leading-relaxed" />
               </div>
             ))}
           </div>
@@ -283,7 +284,7 @@ function LegacyDraftWorkspace({ value, onChange, openRef }: WorkspaceProps) {
           <div className="space-y-1.5">
             {standards.map((c, i) => (
               <div key={i} className="flex items-center gap-1.5">
-                <input value={c} onChange={(e) => { const n = [...standards]; n[i] = e.target.value; setStandards(n); }} placeholder="ISO 27001 §x.x" className="flex-1 h-8 px-2 rounded-md bg-slate-50 ring-1 ring-slate-200 outline-none text-[11.5px] font-mono focus:ring-2 focus:ring-indigo-500/30" />
+                <ExInput value={c} onChange={(e) => { const n = [...standards]; n[i] = e.target.value; setStandards(n); }} placeholder="e.g. ISO 27001 §0.0" className="placeholder:text-slate-500 flex-1 h-8 px-2 rounded-md bg-slate-50 ring-1 ring-slate-200 outline-none text-[11.5px] font-mono focus:ring-2 focus:ring-indigo-500/30" />
                 {standards.length > 1 && <button onClick={() => setStandards(standards.filter((_, j) => j !== i))} className="text-slate-300 hover:text-rose-600"><Icon name="x" size={13} /></button>}
               </div>
             ))}
@@ -324,7 +325,7 @@ function LegacyMapWorkspace({ value, onChange, openRef }: WorkspaceProps) {
                 const v = cells[key] || "";
                 return (
                   <div key={key} className="border-l border-b border-slate-100 p-1">
-                    <textarea value={v} onChange={(e) => setCells({ ...cells, [key]: e.target.value })} rows={2} placeholder="—" className={`w-full h-full min-h-[52px] rounded-md px-2 py-1.5 text-[11px] leading-snug outline-none resize-none transition-colors ${v ? "bg-indigo-50/40 text-slate-800 ring-1 ring-indigo-100 focus:ring-2 focus:ring-indigo-400" : "bg-transparent text-slate-400 placeholder:text-slate-300 hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/30"}`} />
+                    <ExTextarea value={v} onChange={(e) => setCells({ ...cells, [key]: e.target.value })} rows={2} placeholder="e.g. a few words" className={`w-full h-full min-h-[52px] rounded-md px-2 py-1.5 text-[11px] leading-snug outline-none resize-none transition-colors ${v ? "bg-indigo-50/40 text-slate-800 ring-1 ring-indigo-100 focus:ring-2 focus:ring-indigo-400" : "bg-transparent text-slate-400 placeholder:text-slate-500 hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/30"}`} />
                   </div>
                 );
               })}
@@ -388,7 +389,7 @@ function ScriptedCalcFlow({ task, value, onChange }: { task: CalcTask } & Pick<W
       <div className="grid grid-cols-1 sm:grid-cols-[260px_1fr] gap-3 items-start">
         <div data-guide="cite">
           <SectionLabel hint={cite && !citeOk ? "must match the formula ID" : undefined}>Cite the formula ID <span className="text-rose-500">*</span> <CriterionMark guide="cite" className="ml-1.5" /></SectionLabel>
-          <WTextInput value={cite} onChange={setCite} placeholder={task.formulaId} />
+          <WTextInput value={cite} onChange={setCite} placeholder="e.g. F-00" />
         </div>
         <div className="text-[11.5px] text-slate-500 sm:pt-7">{task.metric}{task.unit ? ` · result in ${task.unit}` : ""}</div>
       </div>
@@ -415,8 +416,8 @@ function ScriptedCalcFlow({ task, value, onChange }: { task: CalcTask } & Pick<W
                     <td className="px-3 py-2 text-[12px] font-medium text-slate-900">{r.instance}</td>
                     {r.inputs.map((inp, i) => <td key={i} className="px-3 py-2 text-[12px] text-slate-600 text-right tabular-nums">{inp.value}</td>)}
                     <td className="px-3 py-2">
-                      <input value={results[r.id] ?? ""} onChange={(e) => setResult(r.id, e.target.value)} inputMode="decimal" placeholder="—"
-                        className="w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px] tabular-nums" />
+                      <ExInput value={results[r.id] ?? ""} onChange={(e) => setResult(r.id, e.target.value)} inputMode="decimal" placeholder="e.g. 0"
+                        className="placeholder:text-slate-500 w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px] tabular-nums" />
                     </td>
                   </tr>
                 );
@@ -477,7 +478,7 @@ function LegacyCalculateWorkspace({ value, onChange, openRef }: WorkspaceProps) 
                 <tr key={row.k} className="border-b border-slate-50 last:border-0">
                   <td className="px-3 py-3"><div className="text-[12.5px] font-medium text-slate-900 tracking-tight">{row.label}</div><div className="text-[10.5px] font-mono text-slate-500">{row.scale}</div></td>
                   <td className="px-3 py-3"><input type="number" min={0} max={4} value={inputs[row.k]} onChange={(e) => setInputs({ ...inputs, [row.k]: Math.max(0, Math.min(4, parseInt(e.target.value) || 0)) })} className="w-16 h-9 px-2 rounded-md ring-1 ring-slate-200 outline-none text-[14px] font-semibold text-slate-900 text-center bg-white focus:ring-2 focus:ring-amber-400/40" /></td>
-                  <td className="px-3 py-3"><input value={citations[row.k]} onChange={(e) => setCitations({ ...citations, [row.k]: e.target.value })} placeholder="Where this number comes from…" className="w-full h-9 px-2 rounded-md bg-slate-50 ring-1 ring-slate-200 outline-none text-[12px] focus:ring-2 focus:ring-amber-400/40 placeholder:text-slate-400" /></td>
+                  <td className="px-3 py-3"><ExInput value={citations[row.k]} onChange={(e) => setCitations({ ...citations, [row.k]: e.target.value })} placeholder="e.g. Visitor log, May 2031, row 0" className="w-full h-9 px-2 rounded-md bg-slate-50 ring-1 ring-slate-200 outline-none text-[12px] focus:ring-2 focus:ring-amber-400/40 placeholder:text-slate-500" /></td>
                 </tr>
               ))}
             </tbody>
@@ -490,7 +491,7 @@ function LegacyCalculateWorkspace({ value, onChange, openRef }: WorkspaceProps) 
           <div className="mt-4 pt-3 border-t border-slate-700/60"><div className="text-[10.5px] font-medium tracking-[0.12em] uppercase text-slate-400">Residual risk</div><div className="mt-1 flex items-baseline gap-1"><div className="text-[36px] font-semibold tabular-nums leading-none">{residual.toFixed(1)}</div><div className="text-[15px] text-slate-400">/ 16</div></div></div>
         </div>
       </div>
-      <div><SectionLabel hint={`${working.length} chars · min 30`}>Working narrative</SectionLabel><WTextArea value={working} onChange={setWorking} rows={3} placeholder="Justify each score against its cited source…" /></div>
+      <div><SectionLabel hint={`${working.length} chars · min 30`}>Working narrative</SectionLabel><WTextArea value={working} onChange={setWorking} rows={3} placeholder="For example: I gave the fire door a 3 because the May check sheet shows it failed to close twice, and the sign a 1 because only one visitor mentioned it. Both figures come from the logs named beside each score." /></div>
     </div>
   );
 }
@@ -554,7 +555,7 @@ function LegacyPrioritiseWorkspace({ value, onChange }: WorkspaceProps) {
       {ties.size > 0 && (
         <div className="rounded-xl bg-rose-50/40 ring-1 ring-rose-200 p-4">
           <div className="flex items-center gap-2 mb-2"><Icon name="info" size={13} className="text-rose-700" /><h4 className="text-[12px] font-semibold tracking-tight text-rose-800">Tiebreaker rationale required</h4></div>
-          <textarea value={tieRationale} onChange={(e) => setTieRationale(e.target.value)} rows={2} placeholder="Why does one tied risk rank above the other? Reference blast radius / regulated data." className="w-full rounded-lg bg-white ring-1 ring-rose-200/80 outline-none px-3 py-2 text-[12.5px] resize-none focus:ring-2 focus:ring-rose-400/40 placeholder:text-slate-400" />
+          <ExTextarea value={tieRationale} onChange={(e) => setTieRationale(e.target.value)} rows={2} placeholder="For example: The open cupboard ranks above the loose cable because anyone passing can take what is inside, including staff records, while the cable only interrupts one desk and is noticed at once." className="w-full rounded-lg bg-white ring-1 ring-rose-200/80 outline-none px-3 py-2 text-[12.5px] resize-none focus:ring-2 focus:ring-rose-400/40 placeholder:text-slate-500" />
         </div>
       )}
     </div>
@@ -589,10 +590,10 @@ function LegacyRecommendWorkspace({ value, onChange }: WorkspaceProps) {
           <div key={r.id} className={`rounded-2xl bg-white ring-1 p-4 ${ok ? "ring-emerald-200/70" : "ring-slate-200"}`}>
             <div className="flex items-start gap-2.5 mb-3"><div className="shrink-0 w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 flex items-center justify-center text-[11px] font-mono font-semibold">G{r.id}</div><div><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500">Gap</div><div className="text-[13px] font-semibold text-slate-900 tracking-tight">{r.gap}</div></div>{ok && <span className="ml-auto inline-flex items-center gap-1 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full ring-1 ring-emerald-200/70"><Icon name="check" size={10} strokeWidth={3} />valid</span>}</div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2"><L>Action *</L><textarea value={r.action} onChange={(e) => set(r.id, "action", e.target.value)} rows={2} placeholder="Concrete, action-specific…" className="w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none" /></div>
+              <div className="col-span-2"><L>Action *</L><ExTextarea value={r.action} onChange={(e) => set(r.id, "action", e.target.value)} rows={2} placeholder="For example: Fit a self-closing arm to the upper floor fire door, test it on the day, and add it to the weekly walk so that a fault is seen within seven days." className="placeholder:text-slate-500 w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none" /></div>
               <div className="col-span-2"><L>Owner role *</L><select value={r.owner} onChange={(e) => set(r.id, "owner", e.target.value)} className="w-full h-9 px-3 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px]"><option value="">Pick a role…</option>{owners.map((o) => <option key={o}>{o}</option>)}</select></div>
-              <div className="col-span-2"><L>Control reference *</L><input value={r.control} onChange={(e) => set(r.id, "control", e.target.value)} placeholder="ISO 27001 A.x.x or NIST SP 800-…" className="w-full h-9 px-3 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] font-mono" /></div>
-              <div className="col-span-2"><div className="flex items-baseline justify-between"><L>Rationale *</L><span className={`text-[10.5px] tabular-nums ${r.rationale.length >= 30 ? "text-emerald-600" : "text-slate-400"}`}>{r.rationale.length} / 30</span></div><textarea value={r.rationale} onChange={(e) => set(r.id, "rationale", e.target.value)} rows={2} placeholder="Why this action closes the gap; reference the cited control." className="w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none" /></div>
+              <div className="col-span-2"><L>Control reference *</L><ExInput value={r.control} onChange={(e) => set(r.id, "control", e.target.value)} placeholder="e.g. ISO 27001 A.0.00" className="placeholder:text-slate-500 w-full h-9 px-3 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] font-mono" /></div>
+              <div className="col-span-2"><div className="flex items-baseline justify-between"><L>Rationale *</L><span className={`text-[10.5px] tabular-nums ${r.rationale.length >= 30 ? "text-emerald-600" : "text-slate-400"}`}>{r.rationale.length} / 30</span></div><ExTextarea value={r.rationale} onChange={(e) => set(r.id, "rationale", e.target.value)} rows={2} placeholder="For example: The door failed because nothing checked it. A closing arm removes the fault and the weekly walk would catch it again, which meets the control cited above by keeping the check on record." className="placeholder:text-slate-500 w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none" /></div>
             </div>
           </div>
         );
@@ -633,7 +634,7 @@ function LegacyValidateWorkspace({ value, onChange, openRef }: WorkspaceProps) {
                 <div className="shrink-0 w-7 h-7 rounded-lg bg-violet-50 text-violet-700 ring-1 ring-violet-100 flex items-center justify-center text-[11px] font-mono font-semibold">F{f.id}</div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-medium text-slate-900 tracking-tight">{f.text}</div>
-                  <div className={`mt-2 inline-flex items-center gap-1.5 h-8 pl-2 pr-3 rounded-lg ring-1 ${f.citation ? "bg-indigo-50 ring-indigo-200 text-indigo-700" : "bg-slate-50 ring-slate-200 text-slate-500"}`}><Icon name="link" size={12} /><input value={f.citation} onChange={(e) => set(f.id, "citation", e.target.value)} placeholder="Cite a control…" className="bg-transparent outline-none text-[11.5px] font-mono w-44 placeholder:text-slate-400" /></div>
+                  <div className={`mt-2 inline-flex items-center gap-1.5 h-8 pl-2 pr-3 rounded-lg ring-1 ${f.citation ? "bg-indigo-50 ring-indigo-200 text-indigo-700" : "bg-slate-50 ring-slate-200 text-slate-500"}`}><Icon name="link" size={12} /><ExInput value={f.citation} onChange={(e) => set(f.id, "citation", e.target.value)} placeholder="e.g. ISO 27001 A.0.00" className="bg-transparent outline-none text-[11.5px] font-mono w-44 placeholder:text-slate-500" /></div>
                 </div>
               </div>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -645,7 +646,7 @@ function LegacyValidateWorkspace({ value, onChange, openRef }: WorkspaceProps) {
               </div>
             </div>
             {f.verified === false && (
-              <div className="mt-3 pl-10"><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-amber-700 mb-1">Follow-up action *</div><textarea value={f.followup} onChange={(e) => set(f.id, "followup", e.target.value)} rows={2} placeholder="What investigation closes this? Owner, date, source." className="w-full px-3 py-2 rounded-lg bg-amber-50/40 ring-1 ring-amber-200/80 focus:ring-2 focus:ring-amber-400/40 outline-none text-[12.5px] resize-none" /></div>
+              <div className="mt-3 pl-10"><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-amber-700 mb-1">Follow-up action *</div><ExTextarea value={f.followup} onChange={(e) => set(f.id, "followup", e.target.value)} rows={2} placeholder="For example: Ask the facilities lead for the last three months of door check sheets by 15 June 2031, and compare them with the fault reports to see whether the failure was ever recorded." className="placeholder:text-slate-500 w-full px-3 py-2 rounded-lg bg-amber-50/40 ring-1 ring-amber-200/80 focus:ring-2 focus:ring-amber-400/40 outline-none text-[12.5px] resize-none" /></div>
             )}
           </div>
         ))}
@@ -674,8 +675,8 @@ function LegacyScheduleWorkspace({ value, onChange }: WorkspaceProps) {
   return (
     <div className="space-y-4">
       <GivenNote>Provide purpose, agenda, and time options, then mark the slot the stakeholder confirmed (their reply is pre-scripted below).</GivenNote>
-      <div><SectionLabel>Purpose <span className="text-rose-500">*</span></SectionLabel><WTextArea value={purpose} onChange={setPurpose} rows={2} placeholder="What this meeting is for…" hint={`${purpose.length} chars`} /></div>
-      <div><SectionLabel>Agenda <span className="text-rose-500">*</span></SectionLabel><WTextArea value={agenda} onChange={setAgenda} rows={5} placeholder={"1. Item (10 min)\n2. Item (15 min)…"} /></div>
+      <div><SectionLabel>Purpose <span className="text-rose-500">*</span></SectionLabel><WTextArea value={purpose} onChange={setPurpose} rows={2} placeholder="For example: To agree who checks the fire doors each week and how faults are reported, so that nothing waits for the yearly inspection. We need one named owner and a start date before we leave." hint={`${purpose.length} chars`} /></div>
+      <div><SectionLabel>Agenda <span className="text-rose-500">*</span></SectionLabel><WTextArea value={agenda} onChange={setAgenda} rows={5} placeholder={"For example: 1. Last month's door check results (10 min)\n2. Who owns the weekly walk (15 min)\n3. How a fault is reported and closed (15 min)\n4. Actions, owners and dates, then the next meeting (5 min)"} /></div>
       <div>
         <SectionLabel>Proposed time slots — tap the confirmed one</SectionLabel>
         <div className="space-y-2">

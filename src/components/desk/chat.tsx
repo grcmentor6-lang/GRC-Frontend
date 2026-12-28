@@ -218,7 +218,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
         )}
 
         {picked && fb && (
-          <div data-guide="message-result" className={`grid gap-1 rounded-xl px-3.5 py-2.5 text-[14px] leading-[1.5] ring-1 ring-inset ${fb.correct ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-amber-50 text-amber-900 ring-amber-200"}`}>
+          <div data-guide="message-result" data-correct={!!fb.correct} className={`grid gap-1 rounded-xl px-3.5 py-2.5 text-[14px] leading-[1.5] ring-1 ring-inset ${fb.correct ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-amber-50 text-amber-900 ring-amber-200"}`}>
             <p className="font-semibold">{fb.correct ? "That was the best reply." : `Not the best reply. The best is: ${bestText}`}</p>
             {fb.why && <p>{relabel(fb.why, order)}</p>}
             {/* Testers read "Not the best reply" as "not recorded" and tried again (3 Dec). */}

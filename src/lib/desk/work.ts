@@ -6,6 +6,7 @@ import { stepKey, type Progress } from "./progress";
 import { labWhy } from "./labs";
 import { unrecordedAt, waitingAt } from "./inbox";
 import { CANONICAL_ID, optionOrder, shown } from "./option-order";
+import { copiedExample, COPY_EXAMPLE, WORK_EXAMPLE } from "./copied";
 
 /** Where a task's register lives in progress: one per task and tool, shared by the task's steps. */
 export const gridKey = (taskId: string, toolKey: string) => `${taskId}|${toolKey}`;
@@ -77,11 +78,11 @@ export function stepAnswered(desk: Desk, p: Progress, task: Task, s: Step, start
     case "grid":
       return gridStatus(desk, p, task.id, s.key).ok;
     case "copy":
-      return !!(p.answers[key] ?? "").trim() && !!(p.answers[`${key}#ref`] ?? "").trim();
+      return !!(p.answers[key] ?? "").trim() && !!(p.answers[`${key}#ref`] ?? "").trim() && !copiedExample(p.answers[key] ?? "", COPY_EXAMPLE);
     case "log":
       return !!p.logs?.[key];
     default:
-      return true;
+      return !copiedExample(p.answers[key] ?? "", WORK_EXAMPLE);
   }
 }
 

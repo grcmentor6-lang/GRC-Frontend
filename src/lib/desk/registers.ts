@@ -14,6 +14,7 @@ import PHY_DATA from "./li-phy.json";
 import CFG_DATA from "./li-cfg.json";
 import TTX_DATA from "./li-ttx.json";
 import T92_DATA from "./li-t92.json";
+import { copiedExample } from "./copied";
 
 /**
  * A task's deliverable as a template register the steps fill column by column (T-FAM, T-OBL …).
@@ -3246,11 +3247,21 @@ export function regStatus(desk: Desk, p: Progress, task: Task, n: number) {
 /** A row as filled so far: given cells, the platform's and the mentee's. */
 export const liveRow = (reg: Register, p: Progress, taskId: string, ri: number) => reg.cols.map((_, ci) => standing(reg, p, taskId, ri, ci));
 
+/** A typed cell's example text (`desk.placeholders`, scripts/build-li101.py): the step's own where one column is asked
+ *  two questions, else the column's. */
+export function exampleFor(desk: Desk, reg: Register, ci: number, step?: number): string | undefined {
+  const k = Object.keys(REGISTERS).find((x) => REGISTERS[x] === reg);
+  return desk.placeholders?.[`${k}|${ci}|${step}`] ?? desk.placeholders?.[`${k}|${ci}`];
+}
+/** A typed answer that is mostly the example of any step of its column copied out. */
+export const cellCopied = (desk: Desk, reg: Register, ci: number, v: string) => [undefined, ...Object.keys(reg.steps).map(Number)].some((n) => copiedExample(v, exampleFor(desk, reg, ci, n)));
+
 /** A cell is in: filled, and, where the column reads its value (`cells`), in a form the step allows. */
 export function cellOk(reg: Register, desk: Desk, p: Progress, taskId: string, _rows: string[][], ri: number, ci: number): boolean {
   const v = cellValue(reg, p, taskId, ri, ci);
   // A value the platform writes (T3.2: a Full row's gap sentence "—") is in by itself.
   if (derivedAt(reg, p, taskId, ri, ci) !== null) return !!v.trim();
+  if (!reg.rows[ri]?.[ci] && cellCopied(desk, reg, ci, v)) return false;
   return !!v.trim() && (!reg.cells?.[ci] || !!reg.rows[ri]?.[ci] || reg.cells[ci].fix(v, liveRow(reg, p, taskId, ri), desk, ri, addedBy(reg, p, taskId, ri)) !== null);
 }
 

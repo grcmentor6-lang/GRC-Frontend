@@ -1,5 +1,6 @@
 "use client";
 
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
 import { useState } from "react";
 import { CriterionMark } from "@/components/app/criterion-mark";
 import { Icon } from "@/components/ui/icon";
@@ -27,11 +28,11 @@ function BriefFlow({ task, value, onChange }: { task: BriefTask } & Pick<Workspa
       <SectionLabel hint={task.standard}>{task.title}</SectionLabel>
       <div data-guide="audience">
         <div className="text-[10.5px] font-medium tracking-[0.06em] uppercase text-slate-500 mb-1">Audience <span className="text-rose-500">*</span> <CriterionMark guide="audience" className="ml-1.5" /></div>
-        <WTextInput value={audience} onChange={setAudience} placeholder={task.audience} />
+        <WTextInput value={audience} onChange={setAudience} placeholder="e.g. Job titles of the readers" />
       </div>
       <div data-guide="ask">
         <div className="text-[10.5px] font-medium tracking-[0.06em] uppercase text-slate-500 mb-1">Explicit ask of the audience <span className="text-rose-500">*</span> <CriterionMark guide="ask" className="ml-1.5" /></div>
-        <WTextInput value={ask} onChange={setAsk} placeholder={task.ask} />
+        <WTextInput value={ask} onChange={setAsk} placeholder="e.g. One action and its date" />
       </div>
       <div data-guide="messages">
         <div className="flex items-center justify-between mb-1.5">
@@ -42,8 +43,8 @@ function BriefFlow({ task, value, onChange }: { task: BriefTask } & Pick<Workspa
           {messages.map((m, i) => (
             <div key={i} className="flex items-start gap-2">
               <span className="w-6 h-9 flex items-center justify-center text-[11.5px] font-mono text-slate-400">{i + 1}.</span>
-              <input value={m} onChange={(e) => setMsg(i, e.target.value)} placeholder="A short, plain-language point…"
-                className="flex-1 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[13px]" />
+              <ExInput value={m} onChange={(e) => setMsg(i, e.target.value)} placeholder="e.g. Sign out before you leave the building"
+                className="placeholder:text-slate-500 flex-1 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[13px]" />
               {messages.length > 3 && <button onClick={() => setMessages(messages.filter((_, j) => j !== i))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center"><Icon name="x" size={14} /></button>}
             </div>
           ))}
@@ -114,7 +115,7 @@ function LegacyAssessWorkspace({ value, onChange }: WorkspaceProps) {
               <div className="flex items-center gap-1 mb-2">
                 {scale.map((s, si) => { const active = i.score === si + 1; return <button key={s} onClick={() => set(i.id, "score", si + 1)} className={`flex-1 h-8 rounded-md text-[10px] font-medium transition-all ${active ? "bg-amber-500 text-white" : "bg-slate-50 text-slate-500 hover:bg-amber-50"}`}>{si + 1}<span className="hidden sm:inline"> {s}</span></button>; })}
               </div>
-              <input value={i.evidence} onChange={(e) => set(i.id, "evidence", e.target.value)} placeholder="Cite the evidence…" className={`w-full h-9 px-3 rounded-md text-[12px] outline-none ring-1 ${i.evidence.trim().length > 10 ? "bg-emerald-50/20 ring-emerald-200/70" : "bg-slate-50 ring-slate-200"} focus:ring-2 focus:ring-amber-400/40`} />
+              <ExInput value={i.evidence} onChange={(e) => set(i.id, "evidence", e.target.value)} placeholder="e.g. Check sheet, May 2031, row 0" className={`placeholder:text-slate-500 w-full h-9 px-3 rounded-md text-[12px] outline-none ring-1 ${i.evidence.trim().length > 10 ? "bg-emerald-50/20 ring-emerald-200/70" : "bg-slate-50 ring-slate-200"} focus:ring-2 focus:ring-amber-400/40`} />
             </div>
           ))}
         </div>
@@ -157,7 +158,7 @@ function LegacyScoreWorkspace({ value, onChange, openRef }: WorkspaceProps) {
                 <div className="flex items-baseline justify-between"><div><h4 className="text-[13.5px] font-semibold text-slate-900 tracking-tight">{d.label}</h4><p className="text-[11px] text-slate-500 mt-0.5">Weight {Math.round(d.weight * 100)}%</p></div><div className="text-[22px] font-semibold text-slate-900 tabular-nums leading-none">{v}<span className="text-slate-300 text-[13px]"> / 4</span></div></div>
                 <input type="range" min={0} max={4} step={1} value={v} onChange={(e) => setScores({ ...scores, [d.id]: parseInt(e.target.value) })} className="w-full accent-indigo-600 cursor-pointer mt-3" />
                 <div className="flex justify-between text-[10px] font-mono text-slate-400 mt-1"><span>0 · {d.anchor0}</span><span>{d.anchor4} · 4</span></div>
-                <div className="mt-3 flex items-center gap-2"><input value={notes[d.id] || ""} onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })} placeholder="One-line justification…" className={`flex-1 h-9 px-3 rounded-lg bg-slate-50 ring-1 outline-none text-[12.5px] focus:ring-2 focus:ring-indigo-500/30 ${len === 0 ? "ring-slate-200" : len >= 15 ? "ring-emerald-200/80" : "ring-amber-200"}`} /><span className={`text-[10.5px] tabular-nums w-12 text-right ${len >= 15 ? "text-emerald-600" : "text-slate-400"}`}>{len} / 15</span></div>
+                <div className="mt-3 flex items-center gap-2"><ExInput value={notes[d.id] || ""} onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })} placeholder="e.g. Checked weekly, never reviewed" className={`placeholder:text-slate-500 flex-1 h-9 px-3 rounded-lg bg-slate-50 ring-1 outline-none text-[12.5px] focus:ring-2 focus:ring-indigo-500/30 ${len === 0 ? "ring-slate-200" : len >= 15 ? "ring-emerald-200/80" : "ring-amber-200"}`} /><span className={`text-[10.5px] tabular-nums w-12 text-right ${len >= 15 ? "text-emerald-600" : "text-slate-400"}`}>{len} / 15</span></div>
               </div>
             );
           })}
@@ -200,7 +201,7 @@ function LegacyCompileWorkspace({ value, onChange, openRef }: WorkspaceProps) {
   return (
     <div className="space-y-4">
       <GivenNote>Assemble the final report: link ≥ 1 source artefact to each required section and write the executive summary. <button onClick={() => openRef("ws-source-index")} className="text-indigo-600 hover:underline font-medium">Open sources →</button></GivenNote>
-      <div><SectionLabel>1 · Executive summary <span className="text-rose-500">*</span></SectionLabel><WTextArea value={exec} onChange={setExec} rows={4} placeholder="Scope, drivers, and the highest residual risk — in a few sentences…" hint={`${exec.length} chars`} /></div>
+      <div><SectionLabel>1 · Executive summary <span className="text-rose-500">*</span></SectionLabel><WTextArea value={exec} onChange={setExec} rows={4} placeholder="For example: This report covers the fire doors on all three floors, checked because of a complaint in April. The largest remaining risk is the upper floor, where two doors still wait for new closing arms." hint={`${exec.length} chars`} /></div>
       <div className="space-y-2">
         {secs.map((s) => (
           <div key={s.id} className="rounded-xl bg-white ring-1 ring-slate-200 p-3">
@@ -245,9 +246,9 @@ function LegacyBriefWorkspace({ value, onChange }: WorkspaceProps) {
               ))}
             </div>
           </div>
-          <div><SectionLabel>Audience <span className="text-rose-500">*</span></SectionLabel><WTextInput value={audience} onChange={setAudience} placeholder="Be specific: who is reading this?" /></div>
-          <div><SectionLabel hint={`${keyMessage.split(/\s+/).filter(Boolean).length} words`}>Brief body (plain language) <span className="text-rose-500">*</span></SectionLabel><WTextArea value={keyMessage} onChange={setKeyMessage} rows={7} placeholder="What changes, from when, and why — no jargon…" /></div>
-          <div><SectionLabel>Ask of audience <span className="text-rose-500">*</span></SectionLabel><WTextArea value={ask} onChange={setAsk} rows={2} placeholder="The one concrete thing they must do, and by when…" /></div>
+          <div><SectionLabel>Audience <span className="text-rose-500">*</span></SectionLabel><WTextInput value={audience} onChange={setAudience} placeholder="e.g. Floor managers on the late shift" /></div>
+          <div><SectionLabel hint={`${keyMessage.split(/\s+/).filter(Boolean).length} words`}>Brief body (plain language) <span className="text-rose-500">*</span></SectionLabel><WTextArea value={keyMessage} onChange={setKeyMessage} rows={7} placeholder="For example: From 1 June, the last person out on each floor checks that the fire doors are shut and ticks the sheet by the lift. We are doing this because two doors were found open after hours in April." /></div>
+          <div><SectionLabel>Ask of audience <span className="text-rose-500">*</span></SectionLabel><WTextArea value={ask} onChange={setAsk} rows={2} placeholder="For example: Please tell your team about the closing check at your next shift briefing, and put the name of the person who closes each day on the rota by Friday 30 May. Reply to say it is done." /></div>
         </div>
         <div className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 self-start">
           <h4 className="text-[10.5px] font-semibold tracking-[0.12em] uppercase text-slate-500 mb-2">Comprehension check</h4>
@@ -296,8 +297,8 @@ function LegacySignoffWorkspace({ value, onChange, openRef }: WorkspaceProps) {
               </button>
             ))}
           </div>
-          {decision === "Approved with conditions" && <div className="mt-4"><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500 mb-1.5">Conditions <span className="text-rose-500">*</span></div><textarea value={conditions} onChange={(e) => setConditions(e.target.value)} rows={3} placeholder="What must happen before this is fully approved?" className="w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-amber-400/40 outline-none text-[12.5px] resize-none" /></div>}
-          {decision === "Rejected" && <div className="mt-4"><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500 mb-1.5">Revision plan <span className="text-rose-500">*</span></div><textarea value={revisionPlan} onChange={(e) => setRevisionPlan(e.target.value)} rows={3} placeholder="What changes before resubmission?" className="w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-rose-400/40 outline-none text-[12.5px] resize-none" /></div>}
+          {decision === "Approved with conditions" && <div className="mt-4"><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500 mb-1.5">Conditions <span className="text-rose-500">*</span></div><ExTextarea value={conditions} onChange={(e) => setConditions(e.target.value)} rows={3} placeholder="For example: The facilities lead must be named as owner and both upper floor doors must pass a retest, shown on the signed check sheet, before 30 June 2031. Until then the old walk continues." className="placeholder:text-slate-500 w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-amber-400/40 outline-none text-[12.5px] resize-none" /></div>}
+          {decision === "Rejected" && <div className="mt-4"><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500 mb-1.5">Revision plan <span className="text-rose-500">*</span></div><ExTextarea value={revisionPlan} onChange={(e) => setRevisionPlan(e.target.value)} rows={3} placeholder="For example: Replace the estimate with the May count, give every action a named owner and date, and cut the proposal for new doors, which the findings do not support. Then bring it back next month." className="placeholder:text-slate-500 w-full px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-rose-400/40 outline-none text-[12.5px] resize-none" /></div>}
         </div>
         <div className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 self-start space-y-3">
           <div><div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500 mb-1.5">Decision date <span className="text-rose-500">*</span></div><WTextInput type="date" value={date} onChange={setDate} /></div>
@@ -324,7 +325,7 @@ export function InterviewWorkspace({ value, onChange }: WorkspaceProps) {
           <div className="flex items-center justify-between mb-3"><h4 className="text-[10.5px] font-semibold tracking-[0.12em] uppercase text-slate-500">Prepared questions <CriterionMark guide="questions" className="ml-1.5" /></h4><span className={`text-[10.5px] font-mono ${prepared >= 5 ? "text-emerald-600" : "text-amber-700"}`}>{prepared} / 5</span></div>
           <div className="space-y-1.5">
             {questions.map((q, i) => (
-              <div key={i} className="flex items-start gap-2"><span className="mt-2 text-[10.5px] font-mono text-slate-400 w-4">{i + 1}</span><textarea value={q} onChange={(e) => { const n = [...questions]; n[i] = e.target.value; setQuestions(n); }} rows={2} placeholder="Open-ended question…" className="flex-1 px-2 py-1.5 rounded-md bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-400/40 outline-none text-[11.5px] resize-none leading-snug" /></div>
+              <div key={i} className="flex items-start gap-2"><span className="mt-2 text-[10.5px] font-mono text-slate-400 w-4">{i + 1}</span><ExTextarea value={q} onChange={(e) => { const n = [...questions]; n[i] = e.target.value; setQuestions(n); }} rows={2} placeholder="For example: Can you take me through what happens at the end of a late shift, from the last task to locking up, and tell me where the fire doors come into it and who would notice if one stayed open?" className="placeholder:text-slate-500 flex-1 px-2 py-1.5 rounded-md bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-400/40 outline-none text-[11.5px] resize-none leading-snug" /></div>
             ))}
             <button onClick={() => setQuestions([...questions, ""])} className="w-full mt-1 h-8 rounded-md text-[11px] font-medium text-violet-700 hover:bg-violet-50 flex items-center justify-center gap-1"><Icon name="plus" size={11} />Add question</button>
           </div>
@@ -338,7 +339,7 @@ export function InterviewWorkspace({ value, onChange }: WorkspaceProps) {
           ]} />
         </div>
       </div>
-      <div data-guide="summary"><SectionLabel hint={`${summary.length} chars · min 30`}>Closing summary <span className="text-rose-500">*</span> <CriterionMark guide="summary" className="ml-1.5" /></SectionLabel><WTextArea value={summary} onChange={setSummary} rows={3} placeholder="Most important insight, biggest open question, what to probe next." /></div>
+      <div data-guide="summary"><SectionLabel hint={`${summary.length} chars · min 30`}>Closing summary <span className="text-rose-500">*</span> <CriterionMark guide="summary" className="ml-1.5" /></SectionLabel><WTextArea value={summary} onChange={setSummary} rows={3} placeholder="For example: The closing check depends on whoever leaves last, and nobody knows who that is in advance. The open question is what happens at weekends, so I would ask the night guard next." /></div>
     </div>
   );
 }
@@ -384,7 +385,7 @@ function LegacyDocumentWorkspace({ value, onChange }: WorkspaceProps) {
                   <div className="space-y-1.5">{xrefs.map((x) => { const on = crossRefs.includes(x.artefact); return <button key={x.artefact} disabled={!x.resolved} onClick={() => toggleRef(x.artefact)} className={`w-full flex items-center gap-2 text-[12px] px-2 py-1.5 rounded ring-1 transition-all ${!x.resolved ? "bg-rose-50/40 ring-rose-200 text-rose-700 cursor-not-allowed" : on ? "bg-emerald-50/40 ring-emerald-200 text-slate-700" : "bg-white ring-slate-200 text-slate-500 hover:ring-slate-300"}`}><Icon name="link" size={11} /><span className="flex-1 text-left tracking-tight">{x.artefact}</span>{!x.resolved && <span className="text-[10px] font-medium">broken</span>}{on && x.resolved && <Icon name="check" size={11} strokeWidth={3} className="text-emerald-600" />}</button>; })}</div>
                 </div>
               ) : (
-                <textarea value={s.content} onChange={(e) => set(s.id, "content", e.target.value)} rows={2} placeholder="Write this section…" className="ml-6 w-[calc(100%-1.5rem)] px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none leading-relaxed" />
+                <ExTextarea value={s.content} onChange={(e) => set(s.id, "content", e.target.value)} rows={2} placeholder="For example: The check covered all fire doors on three floors during May 2031. Two doors on the upper floor did not close fully. Both have replacement arms on order and will be tested again in June." className="placeholder:text-slate-500 ml-6 w-[calc(100%-1.5rem)] px-3 py-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-400/40 outline-none text-[12.5px] resize-none leading-relaxed" />
               )}
             </div>
           ))}

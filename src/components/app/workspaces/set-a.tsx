@@ -1,5 +1,6 @@
 "use client";
 
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
 import { useEffect, useMemo, useState } from "react";
 import { CriterionMark } from "@/components/app/criterion-mark";
 import { Icon } from "@/components/ui/icon";
@@ -319,20 +320,20 @@ function ScriptedRequestFlow({ conv, value, onChange }: { conv: RequestConversat
           silently pointing at nothing. */}
       <div data-guide="to">
         <SectionLabel>To · stakeholder (named role) <CriterionMark guide="to" className="ml-1.5" /></SectionLabel>
-        <WTextInput value={to} onChange={setTo} placeholder={conv.recipient} />
+        <WTextInput value={to} onChange={setTo} placeholder="e.g. Job title of the person you need" />
       </div>
 
       <div data-guide="subject">
         <SectionLabel hint={`${subject.length} / 80`}>Subject <CriterionMark guide="subject" className="ml-1.5" /></SectionLabel>
         <div className={`flex items-center gap-2 h-10 px-3 rounded-lg bg-white ring-1 ${subjectBad ? "ring-rose-300" : "ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500/30"}`}>
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="A specific, scoped subject line…" className="flex-1 bg-transparent outline-none text-[13px] text-slate-900 placeholder:text-slate-400" />
+          <ExInput value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Visitor log for May, needed by Friday" className="flex-1 bg-transparent outline-none text-[13px] text-slate-900 placeholder:text-slate-500" />
           <span className={`text-[11px] tabular-nums ${subject.length > 80 ? "text-rose-600 font-medium" : "text-slate-400"}`}>{80 - subject.length}</span>
         </div>
       </div>
 
       <div data-guide="purpose">
         <SectionLabel>Purpose <CriterionMark guide="purpose" className="ml-1.5" /></SectionLabel>
-        <WTextArea value={purpose} onChange={setPurpose} rows={3} placeholder="Why you need this and what you'll do with it…" hint={`${purpose.length} chars`} />
+        <WTextArea value={purpose} onChange={setPurpose} rows={3} placeholder="For example: I am checking that visitors are signed out each day. Please send the reception log for May. I will compare it with the badge sheet, share only the gaps with you, and delete my copy once the check is closed." hint={`${purpose.length} chars`} />
       </div>
 
       <div data-guide="items">
@@ -404,20 +405,20 @@ function LegacyRequestWorkspace({ value, onChange }: Pick<WorkspaceProps, "value
 
       <div data-guide="to">
         <SectionLabel>To · stakeholder (named role) <span className="text-rose-500">*</span> <CriterionMark guide="to" className="ml-1.5" /></SectionLabel>
-        <WTextInput value={to} onChange={setTo} placeholder="e.g. IT Operations Lead" />
+        <WTextInput value={to} onChange={setTo} placeholder="e.g. Facilities Lead" />
       </div>
 
       <div data-guide="subject">
         <SectionLabel hint={`${subject.length} / 80`}>Subject <span className="text-rose-500">*</span> <CriterionMark guide="subject" className="ml-1.5" /></SectionLabel>
         <div className={`flex items-center gap-2 h-10 px-3 rounded-lg bg-white ring-1 ${subjectBad ? "ring-rose-300" : "ring-slate-200 focus-within:ring-2 focus-within:ring-indigo-500/30"}`}>
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="A specific, scoped subject line…" className="flex-1 bg-transparent outline-none text-[13px] text-slate-900 placeholder:text-slate-400" />
+          <ExInput value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Visitor log for May, needed by Friday" className="flex-1 bg-transparent outline-none text-[13px] text-slate-900 placeholder:text-slate-500" />
           <span className={`text-[11px] tabular-nums ${subject.length > 80 ? "text-rose-600 font-medium" : "text-slate-400"}`}>{80 - subject.length}</span>
         </div>
       </div>
 
       <div data-guide="purpose">
         <SectionLabel>Purpose <span className="text-rose-500">*</span> <CriterionMark guide="purpose" className="ml-1.5" /></SectionLabel>
-        <WTextArea value={purpose} onChange={setPurpose} rows={3} placeholder="Why you need this and what you'll do with it…" hint={`${purpose.length} chars`} />
+        <WTextArea value={purpose} onChange={setPurpose} rows={3} placeholder="For example: I am checking that visitors are signed out each day. Please send the reception log for May. I will compare it with the badge sheet, share only the gaps with you, and delete my copy once the check is closed." hint={`${purpose.length} chars`} />
       </div>
 
       <div data-guide="items">
@@ -428,8 +429,8 @@ function LegacyRequestWorkspace({ value, onChange }: Pick<WorkspaceProps, "value
           {items.map((it, i) => (
             <div key={i} className="flex items-start gap-2">
               <span className="w-6 h-9 flex items-center justify-center text-[11.5px] font-mono text-slate-400">{i + 1}.</span>
-              <input value={it} onChange={(e) => { const n = [...items]; n[i] = e.target.value; setItems(n); }} placeholder="An item you need from them…"
-                className="flex-1 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[13px] text-slate-900 placeholder:text-slate-400" />
+              <ExInput value={it} onChange={(e) => { const n = [...items]; n[i] = e.target.value; setItems(n); }} placeholder="e.g. Reception log for May 2031"
+                className="flex-1 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[13px] text-slate-900 placeholder:text-slate-500" />
               {items.length > 3 && (
                 <button onClick={() => setItems(items.filter((_, j) => j !== i))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center"><Icon name="x" size={14} /></button>
               )}
@@ -664,7 +665,7 @@ function LegacyConductWorkspace({ value, onChange }: Pick<WorkspaceProps, "value
 
       <div>
         <SectionLabel hint={`${findings.length} chars · min 30`}>Key findings <span className="text-rose-500">*</span></SectionLabel>
-        <WTextArea value={findings} onChange={setFindings} rows={4} placeholder="Summarise the most important findings, the biggest gap, and a recommended follow-up." />
+        <WTextArea value={findings} onChange={setFindings} rows={4} placeholder="For example: Three of 20 visitor entries had no sign-out time, the biggest gap being that nobody checks the log at closing. I recommend the reception lead reviews it each evening, starting next week." />
       </div>
     </div>
   );
@@ -824,8 +825,8 @@ function ScriptedRecordFlow({ task, value, onChange }: { task: RecordTask } & Pi
                         ) : c.type === "select" ? (
                           <select value={r[c.key] ?? ""} onChange={(e) => set(i, c.key, e.target.value)} className="w-full h-8 px-1.5 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[11.5px]"><option value="">—</option>{c.options!.map((o) => <option key={o}>{o}</option>)}</select>
                         ) : (
-                          <input type={c.type === "number" ? "number" : c.type === "date" ? "date" : "text"} value={r[c.key] ?? ""} onChange={(e) => set(i, c.key, e.target.value)} placeholder={c.idFormat?.example ?? ""}
-                            className="w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[11.5px] min-w-[90px]" />
+                          <ExInput type={c.type === "number" ? "number" : c.type === "date" ? "date" : "text"} value={r[c.key] ?? ""} onChange={(e) => set(i, c.key, e.target.value)} placeholder={c.idFormat ? `e.g. ${c.idFormat.example}` : c.type === "number" ? "e.g. 0" : "e.g. a few words"}
+                            className="placeholder:text-slate-500 w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[11.5px] min-w-[90px]" />
                         )}
                       </td>
                     );
@@ -915,8 +916,8 @@ function LegacyRecordWorkspace({ value, onChange }: Pick<WorkspaceProps, "value"
                 <td className="px-3 py-2.5 font-mono text-[11px] text-slate-500">{r.loc}</td>
                 <td className="px-2 py-2.5 max-w-[220px]">
                   {needsRationale(r) ? (
-                    <input value={r.rationale} onChange={(e) => set(ri, "rationale", e.target.value)} placeholder={`Required for ${r.c}`}
-                      className={`w-full h-8 px-2 rounded-md text-[12px] outline-none ring-1 ${r.rationale ? "ring-slate-200 bg-white" : "ring-rose-300 bg-rose-50/40 placeholder:text-rose-400"} focus:ring-2 focus:ring-indigo-500/40`} />
+                    <ExInput value={r.rationale} onChange={(e) => set(ri, "rationale", e.target.value)} placeholder="e.g. Why this value, in one line"
+                      className={`w-full h-8 px-2 rounded-md text-[12px] outline-none ring-1 ${r.rationale ? "ring-slate-200 bg-white" : "ring-rose-300 bg-rose-50/40 placeholder:text-rose-700"} focus:ring-2 focus:ring-indigo-500/40`} />
                   ) : <span className="text-[12px] text-slate-400">—</span>}
                 </td>
               </tr>
@@ -999,7 +1000,7 @@ export function ScriptedApplyFlow({ task, value, onChange, taskCode, activityCod
                     </td>
                     {showNoteCol && (
                       <td className="px-3 py-2">
-                        {noteShown(r.id) ? <input value={noteByRow[r.id] ?? ""} onChange={(e) => setNote(r.id, e.target.value)} placeholder={`${task.noteLabel}…`} className="w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <span className="text-[11px] text-slate-300 italic">—</span>}
+                        {noteShown(r.id) ? <ExInput value={noteByRow[r.id] ?? ""} onChange={(e) => setNote(r.id, e.target.value)} placeholder="e.g. One short note about this row" className="placeholder:text-slate-500 w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <span className="text-[11px] text-slate-300 italic">—</span>}
                       </td>
                     )}
                   </tr>
@@ -1088,7 +1089,7 @@ function LegacyApplyWorkspace({ value, onChange, openRef }: WorkspaceProps) {
             </div>
             <div className="mt-4">
               <div className="text-[10.5px] font-medium tracking-[0.08em] uppercase text-slate-500 mb-1.5">Rationale <span className="text-rose-500">*</span></div>
-              <textarea value={cur.rationale} onChange={(e) => set("rationale", e.target.value)} rows={2} placeholder="Why this tier, for this asset…" className="w-full px-3 py-2 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px] resize-none placeholder:text-slate-400" />
+              <ExTextarea value={cur.rationale} onChange={(e) => set("rationale", e.target.value)} rows={2} placeholder="For example: The rota spreadsheet holds names and shift times only, so a leak would embarrass the team but harm no customer. It can be rebuilt from the calendar within a day, which keeps it out of the highest tier." className="w-full px-3 py-2 rounded-lg bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px] resize-none placeholder:text-slate-500" />
             </div>
           </div>
         </div>
@@ -1146,7 +1147,7 @@ function ScriptedXRefFlow({ task, value, onChange, taskCode, activityCode }: { t
 
       <div data-guide="method">
         <SectionLabel hint={task.sources}>Comparison method <span className="text-rose-500">*</span> <CriterionMark guide="method" className="ml-1.5" /></SectionLabel>
-        <WTextArea value={method} onChange={setMethod} rows={2} placeholder={task.method} hint={`${method.length} chars`} />
+        <WTextArea value={method} onChange={setMethod} rows={2} placeholder="For example: I took both lists on the same day, matched them on the name column, and marked every entry found in only one of them. I then checked five matches by hand to make sure the matching had worked." hint={`${method.length} chars`} />
       </div>
 
       <div data-guide="table">
@@ -1176,7 +1177,7 @@ function ScriptedXRefFlow({ task, value, onChange, taskCode, activityCode }: { t
                       <select value={st} onChange={(e) => setStatus(r.id, e.target.value)} className="w-full h-8 px-1.5 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[11.5px]">{task.statuses.map((s) => <option key={s}>{s}</option>)}</select>
                     </td>
                     <td className="px-3 py-2">
-                      {isDisc ? <input value={actionByRow[r.id] ?? ""} onChange={(e) => setAction(r.id, e.target.value)} placeholder="Corrective action…" className="w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <span className="text-[11px] text-slate-300 italic">— no action needed —</span>}
+                      {isDisc ? <ExInput value={actionByRow[r.id] ?? ""} onChange={(e) => setAction(r.id, e.target.value)} placeholder="e.g. Add the missing entry, owner, date" className="placeholder:text-slate-500 w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <span className="text-[11px] text-slate-300 italic">— no action needed —</span>}
                     </td>
                   </tr>
                 );
@@ -1265,7 +1266,7 @@ function LegacyCrossRefWorkspace({ value, onChange, openRef }: WorkspaceProps) {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
         <div>
           <SectionLabel>Gap note <span className="text-rose-500">*</span></SectionLabel>
-          <WTextArea value={gapNote} onChange={setGapNote} rows={3} placeholder="What differs between the two registers, and why…" hint={`${gapNote.length} chars`} />
+          <WTextArea value={gapNote} onChange={setGapNote} rows={3} placeholder="For example: The rota lists 14 people and the key sheet lists 16. The two extra names left last month and were never removed, because the leaving checklist does not mention keys." hint={`${gapNote.length} chars`} />
         </div>
         <div>
           <SectionLabel>Discrepancy class <span className="text-rose-500">*</span></SectionLabel>
@@ -1277,7 +1278,7 @@ function LegacyCrossRefWorkspace({ value, onChange, openRef }: WorkspaceProps) {
       </div>
       <div>
         <SectionLabel>Method <span className="text-rose-500">*</span></SectionLabel>
-        <WTextArea value={method} onChange={setMethod} rows={2} placeholder="How you compared the two sources…" hint={`${method.length} chars`} />
+        <WTextArea value={method} onChange={setMethod} rows={2} placeholder="For example: I sorted both lists by surname, matched them line by line and marked names that appeared once. Where spellings differed, I confirmed them against the joining form before counting them." hint={`${method.length} chars`} />
       </div>
     </div>
   );
@@ -1328,7 +1329,7 @@ function ScriptedIdentifyFlow({ task, value, onChange, taskCode, activityCode }:
 
       <div data-guide="criterion">
         <SectionLabel hint={task.standard}>Flagging criterion <span className="text-rose-500">*</span> <CriterionMark guide="criterion" className="ml-1.5" /></SectionLabel>
-        <WTextInput value={criterion} onChange={setCriterion} placeholder="State the rule you'll flag by…" />
+        <WTextInput value={criterion} onChange={setCriterion} placeholder="e.g. Flag any entry older than 00 days" />
       </div>
 
       <div data-guide="table">
@@ -1359,7 +1360,7 @@ function ScriptedIdentifyFlow({ task, value, onChange, taskCode, activityCode }:
                     </td>
                     {r.cells.map((c, ci) => <td key={ci} className={`px-3 py-2 text-[12px] ${ci === 0 ? "font-medium text-slate-900" : "text-slate-600"}`}>{c || <span className="text-slate-300 italic">(blank)</span>}</td>)}
                     <td className="px-3 py-2">
-                      {m.flagged ? <input value={m.action} onChange={(e) => setField(r.id, "action", e.target.value)} placeholder="One-line action…" className="w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <span className="text-[11px] text-slate-300 italic">— not flagged —</span>}
+                      {m.flagged ? <ExInput value={m.action} onChange={(e) => setField(r.id, "action", e.target.value)} placeholder="e.g. Action, owner and date" className="placeholder:text-slate-500 w-full h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <span className="text-[11px] text-slate-300 italic">— not flagged —</span>}
                     </td>
                     <td className="px-3 py-2">
                       {m.flagged ? (
@@ -1439,7 +1440,7 @@ function LegacyIdentifyWorkspace({ value, onChange, openRef }: WorkspaceProps) {
             <button onClick={() => toggle(r.id)} className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${r.flagged ? "bg-indigo-600 text-white" : "ring-1 ring-slate-300 hover:ring-indigo-400"}`}>{r.flagged && <Icon name="check" size={13} strokeWidth={3} />}</button>
             <div className="min-w-0"><div className="text-[12.5px] text-slate-900 tracking-tight font-medium truncate">{r.asset}</div><div className="text-[10.5px] text-slate-500">{r.type}</div></div>
             <div className="text-[11px] font-mono text-slate-500">{r.source}</div>
-            {r.flagged ? <input value={r.action} onChange={(e) => set(r.id, "action", e.target.value)} placeholder="One-line action…" className="h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <div className="text-[11px] text-slate-300 italic">— not flagged —</div>}
+            {r.flagged ? <ExInput value={r.action} onChange={(e) => set(r.id, "action", e.target.value)} placeholder="e.g. Action, owner and date" className="placeholder:text-slate-500 h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]" /> : <div className="text-[11px] text-slate-300 italic">— not flagged —</div>}
             {r.flagged ? (
               <select value={r.owner} onChange={(e) => set(r.id, "owner", e.target.value)} className="h-8 px-2 rounded-md bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none text-[12px]"><option value="">Pick a role…</option>{owners.map((o) => <option key={o}>{o}</option>)}</select>
             ) : <div />}
@@ -1503,7 +1504,7 @@ function ScriptedReviewFlow({ task, value, onChange }: { task: ReviewTask } & Pi
 
       <div data-guide="cover">
         <SectionLabel hint={`${cover.length} chars`}>Cover note <span className="text-rose-500">*</span> <CriterionMark guide="cover" className="ml-1.5" /></SectionLabel>
-        <WTextArea value={cover} onChange={setCover} rows={3} placeholder={task.coverExample} />
+        <WTextArea value={cover} onChange={setCover} rows={3} placeholder="For example: Attached is the May check of the visitor log. Three entries had no sign-out time, all on late shifts. Please confirm the proposed owner and tell me by Friday if any figure looks wrong." />
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -1566,7 +1567,7 @@ function LegacyReviewWorkspace({ value, onChange, openRef }: WorkspaceProps) {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
         <div>
           <SectionLabel hint={`${cover.length} chars · min 30`}>Cover note <span className="text-rose-500">*</span></SectionLabel>
-          <WTextArea value={cover} onChange={setCover} rows={5} placeholder="Summarise what changed since the last revision and any open questions for the mentor." />
+          <WTextArea value={cover} onChange={setCover} rows={5} placeholder="For example: Since the last version I added the late shift figures and reworded the second finding. I am still unsure whether reception or facilities should own the action, and would welcome your view." />
         </div>
         <div className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 self-start">
           <div className="flex items-center justify-between mb-3"><h4 className="text-[10.5px] font-semibold tracking-[0.12em] uppercase text-slate-500">Prior feedback</h4><span className="text-[10.5px] font-mono text-slate-500">{addressed} / {fb.length}</span></div>
@@ -1616,8 +1617,8 @@ function LegacyPresentWorkspace({ value, onChange, openRef }: WorkspaceProps) {
           <div className="space-y-2">
             {qa.map((x, i) => (
               <div key={i} className="rounded-xl bg-white ring-1 ring-slate-200 p-3">
-                <div className="flex items-start gap-2"><span className="mt-2 w-6 text-[11px] font-mono text-slate-400">Q{i + 1}</span><input value={x.q} onChange={(e) => setQ(i, "q", e.target.value)} placeholder="Expected question…" className="flex-1 h-9 px-2 rounded-md bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px]" /></div>
-                <div className="mt-1.5 flex items-start gap-2"><span className="mt-2 w-6 text-[11px] font-mono text-slate-400">A</span><textarea value={x.a} onChange={(e) => setQ(i, "a", e.target.value)} placeholder="Prepared answer…" rows={2} className="flex-1 px-2 py-1.5 rounded-md bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px] resize-none leading-relaxed" /></div>
+                <div className="flex items-start gap-2"><span className="mt-2 w-6 text-[11px] font-mono text-slate-400">Q{i + 1}</span><ExInput value={x.q} onChange={(e) => setQ(i, "q", e.target.value)} placeholder="e.g. Who checks the log at weekends?" className="placeholder:text-slate-500 flex-1 h-9 px-2 rounded-md bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px]" /></div>
+                <div className="mt-1.5 flex items-start gap-2"><span className="mt-2 w-6 text-[11px] font-mono text-slate-400">A</span><ExTextarea value={x.a} onChange={(e) => setQ(i, "a", e.target.value)} placeholder="For example: The duty manager checks it on Saturday and Sunday evenings. We agreed that last week, it is written on the rota, and the reception lead reviews both weekend entries each Monday morning." rows={2} className="placeholder:text-slate-500 flex-1 px-2 py-1.5 rounded-md bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500/30 outline-none text-[12.5px] resize-none leading-relaxed" /></div>
               </div>
             ))}
           </div>

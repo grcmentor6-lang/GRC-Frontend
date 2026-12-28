@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { cubicBezier } from "framer-motion";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { appZoom } from "@/lib/zoom";
 import { ACTION, Marked, sentences } from "@/components/desk/step-text";
@@ -73,15 +74,6 @@ export type TourStep = {
    *  which otherwise fills the screen and covers the cell it waits for with Next locked (tester, 25 Nov 2026). Opt-in,
    *  so no other card moves. */
   low?: boolean;
-};
-
-/** Hidden-state offset for the card's directional entrance (settles toward the target). */
-const ENTER_OFFSET: Record<Side, string> = {
-  bottom: "translateY(-6px)",
-  top: "translateY(6px)",
-  left: "translateX(6px)",
-  right: "translateX(-6px)",
-  float: "translateY(8px)",
 };
 
 type Side = "top" | "bottom" | "left" | "right" | "float";
@@ -230,6 +222,12 @@ export function phonePlace(keep: Box[], vw: number, vh: number, fullH: number, c
       }
     }
   }
+  // A floating control sits in the only clear place beside the target (the mentor button, above the toolbar's Learn): the
+  // card goes above that control, rather than dock onto the very button it asks the learner to press.
+  for (const t of keep) for (const [fit, h] of [["full", fullH], ["compact", compactH]] as const) for (const b of over) {
+    const c = { top: b.top - GAP - h, left, width: TIP_W, height: h };
+    if (c.top >= MARGIN && b.top < t.top && ![t, raised, ...over].some((x) => overlap(c, x))) return { pos: { side: "float", top: c.top, left, arrow: 0 }, fit };
+  }
   // Docked above any floating control at the bottom edge, so its buttons stay clickable.
   const dock = over.reduce((t, b) => (overlap({ top: t, left, width: TIP_W, height: compactH }, b) ? Math.min(t, b.top - GAP - compactH) : t), vh - compactH - MARGIN);
   return { pos: { side: "float", top: dock, left, arrow: 0 }, fit: "dock" };
@@ -248,7 +246,9 @@ function visibleRect(el: HTMLElement | null): { top: number; left: number; width
 
 /** `visibleRect`'s cut, or null when none of the element shows (clipped away by its pane, or off screen). */
 function shownPart(el: HTMLElement): { top: number; left: number; width: number; height: number } | null {
-  const r = el.getBoundingClientRect();
+  let r = el.getBoundingClientRect();
+  // A wrapper with no box of its own (display: contents, the dashboard's numbers): what is in it is what shows.
+  if (!r.width && !r.height) { const inside = document.createRange(); inside.selectNodeContents(el); r = inside.getBoundingClientRect(); }
   let top = r.top, left = r.left, right = r.right, bottom = r.bottom;
   for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
     const cs = getComputedStyle(n);
@@ -303,12 +303,12 @@ export function clearOfWindow<T extends Rect>(t: T | null, w: { top: number; lef
 
 /** A target taller than the screen (the undertaking's letter) scrolls to the cell pointed at when that sits off screen,
  *  or the Sign button at the letter's foot is never shown. Targets that fit are left to the tour's own scroll. */
-export function revealY(pt: HTMLElement | null, target: HTMLElement | null) {
+export function revealY(pt: HTMLElement | null, target: HTMLElement | null, smooth = true) {
   if (!pt || !target || pt === target || !target.contains(pt)) return;
   if (target.getBoundingClientRect().height <= window.innerHeight * 0.7) return;
   const r = pt.getBoundingClientRect();
   if (r.top >= 8 && r.bottom <= window.innerHeight - 8) return;
-  pt.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  pt.scrollIntoView({ block: "center", behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
 }
 
 export function revealX(el: HTMLElement | null) {
@@ -461,12 +461,6 @@ function tapAt(s: TourStep, box: Box, z: number): { left: number; top: number } 
 
 /** Raise an element's top-level layer (its child of <body>, e.g. a portalled window) over the tour's
  *  overlay, and hand back the undo. Only portalled layers: raising the app root would lift it all. */
-/** A box as the corners of a hole in a clip-path polygon, closed. */
-const holePath = (b: { top: number; left: number; width: number; height: number }) => {
-  const [l, t, r, m] = [b.left, b.top, b.left + b.width, b.top + b.height];
-  return `${l}px ${t}px, ${r}px ${t}px, ${r}px ${m}px, ${l}px ${m}px, ${l}px ${t}px`;
-};
-
 function topLayer(el: Element | null | undefined): HTMLElement | null {
   let n = el as HTMLElement | null | undefined;
   while (n?.parentElement && n.parentElement !== document.body) n = n.parentElement;
@@ -675,6 +669,7 @@ function useTourTurn(wants: boolean): boolean {
  * bulleted otherwise, a one-sentence card included. Above a step rail (`intro`) it is always bulleted, so the rail
  * keeps the only numbers on the card.
  */
+const line = (i: number) => ({ "--i": i }) as React.CSSProperties; // its turn in the stagger (.guide-line, globals.css)
 function GuideLines({ body, intro }: { body: string; intro: boolean }) {
   const lines = sentences(body);
   if (!lines.length) return null;
@@ -684,7 +679,7 @@ function GuideLines({ body, intro }: { body: string; intro: boolean }) {
   return (
     <ul className="mx-5 mt-3 flex flex-col gap-1.5">
       {lines.map((l, i) => (
-        <li key={i} className="flex gap-2.5 text-[14px] leading-[1.6] text-[#374151]" style={{ textWrap: "pretty" }}>
+        <li key={i} className="guide-line flex gap-2.5 text-[14px] leading-[1.6] text-[#374151]" style={{ textWrap: "pretty", ...line(i + 1) }}>
           {numbered && acts[i] ? (
             <span aria-hidden className="mt-[3px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#4338CA] text-[10.5px] font-bold tabular-nums text-white">{++n}</span>
           ) : (
@@ -721,13 +716,13 @@ const TIP: Record<GuideTip["kind"], { box: string; icon: IconName; color: string
 
 /** The card's structured content, drawn as `docs/redesign-guide/guide.html` does: a numbered rail with bold leads, a
  *  fork of outcome boxes where an answer branches, then the tip boxes. */
-function GuideBody({ steps, tips }: Pick<TourStep, "steps" | "tips">) {
+function GuideBody({ steps, tips, from }: Pick<TourStep, "steps" | "tips"> & { from: number }) {
   return (
     <>
       {!!steps?.length && (
         <ol className="mx-5 mt-4">
           {steps.map((s, i) => (
-            <li key={i} className="relative grid grid-cols-[26px_1fr] gap-3 pb-3.5 last:pb-0">
+            <li key={i} className="guide-line relative grid grid-cols-[26px_1fr] gap-3 pb-3.5 last:pb-0" style={line(from + i)}>
               {i < steps.length - 1 && <span aria-hidden className="absolute left-3 top-7 bottom-0.5 w-0.5 bg-[#E6E8F6]" />}
               <span
                 aria-hidden
@@ -758,7 +753,7 @@ function GuideBody({ steps, tips }: Pick<TourStep, "steps" | "tips">) {
       {!!tips?.length && (
         <div className="mx-5 mt-4 grid gap-2">
           {tips.map((t, i) => (
-            <div key={i} className={`grid grid-cols-[16px_1fr] gap-2.5 rounded-[10px] border px-3 py-2.5 text-[14px] leading-[1.5] ${TIP[t.kind].box}`}>
+            <div key={i} className={`guide-line grid grid-cols-[16px_1fr] gap-2.5 rounded-[10px] border px-3 py-2.5 text-[14px] leading-[1.5] ${TIP[t.kind].box}`} style={line(from + (steps?.length ?? 0) + i)}>
               <Icon name={TIP[t.kind].icon} size={16} strokeWidth={2.2} className={`mt-px ${TIP[t.kind].color}`} />
               {sentences(t.text).length < 2 ? <p><b className="font-semibold">{TIP[t.kind].label}</b> <Marked text={t.text} /></p> : (
                 <div><b className="font-semibold">{TIP[t.kind].label}</b><Said text={t.text} className="mt-0.5" /></div>
@@ -771,14 +766,158 @@ function GuideBody({ steps, tips }: Pick<TourStep, "steps" | "tips">) {
   );
 }
 
+/* -- Motion ------------------------------------------------------------------------------------------------------------
+ * One guide that moves, not a set of popups (owner, 28 Dec 2026). The light, the card, the pointer and the page's own
+ * scroll run on one clock (`Flight`), so they set off and land together. Everything that is measured is measured where it
+ * will end up: the card's outer box takes its final place at once and only the wrapper inside it is moved, by an offset
+ * that runs down to nothing. A second press starts a new flight from wherever the first one had got to, so nothing queues.
+ */
+const OPEN_MS = 360, MOVE_MS = 280, CLOSE_MS = 240;
+const GLIDE = "cubic-bezier(0.32, 0.72, 0, 1)", SETTLE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const glide = cubicBezier(0.32, 0.72, 0, 1); // the same curve as GLIDE, for the parts driven frame by frame
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const small = () => window.innerWidth <= PHONE_W;
+
+/** What the light falls on: the target, and the step's second lit thing (`alsoShow`) where it has one. */
+type Lit = { box: Box | null; also: Box | null };
+type Pane = { n: Element; x0: number; y0: number; x1: number; y1: number };
+/** Offsets still to run off, from `t0` over `ms`; `t0` is set by the first frame drawn (0 until then), so a slow render
+ *  costs the flight a late start and never its first half. `lit`: where the light set off from (null: it is not moving, and is
+ *  drawn on its target, so a scroll never leaves it behind). `panes`: scrollers on their way to showing the target. */
+const reached = (f: Flight | null) => (!f ? 1 : !f.t0 ? 0 : glide(Math.min(1, (performance.now() - f.t0) / f.ms)));
+type Flight = { t0: number; ms: number; lit: Lit | null; card: { x: number; y: number; h: number }; tap: { x: number; y: number }; panes: Pane[] };
+/** One of the parts moved frame by frame, by its `data-part` name. */
+const partOf = (root: HTMLElement | null, name: "light" | "travel" | "turn" | "sheet" | "body" | "foot" | "pointer") => root?.querySelector<HTMLElement>(`[data-part="${name}"]`) ?? null;
+
+const middle = (b: Box): Box => ({ top: b.top + b.height / 2, left: b.left + b.width / 2, width: 0, height: 0 });
+/** The lit box part of the way (`e`, 0 to 1) from one place to the next. With nothing at one end, it opens from the
+ *  other's middle or closes into it. */
+export function between(a: Box | null, b: Box | null, e: number): Box | null {
+  if (e >= 1 || (!a && !b)) return b;
+  const f = a ?? middle(b!), t = b ?? middle(a!);
+  const m = (k: keyof Box) => f[k] + (t[k] - f[k]) * e;
+  return { top: m("top"), left: m("left"), width: m("width"), height: m("height") };
+}
+
+/** A rounded box as an SVG path, `grow` px larger all round. */
+const roundBox = (b: Box | null, grow: number, radius: number) => {
+  if (!b) return "";
+  const w = Math.max(0, b.width + 2 * grow), h = Math.max(0, b.height + 2 * grow), r = Math.min(radius + grow, w / 2, h / 2), x = b.left - grow, y = b.top - grow;
+  return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+};
+/** The dim with its holes, then the rings round them. Written straight to the SVG: a frame of it renders nothing in React. */
+function drawLight(svg: Element | null, { box, also }: Lit) {
+  const d = ["M0 0H20000V20000H0Z" + roundBox(box, 0, 12) + roundBox(also, 0, 8), roundBox(box, 5, 12), roundBox(box, 1.5, 12), roundBox(also, 3.5, 8), roundBox(also, 1, 8)];
+  svg?.querySelectorAll("path").forEach((p, i) => p.setAttribute("d", d[i]));
+}
+
+/** Every box that can scroll around these elements, the ones that only scroll by script included. */
+function panesOf(...els: (HTMLElement | null)[]): Element[] {
+  const out = new Set<Element>();
+  for (const el of els) for (let n = el?.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight || n.scrollWidth > n.clientWidth) out.add(n);
+  return [...out];
+}
+
+/** The centre of an element in the page's zoomed pixels; null when none of it shows. */
+function centreOf(el: Element | null | undefined): { x: number; y: number } | null {
+  const r = el instanceof HTMLElement && el.isConnected ? shownPart(el) : null, z = appZoom();
+  return r && { x: (r.left + r.width / 2) / z, y: (r.top + r.height / 2) / z };
+}
+
+/** Where a guide's step lives: its open row, or the window it is worked in. */
+const FORM = '[id^="act-"], [role="dialog"], fieldset';
+/** The first thing left to fill in the step's form. A question answered by choosing is given whole, never one option. */
+function firstField(from: Element | null | undefined): HTMLElement | null {
+  const form = from?.closest(FORM);
+  if (!form) return null;
+  for (const f of form.querySelectorAll<HTMLInputElement>("input, textarea, select")) {
+    if (f.disabled || f.readOnly || f.tabIndex < 0 || /^(hidden|search|checkbox|button|submit|file)$/.test(f.type) || /search|filter/i.test(`${f.placeholder} ${f.getAttribute("aria-label")}`)) continue;
+    if (f.type === "radio") {
+      if (form.querySelector(`input[type="radio"][name="${CSS.escape(f.name)}"]:checked`)) continue;
+      const group = f.closest<HTMLElement>('[data-guide="decision"], [role="radiogroup"], fieldset');
+      if (group && group !== form) return group;
+      continue;
+    }
+    if (!f.value.trim() && f.getClientRects().length) return f;
+  }
+  return null;
+}
+
+/**
+ * The guide leaving. React has already taken it off the page; its own nodes are put back for a quarter of a second,
+ * inert and unnamed (nothing looking for an open guide finds them), so the card can go back into the button it came from.
+ * With a `field`, the last card hands over instead: the light moves to the first field left to fill, and rests there a
+ * moment after the dim has gone.
+ */
+function leave(root: HTMLElement, o: { card: Box; at: { x: number; y: number }; lit: Lit; to: Element | null; field: HTMLElement | null }) {
+  root.inert = true;
+  root.setAttribute("aria-hidden", "true");
+  for (const n of [root, ...root.querySelectorAll("*")]) for (const a of ["data-guide-tour", "data-guide-pointer", "data-guide-wrong", "role", "aria-modal", "aria-label"]) n.removeAttribute(a);
+  root.dataset.guideLeaving = "";
+  document.body.append(root);
+  root.querySelector(".guide-tap")?.remove();
+  root.querySelector(".guide-breathe")?.remove();
+  const still = calm(), gone = () => root.remove();
+  const fade = (n: Element | null | undefined, ms: number, delay = 0) => n?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay, easing: "ease-out", fill: "both" });
+  if (o.field && !still && !shownPart(o.field)) o.field.scrollIntoView({ block: "center", behavior: "instant" });
+  if (still) { fade(root, 140)!.onfinish = gone; return; }
+
+  const svg = partOf(root, "light");
+  const paths = [...(svg?.querySelectorAll("path") ?? [])];
+  fade(paths[0], 220);
+  const c = centreOf(o.field ?? o.to);
+  const dx = c ? c.x - (o.card.left + o.card.width / 2) : o.at.x, dy = c ? c.y - (o.card.top + o.card.height / 2) : o.at.y + 18;
+  partOf(root, "travel")?.animate([{ transform: `translate3d(${o.at.x}px, ${o.at.y}px, 0)` }, { transform: `translate3d(${dx}px, ${dy}px, 0)` }], { duration: CLOSE_MS, easing: GLIDE, fill: "forwards" });
+  const lean = Math.sign(dx) * (small() ? 6 : 18);
+  partOf(root, "turn")?.animate(
+    [{ opacity: 1, transform: "rotateX(0deg) rotateY(0deg) scale(1)" }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: c ? `rotateX(${small() ? -12 : -26}deg) rotateY(${lean}deg) scale(0.3)` : "rotateX(-14deg) rotateY(0deg) scale(0.95)" }],
+    { duration: CLOSE_MS, easing: GLIDE, fill: "forwards" },
+  );
+  if (!o.field) { for (const p of paths.slice(1)) fade(p, 140); setTimeout(gone, CLOSE_MS); return; }
+  for (const p of paths.slice(1)) fade(p, 260, 800);
+  setTimeout(gone, 1100);
+  // Read each frame, so the ring stays on the field if the page moves under it.
+  const t0 = performance.now(), z = appZoom(), field = o.field;
+  const frame = () => {
+    if (!root.isConnected) return;
+    const r = shownPart(field);
+    const b = r && { top: r.top / z - PAD, left: r.left / z - PAD, width: r.width / z + 2 * PAD, height: r.height / z + 2 * PAD };
+    drawLight(svg, { box: between(o.lit.box, b, glide(Math.min(1, (performance.now() - t0) / MOVE_MS))), also: null });
+    requestAnimationFrame(frame);
+  };
+  frame();
+}
+
+/** An answer the desk marked wrong: the guide goes on, but its tile must not turn to a tick for it. */
+const WRONG = '[data-guide="decision-result"][data-correct="false"], [data-guide="message-result"][data-correct="false"], [data-guide="rmf-result"] p + p';
+
+/** The header's icon: a small slab that turns over to show the next card's icon, or a tick for a right answer. */
+function Tile({ turns, faces, small: s }: { turns: number; faces: [IconName, IconName]; small: boolean }) {
+  return (
+    <span aria-hidden data-guide-tile className={`guide-tile shrink-0 ${s ? "h-[30px] w-[30px]" : "h-[38px] w-[38px]"}`}>
+      <span className="guide-tile-turn" style={{ transform: `translateZ(-4px) rotateY(${turns * 180}deg)` }}>
+        {[-2, 0, 2].map((z) => <span key={z} className="absolute inset-0 rounded-[10px] bg-[#312E81]" style={{ transform: `translateZ(${z}px)` }} />)}
+        {faces.map((f, i) => (
+          <span key={i} className={`guide-tile-face grid place-items-center rounded-[10px] text-white ${f === TICK ? "bg-[#16A34A]" : "bg-[#4338CA]"}`} style={{ transform: `rotateY(${i * 180}deg) translateZ(4px)` }}>
+            <Icon name={f === TICK ? "check" : f} size={s ? 15 : 18} strokeWidth={f === TICK ? 3 : undefined} />
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+const TICK = "tick" as IconName; // the tile's own name for a right answer, so a card whose icon is a check stays indigo
+
 /** A spotlight coach-mark tour: dims the page, cuts a hole around the current target, and shows a
- *  smartly-placed "Step X of N" tooltip with an arrow + Back / Next / Skip. Purely presentational —
- *  the parent owns `step` (‑1 = closed) and persistence.
+ *  smartly-placed "Step X of N" tooltip with an arrow + Back / Next / Skip. Purely presentational:
+ *  the parent owns `step` (-1 = closed) and persistence.
  *
- *  Motion model (avoids the "spotlight slides across every target" glitch): the hole never tweens
- *  between targets — it repositions instantly and stays glued through scroll/resize/layout shifts.
- *  The only motion is the native smooth-scroll to reach an off-screen target and a clean cross-fade
- *  of the card. Respects prefers-reduced-motion. */
+ *  Motion model (owner, 28 Dec 2026; it replaces "the hole never tweens and the card only cross-fades"): one guide that
+ *  travels. On a card change the light glides and reshapes to the new target, the card goes with it and turns a few
+ *  degrees (Next one way, Back the other), the pointer moves on and taps once, and a target off screen is scrolled to in
+ *  the same 280ms. It opens out of the button that started it and goes back into it. Between card changes nothing
+ *  tweens: on a scroll or a resize the light is redrawn on its target in the same frame. See "Motion" above.
+ *  With prefers-reduced-motion everything takes its place at once, with short fades. */
 export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   steps: TourStep[];
   step: number;
@@ -790,8 +929,6 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   onAway?: (away: string | (() => boolean)) => void;
 }) {
   const [box, setBox] = useState<Box>(OFFSCREEN);
-  // `alsoShow` in the target's own layer: its box, lit by a second hole.
-  const [also, setAlso] = useState<Box | null>(null);
   const [pos, setPos] = useState<Pos | null>(null);
   // The card dragged aside by its header (owner, 23 Nov 2026: on a short screen a tall card has no clear place, so the
   // learner can move it off what they need). Kept per card: the next card is placed afresh.
@@ -827,14 +964,31 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   // The cursor steps aside while the mentee is typing in the lit field it points at.
   const [typing, setTyping] = useState(false);
   const tipRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The flight everything is on (null: all at rest).
+  const flight = useRef<Flight | null>(null);
+  const flightRaf = useRef(0);
+  // Where the light belongs, and where it was last drawn; the card's last place; the pointer's.
+  const goal = useRef<Lit>({ box: null, also: null });
+  const drawn = useRef<Lit>({ box: null, also: null });
+  const laid = useRef<{ left: number; top: number; h: number } | null>(null);
+  const tapped = useRef<{ left: number; top: number } | null>(null);
+  // Until when a change of place is glided to rather than taken at once: a new card, or a card that changes sides.
+  const gliding = useRef(0);
+  // What was clicked last (the button that starts a guide), what the guide came from, and how it is ending.
+  const pressed = useRef<{ el: Element; at: number; rect: DOMRect } | null>(null);
+  const source = useRef<{ el: Element; x: number; y: number } | null>(null);
+  const ending = useRef<"home" | "form" | "target">("home");
+  const lastLit = useRef<HTMLElement | null>(null);
   const stepRef = useRef<TourStep | null>(null);
   /** Mirror of what's committed, so a tracking frame that measures no change costs nothing. Null
    *  forces the next measurement through (step change / reopen). */
-  const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string; tap?: string; point?: HTMLElement | null; over?: boolean }>({ box: null, pos: null });
+  const lastRef = useRef<{ box: Box | null; pos: Pos | null; also?: string; tap?: string; point?: HTMLElement | null; over?: boolean; hop?: number }>({ box: null, pos: null });
   // Undo for windows moved aside when the cell pointed at changed mid-card (reposition); run as the card ends.
   const recover = useRef<() => void>(() => {});
   // Where the do-it cursor's tip is, measured with the hole (tapAt).
-  const [tap, setTap] = useState<{ left: number; top: number } | null>(null);
+  // `hop` counts the cells it has moved on to within a card, so it taps each one once.
+  const [tap, setTap] = useState<{ left: number; top: number; hop: number } | null>(null);
   // The target is inside a modal that stacks above the tour (the undertaking's letter, z 75): the tour goes over it, or
   // its card sits under the modal's backdrop, dimmed and unclickable (F1.1 step 3, "Last, sign the undertaking").
   const [over, setOver] = useState(false);
@@ -847,6 +1001,9 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   // A nextWhen step: whether Next is unlocked yet, polled while the step runs.
   const [ready, setReady] = useState(false);
   const [wrong, setWrong] = useState<string[]>([]);
+  // The card whose practice answer is in and right: its tile shows a tick.
+  const [rightAt, setRightAt] = useState(-1);
+  const sealed = useRef({ step: -1, was: false });
 
   // Wanting to run is not running: another tour on screen goes first (useTourTurn).
   const wants = step >= 0 && step < steps.length;
@@ -858,12 +1015,82 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   // onto it would bounce straight forward again.
   const prevStep = useRef(-1);
 
+  /** Everything drawn as it stands at this moment of the flight. */
+  const draw = useCallback(() => {
+    const f = flight.current, root = rootRef.current;
+    const e = reached(f), k = 1 - e;
+    drawn.current = f?.lit ? { box: between(f.lit.box, goal.current.box, e), also: between(f.lit.also, goal.current.also, e) } : { ...goal.current };
+    drawLight(partOf(root, "light"), drawn.current);
+    const put = (name: Parameters<typeof partOf>[1], css: "transform" | "clipPath", v: string) => { const n = partOf(root, name); if (n) n.style[css] = v; };
+    const shift = (x: number, y: number) => (k && (x || y) ? `translate3d(${x * k}px, ${y * k}px, 0)` : "");
+    const c = f?.card ?? { x: 0, y: 0, h: 0 }, h = laid.current?.h ?? 1, d = c.h * k;
+    put("travel", "transform", shift(c.x, c.y));
+    // The white sheet stretches from the last card's height to this one's, its foot riding on the edge; the text never scales.
+    put("sheet", "transform", d ? `scaleY(${(h + d) / h})` : "");
+    put("foot", "transform", d ? `translateY(${d}px)` : "");
+    put("body", "clipPath", d < 0 ? `inset(0 0 ${-d}px 0)` : "");
+    put("pointer", "transform", shift(f?.tap.x ?? 0, f?.tap.y ?? 0));
+  }, []);
+
+  /** Set off (again) from wherever everything is now. What is passed is added to what is still to run off. */
+  const settled = useRef<() => void>(() => {});
+  const fly = useCallback((ms: number, d: { light?: Lit; card?: Flight["card"]; tap?: Flight["tap"]; panes?: Pane[] }) => {
+    const f = flight.current, k = 1 - reached(f);
+    const add = <T extends Record<string, number>>(was: T | undefined, more: T | undefined, zero: T) => Object.fromEntries(Object.keys(zero).map((i) => [i, (was?.[i] ?? 0) * k + (more?.[i] ?? 0)])) as T;
+    flight.current = {
+      t0: 0,
+      ms: f && !f.t0 ? Math.max(ms, f.ms) : ms,
+      lit: d.light ?? (f?.lit ? drawn.current : null),
+      card: add(f?.card, d.card, { x: 0, y: 0, h: 0 }),
+      tap: add(f?.tap, d.tap, { x: 0, y: 0 }),
+      panes: d.panes ?? (f?.panes ?? []).map((p) => ({ ...p, x0: p.n.scrollLeft, y0: p.n.scrollTop })),
+    };
+    const land = () => {
+      const g = flight.current;
+      if (!g) return;
+      g.t0 ||= performance.now();
+      const p = calm() ? 1 : Math.min(1, (performance.now() - g.t0) / g.ms), e = glide(p);
+      for (const s of g.panes) s.n.scrollTo({ left: s.x0 + (s.x1 - s.x0) * e, top: s.y0 + (s.y1 - s.y0) * e, behavior: "instant" });
+      if (p >= 1) flight.current = null;
+      draw();
+      if (p < 1) flightRaf.current = requestAnimationFrame(land);
+      else if (g.panes.length) settled.current();
+    };
+    cancelAnimationFrame(flightRaf.current);
+    if (calm()) land(); else { draw(); flightRaf.current = requestAnimationFrame(land); }
+  }, [draw]);
+
+  /** The card's turn as it changes: away from the way the learner is going and back, `dir` 1 for Next and -1 for Back.
+   *  From whatever angle an unfinished turn had reached. */
+  const turnCard = useCallback((dir: number) => {
+    const el = partOf(rootRef.current, "turn");
+    if (!el) return;
+    if (calm()) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" }); return; }
+    const from = getComputedStyle(el).transform;
+    el.getAnimations().forEach((a) => a.cancel());
+    const deg = small() ? 5 : 11;
+    el.animate(
+      [
+        { transform: from === "none" ? "rotateY(0deg)" : from, easing: "ease-out" },
+        { transform: dir ? `translateZ(-30px) rotateY(${-dir * deg}deg)` : "translateZ(-26px) rotateX(3deg)", offset: 0.3, easing: SETTLE },
+        { transform: "translateZ(0px) rotateY(0deg)" },
+      ],
+      { duration: dir ? MOVE_MS : 240 },
+    );
+  }, []);
+
   // Measure and commit only on actual movement. The tracking loop runs at frame rate, so setting
-  // state unconditionally would re-render (and repaint the full-screen dim) 60×/second for nothing.
-  const reposition = useCallback(() => {
+  // state unconditionally would re-render 60 times a second for nothing. While the page is on its way to the target
+  // everything is measured with it already there (`force`), or not at all.
+  const reposition = useCallback((force?: boolean) => {
     const s = stepRef.current;
     if (!s) return;
+    const panes = flight.current?.panes ?? [];
+    if (panes.length && force !== true) return;
+    const now = panes.map((p) => [p.n.scrollLeft, p.n.scrollTop]);
+    for (const p of panes) p.n.scrollTo({ left: p.x1, top: p.y1, behavior: "instant" });
     const last = lastRef.current;
+    const wasBox = last.box, arriving = performance.now() < gliding.current;
     // A new cell pointed at (the step's first, or the next one to fill as the learner works down a row) is brought
     // into view sideways once; scrolled away by the learner afterwards, it is not fought over.
     const pt = s.pointAt?.() ?? null;
@@ -871,7 +1098,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       const first = last.point === undefined;
       last.point = pt;
       revealX(pt);
-      revealY(pt, s.getEl());
+      revealY(pt, s.getEl(), !arriving);
+      if (!first) { last.hop = (last.hop ?? 0) + 1; gliding.current = performance.now() + 120; }
       // The next cell along the row may sit under a window the first one was clear of: moved aside like the first.
       if (!first) { const prev = recover.current; const next = clearCovering(s); recover.current = () => { next(); prev(); }; }
     }
@@ -886,11 +1114,12 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       last.box = b;
       setBox(b);
     }
+    goal.current.box = r ? b : null;
     const t = tapAt(s, b, z);
-    const tKey = t ? `${t.left},${t.top}` : "";
+    const tKey = t ? `${t.left},${t.top},${last.hop ?? 0}` : "";
     if (last.tap !== tKey) {
       last.tap = tKey;
-      setTap(t);
+      setTap(t && { ...t, hop: last.hop ?? 0 });
     }
     // The step's second window, when it is raised over the dim (it sits clear of the target): the
     // card keeps off it.
@@ -905,10 +1134,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const av = sameLayer ? visibleRect(alsoEl) : null;
     const ab = av ? { top: av.top / z - 4, left: av.left / z - 4, width: av.width / z + 8, height: av.height / z + 8 } : null;
     const abKey = ab ? `${ab.top},${ab.left},${ab.width},${ab.height}` : "";
-    if (last.also !== abKey) {
-      last.also = abKey;
-      setAlso(ab);
-    }
+    goal.current.also = ab;
+    last.also = abKey;
     const ar = alsoEl?.getBoundingClientRect();
     const tr = raw;
     const clearOf = !!(ar && tr) && (ar.right <= tr.left || ar.left >= tr.left + tr.width || ar.bottom <= tr.top || ar.top >= tr.top + tr.height);
@@ -947,7 +1174,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
           if (tall ? b.top > room / 2 : b.bottom > room) {
             const prev = n.style.scrollMarginBottom;
             n.style.scrollMarginBottom = `${window.innerHeight - room}px`;
-            n.scrollIntoView({ block: tall ? "start" : "end", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+            n.scrollIntoView({ block: tall ? "start" : "end", behavior: arriving || calm() ? "instant" : "smooth" });
             n.style.scrollMarginBottom = prev;
           }
         }
@@ -971,13 +1198,18 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       p = place(r, th, z, { raised, also: inPage(alsoEl && shownPart(alsoEl)), focus, soft, over, holder: hb });
     }
     if (!last.pos || last.pos.side !== p.side || last.pos.top !== p.top || last.pos.left !== p.left || last.pos.arrow !== p.arrow) {
+      // A card that jumps to another side while its target hardly moved is walked there; one that follows its target is not.
+      if (last.pos && wasBox && Math.hypot(p.left - last.pos.left, p.top - last.pos.top) > Math.hypot(b.left - wasBox.left, b.top - wasBox.top) + 24) gliding.current = performance.now() + 120;
       last.pos = p;
       setPos(p);
     }
-  }, []);
+    panes.forEach((g, i) => { g.x1 = g.n.scrollLeft; g.y1 = g.n.scrollTop; g.n.scrollTo({ left: now[i][0], top: now[i][1], behavior: "instant" }); });
+    draw();
+  }, [draw]);
+  useLayoutEffect(() => { settled.current = reposition; });
 
-  // Step change: reveal the target, scroll to it if off-screen, then track it for a beat (catches the
-  // smooth-scroll, a brief expand, or a HUD reveal). Card fades in once placed.
+  // Step change: find where the target will be once it is scrolled to, send the light, the card and the scroll there
+  // together, then track it for a beat (catches a brief expand, or a HUD reveal).
   useLayoutEffect(() => {
     if (!active) return;
     const s = stepRef.current!;
@@ -989,10 +1221,25 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     prevStep.current = step;
     if (s.skip?.()) {
       const to = backwards && step > 0 ? step - 1 : step + 1;
-      const id = setTimeout(() => (to < steps.length ? cb.current.onStep(to) : cb.current.onClose()));
-      return () => clearTimeout(id);
+      // At once, before anything is painted: the card stays up between steps, and one passed over must not flash by.
+      if (to < steps.length) cb.current.onStep(to); else cb.current.onClose();
+      return;
     }
     s.onEnter?.();
+    const first = !laid.current;
+    if (first) {
+      // The button that started it: the one just pressed, or, where the guide starts by itself, the step's own button.
+      const p = pressed.current;
+      const own = () => { const form = s.getEl()?.closest(FORM); return [...document.querySelectorAll('[data-guide="show-me-how"]')].find((n) => form?.contains(n)); };
+      const el = p && performance.now() - p.at < 700 ? p.el : own();
+      const c = el === p?.el && p ? { x: (p.rect.left + p.rect.width / 2) / appZoom(), y: (p.rect.top + p.rect.height / 2) / appZoom() } : centreOf(el);
+      source.current = el && c ? { el, ...c } : null;
+      ending.current = "home";
+      drawn.current = { box: c && middle({ top: c.y, left: c.x, width: 0, height: 0 }), also: null };
+      flight.current = null;
+    } else turnCard(backwards ? -1 : 1);
+    const ms = first ? OPEN_MS : MOVE_MS;
+    gliding.current = performance.now() + 120;
 
     // Scroll is locked for every step of the tour. The mentee is reading a card about one specific
     // thing, and scrolling it off screen leaves them reading instructions for something they can no
@@ -1012,14 +1259,12 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const ar = also?.getBoundingClientRect();
     const clear = !!(tr && ar) && (ar.right <= tr.left || ar.left >= tr.right || ar.bottom <= tr.top || ar.top >= tr.bottom);
     const lower = clear ? raiseOver(also) : () => {};
-    // Taken after the scroll below has had a frame to land, so the centre point is the real one.
+    // Taken as the target is scrolled to (`arrive`), so the centre point is the real one.
     let unsink = () => {};
-    const sinkId = requestAnimationFrame(() => { unsink = clearCovering(s); });
     // Again once a smooth scroll has settled: before it, the target may not be where it will end up
     // (or on screen at all), and the window over its final place would be missed.
     const resinkId = setTimeout(() => { const prev = unsink; const next = clearCovering(s); unsink = () => { next(); prev(); }; }, 700);
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Off screen, or on screen but partly hidden by its own pane (the last folder under the fold of
     // the My Tasks window): either way it is scrolled to, so the step points at all of it.
     const hidden = (n: HTMLElement) => {
@@ -1036,10 +1281,10 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       revealX(n);
       revealX(stepRef.current?.pointAt?.() ?? null);
       const b = n.getBoundingClientRect();
-      if (!hidden(n)) { revealY(stepRef.current?.pointAt?.() ?? null, n); return; }
+      if (!hidden(n)) { revealY(stepRef.current?.pointAt?.() ?? null, n, false); return; }
       const tall = b.height > window.innerHeight * 0.7;
-      n.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: tall ? "start" : inView(b) ? "nearest" : "center" });
-      if (tall) setTimeout(() => revealY(stepRef.current?.pointAt?.() ?? null, n), 450);
+      n.scrollIntoView({ behavior: "instant", block: tall ? "start" : inView(b) ? "nearest" : "center" });
+      if (tall) revealY(stepRef.current?.pointAt?.() ?? null, n, false);
     };
 
     let raf = 0;
@@ -1057,33 +1302,50 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       raf = requestAnimationFrame(frame);
     };
 
+    // The target is there: jump to where it will end up, measure everything in that place, then put the scroll back and
+    // let the flight carry it, so the page, the light and the card arrive together.
+    const arrive = (n: HTMLElement) => {
+      const from = drawn.current;
+      lastLit.current = n;
+      const panes = panesOf(n, s.pointAt?.() ?? null).map((p) => ({ n: p, x0: p.scrollLeft, y0: p.scrollTop, x1: 0, y1: 0 }));
+      flight.current?.panes.splice(0);
+      gliding.current = performance.now() + 120;
+      scrollTo(n);
+      const prev = unsink, next = clearCovering(s);
+      unsink = () => { next(); prev(); };
+      reposition();
+      for (const p of panes) { p.x1 = p.n.scrollLeft; p.y1 = p.n.scrollTop; }
+      const moved = panes.filter((p) => p.x0 !== p.x1 || p.y0 !== p.y1);
+      for (const p of moved) p.n.scrollTo({ left: p.x0, top: p.y0, behavior: "instant" });
+      fly(ms, { light: from, panes: moved });
+      setShown(true);
+      track(650);
+    };
+
     const el = s.getEl();
-    if (el) {
-      const needsScroll = hidden(el);
-      scrollTo(el);
-      track(needsScroll ? 650 : 380);
-      showId = setTimeout(() => setShown(true), reduce ? 0 : needsScroll ? 380 : 100);
-    } else {
+    if (el) arrive(el);
+    else {
       // A step whose onEnter navigates elsewhere has no target until that page mounts and loads.
       // Wait for it on a timer — polling a missing element at 60fps is pure burn.
-      reposition(); // drop the previous step's hole straight away: dim everything while it loads
-      // Again once the card has painted: centring needs its real height, and on the first open
-      // there was no card to measure. Cheap — reposition only commits when something moved.
-      raf = requestAnimationFrame(reposition);
+      // Light and card hold their place for a moment, since a target one render away (a menu's item) is there by then and
+      // they go straight to it. Then the light closes, and the card takes the middle of the screen and is read there.
+      const shut = () => { goal.current = { box: null, also: null }; fly(ms, { light: drawn.current }); };
+      const middleOfScreen = () => { shut(); gliding.current = performance.now() + 120; reposition(); };
       // An optional step is one whose section may simply not exist for this user; give it just long
       // enough to appear, then move on rather than parking on a blank.
       const giveUp = performance.now() + (s.optional ? 600 : 4000);
-      if (!s.optional) showId = setTimeout(() => setShown(true), reduce ? 0 : 250); // card reads while the page arrives
+      if (s.optional) { shut(); setShown(false); } // it may never come: nothing of its card is shown until it does
+      else showId = setTimeout(() => { const n = stepRef.current?.getEl(); if (n) late(n); else { middleOfScreen(); setShown(true); } }, first ? 0 : 40);
+      const late = (n: HTMLElement) => {
+        clearInterval(poll);
+        thaw(); thaw = freezeScroll(n); // the real scroller was unknowable until now
+        drop(); drop = liftTarget(n);
+        arrive(n);
+      };
       poll = window.setInterval(() => {
-        const late = stepRef.current?.getEl();
-        if (late) {
-          clearInterval(poll);
-          thaw(); thaw = freezeScroll(late); // the real scroller was unknowable until now
-          drop(); drop = liftTarget(late);
-          scrollTo(late);
-          setShown(true);
-          track(650);
-        } else if (performance.now() > giveUp) {
+        const n = stepRef.current?.getEl();
+        if (n) late(n);
+        else if (performance.now() > giveUp) {
           clearInterval(poll);
           if (!s.optional) setShown(true); // never showed up — card floats over the dim
           else if (step + 1 < steps.length) cb.current.onStep(step + 1);
@@ -1114,8 +1376,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     // "Section 6.2"). Watched for the card's first seconds and treated as the target arriving late is.
     let cur = el;
     const until = performance.now() + 6000;
-    const late = window.setInterval(() => {
-      if (performance.now() > until) return clearInterval(late);
+    const swap = window.setInterval(() => {
+      if (performance.now() > until) return clearInterval(swap);
       const now = s.getEl();
       if (!cur || !now || now === cur) return;
       cur = now;
@@ -1123,25 +1385,99 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       drop(); drop = liftTarget(now);
       ro.observe(now);
       s.onEnter?.();
-      scrollTo(now);
-      track(650);
+      arrive(now);
     }, 250);
 
     // A resize that reflows the page (a window narrowed past the stacked layout, a browser side panel opening) can
     // leave the target under the fold of a frozen scroller: nothing lit, no card, nothing to scroll. Brought back.
-    const onResize = () => { const n = s.getEl(); if (n && hidden(n)) { scrollTo(n); track(650); } };
+    const onResize = () => { const n = s.getEl(); if (n && hidden(n)) { scrollTo(n); reposition(); track(650); } };
     window.addEventListener("resize", onResize);
 
-    // Hidden as the step ends (the previous step's cleanup hides the card before the next one is placed).
-    return () => { clearInterval(late); recover.current(); recover.current = () => {}; window.removeEventListener("resize", onResize); setShown(false); ro.disconnect(); thaw(); drop(); lower(); cancelAnimationFrame(sinkId); clearTimeout(resinkId); clearTimeout(fitId); unsink(); cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(showId); };
-  }, [step, active, reposition, steps.length]);
+    return () => { clearInterval(swap); recover.current(); recover.current = () => {}; window.removeEventListener("resize", onResize); ro.disconnect(); thaw(); drop(); lower(); clearTimeout(resinkId); clearTimeout(fitId); unsink(); cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(showId); };
+  }, [step, active, reposition, steps.length, fly, turnCard]);
 
   // The card changed form (or the learner opened it up): placed again at its new height.
   useLayoutEffect(() => {
     if (!active) return;
     lastRef.current.pos = null;
-    reposition();
+    if (laid.current) gliding.current = performance.now() + 120;
+    reposition(true);
   }, [fit, more, active, reposition]);
+
+  // The card is in its new place (its outer box, which nothing moves): walk its inside there from where it was.
+  useLayoutEffect(() => {
+    const el = tipRef.current, turn = partOf(rootRef.current, "turn");
+    if (!active || !el || !pos || !shown) return;
+    const now = { left: pos.left + off.x, top: pos.top + off.y, h: el.offsetHeight }, was = laid.current;
+    laid.current = now;
+    if (!was) {
+      // Out of its button, small and leaning, or up from just below where nothing on screen started it.
+      const c = source.current, dx = c ? c.x - (now.left + TIP_W / 2) : 0, dy = c ? c.y - (now.top + now.h / 2) : 22;
+      if (calm()) { fly(1, {}); turn?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" }); return; }
+      fly(OPEN_MS, { card: { x: dx, y: dy, h: 0 } });
+      const phone = small();
+      turn?.animate(
+        [{ opacity: 0, transform: c ? `rotateX(${phone ? -12 : -28}deg) rotateY(${Math.sign(dx) * (phone ? 8 : 20)}deg) scale(0.3)` : `rotateX(${phone ? -8 : -20}deg) rotateY(0deg) scale(0.94)` }, { opacity: 1, offset: 0.3 }, { opacity: 1, transform: "rotateX(0deg) rotateY(0deg) scale(1)" }],
+        { duration: OPEN_MS, easing: GLIDE },
+      );
+    } else if (performance.now() < gliding.current && (was.left !== now.left || was.top !== now.top || was.h !== now.h)) {
+      fly(MOVE_MS, { card: { x: was.left - now.left, y: was.top - now.top, h: was.h - now.h } });
+    }
+  }, [active, pos, off.x, off.y, shown, step, fit, more, fly]);
+
+  // The pointer likewise: from the last thing it tapped to the next, or in from below right where it was not on screen.
+  const asks = active && (!!steps[step]?.waitFor || (!!steps[step]?.nextWhen && !ready));
+  const pointing = asks && !!tap && shown && !typing;
+  useLayoutEffect(() => {
+    const was = tapped.current;
+    tapped.current = pointing ? tap : null;
+    if (!pointing || !tap) return;
+    if (!was) fly(MOVE_MS, { tap: { x: 46, y: 54 } });
+    else if (performance.now() < gliding.current) fly(MOVE_MS, { tap: { x: was.left - tap.left, y: was.top - tap.top } });
+  }, [pointing, tap, fly]);
+
+  // What was clicked last: a guide that opens in the same breath came from it.
+  useEffect(() => {
+    const onPress = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest?.("button, a, [role='button']");
+      if (el && !el.closest("[data-guide-tour]")) pressed.current = { el, at: performance.now(), rect: el.getBoundingClientRect() };
+    };
+    document.addEventListener("click", onPress, true);
+    return () => document.removeEventListener("click", onPress, true);
+  }, []);
+
+  // The one thing a card is waiting for, clicked: the card gives a nod and the ring flares, before the page has answered.
+  useEffect(() => {
+    if (!active || !steps[step]?.waitFor) return;
+    const onHit = (e: MouseEvent) => {
+      if (!stepRef.current?.getEl()?.contains(e.target as Node)) return;
+      turnCard(0);
+      partOf(rootRef.current, "light")?.querySelectorAll("path")[1]?.animate([{ strokeOpacity: 1 }, { strokeOpacity: 0.25 }], { duration: 320, easing: "ease-out" });
+    };
+    document.addEventListener("click", onHit, true);
+    return () => document.removeEventListener("click", onHit, true);
+  }, [active, step, steps, turnCard]);
+
+  // Closing: see `leave`. The nodes are read now and put back once React has taken them off the page, before a paint.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!active || !root) return;
+    const close = () => {
+      const f = flight.current, l = laid.current, src = source.current;
+      const k = 1 - reached(f);
+      const at = { x: (f?.card.x ?? 0) * k, y: (f?.card.y ?? 0) * k }, lit = drawn.current, how = ending.current, target = lastLit.current;
+      cancelAnimationFrame(flightRaf.current);
+      queueMicrotask(() => {
+        if (root.isConnected || !l) return; // still React's: a development double-run, not a close
+        const field = how === "form" ? firstField(target ?? src?.el) : null;
+        leave(root, { card: { left: l.left, top: l.top, width: TIP_W, height: l.h }, at, lit, to: how === "target" ? target : src?.el ?? null, field });
+        // The keyboard goes on from there too. Not on a touch screen, where it would throw the on-screen keyboard up.
+        const next = field?.matches("input, textarea, select") && matchMedia("(pointer: fine)").matches ? field : document.activeElement === document.body ? src?.el : null;
+        if (next instanceof HTMLElement && next.isConnected) next.focus({ preventScroll: true });
+      });
+    };
+    return close;
+  }, [active]);
 
   // A "do it" step: watch for the action and move on when it has happened.
   useEffect(() => {
@@ -1152,6 +1488,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     const id = window.setInterval(() => {
       if (!wait()) return;
       clearInterval(id);
+      ending.current = "target";
       if (typeof away === "string") {
         cb.current.onClose();
         cb.current.onAway?.(away);
@@ -1175,7 +1512,11 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     // Re-measured on the same tick: a `pointAt` that moves on as the learner fills a row (the next empty cell) changes
     // on a value, not on a scroll, so nothing else would move the arrow or bring that cell into view.
     const said = () => { const w = steps[step]?.wrong?.() ?? []; setWrong((old) => (old.join("|") === w.join("|") ? old : w)); };
-    const id = window.setInterval(() => { setReady(when() || locked()); said(); reposition(); }, 150);
+    // Answered before this card came: nothing was got right on it. Asked once per card, not here each time: a pick locks
+    // once it is checked, and saving it builds the steps again.
+    if (sealed.current.step !== step) sealed.current = { step, was: locked() };
+    const right = () => { const el = steps[step]?.getEl(); return !sealed.current.was && ![...document.querySelectorAll(WRONG)].some((n) => el?.contains(n) || el?.parentElement?.contains(n)); };
+    const id = window.setInterval(() => { const ok = when(); setReady(ok || locked()); setRightAt(ok && right() ? step : -1); said(); reposition(); }, 150);
     return () => { clearInterval(id); setReady(false); setWrong([]); };
   }, [active, step, steps, reposition]);
 
@@ -1198,7 +1539,11 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     return () => {
       setShown(false);
       setBox(OFFSCREEN);
-      setAlso(null);
+      setPos(null);
+      laid.current = null; tapped.current = null; flight.current = null;
+      goal.current = { box: null, also: null };
+      setRightAt(-1);
+      sealed.current = { step: -1, was: false };
       lastRef.current = { box: null, pos: null };
       setTap(null);
       prevStep.current = -1;
@@ -1247,6 +1592,13 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
   const here = steps[step];
   if (!active ? seen.length : step === 0 && seen.some((i) => i !== 0)) setSeen([]);
   else if (active && here && !here.skip?.() && !seen.includes(step)) setSeen([...seen, step]);
+  // The header tile: one half turn a card, forwards or back, and one more for a right answer. A card passed over turns nothing.
+  const [tile, setTile] = useState<{ step: number; right: boolean; turns: number; faces: [IconName, IconName] }>({ step: -1, right: false, turns: 0, faces: ["sparkle", "sparkle"] });
+  const right = rightAt === step;
+  if (!active ? tile.step >= 0 : here && (tile.step !== step ? !here.skip?.() : tile.right !== right)) {
+    const face = right ? TICK : here?.icon ?? "sparkle", turns = !active || tile.step < 0 ? 0 : tile.turns + (step < tile.step ? -1 : 1);
+    setTile({ step: active ? step : -1, right, turns, faces: Math.abs(turns % 2) ? [tile.faces[0], face] : [face, tile.faces[1]] });
+  }
   if (!active || typeof document === "undefined") return null;
   const current = steps[step];
   const at = seen.filter((i) => i < step).length; // 0-based place among the cards shown
@@ -1271,28 +1623,23 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
         : { top: pos.arrow - 7, [pos.side === "right" ? "left" : "right"]: -7 }
       : {};
 
+  const later = total - at - 1;
+  const away = side === "top" ? -1 : 1; // the stack's edge shows on the side away from the arrow
+
   return createPortal(
-    <div data-guide-tour className="fixed inset-0 z-[70] pointer-events-none" style={over ? { zIndex: 80 } : undefined}>
-      {/* Targetless step (the welcome card) — nothing to cut a hole around, so dim the page flat.
-          The cutout below can't do this: its shadow spreads from the off-screen sentinel box and
-          never reaches the viewport. */}
-      {box === OFFSCREEN ? (
-        <div className="absolute inset-0 bg-slate-900/[0.62] pointer-events-none" />
-      ) : (
-        /* spotlight cutout — one div: the giant shadow dims the page, while a crisp white separation
-           ring + indigo halo + soft glow make the target read as "lit", on-brand and not harsh. */
-        <>
-          {/* Two things lit: the dim is a sheet with two holes (even-odd), since one box's shadow can cut only one. */}
-          {also && <div className="absolute inset-0 bg-slate-900/[0.62] pointer-events-none" style={{ clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${holePath(box)}, 0 0, ${holePath(also)}, 0 0)` }} />}
-          {also && <div className="absolute rounded-lg pointer-events-none" style={{ ...also, boxShadow: "0 0 0 2px #818CF8, 0 0 0 5px rgba(129,140,248,0.22)" }} />}
-          <div
-            className="absolute rounded-xl pointer-events-none"
-            style={{
-              ...box,
-              boxShadow: `${also ? "" : "0 0 0 9999px rgba(15,23,42,0.62), "}0 0 0 3px #818CF8, 0 0 0 7px rgba(129,140,248,0.25)`,
-            }}
-          />
-        </>
+    <div ref={rootRef} data-guide-tour className="fixed inset-0 z-[70] pointer-events-none" style={over ? { zIndex: 80 } : undefined}>
+      {/* The dim, one sheet with a hole for each lit thing (a targetless card has none), then an indigo ring and its
+          halo round each. Its shapes are written by `drawLight`, in step with everything else that moves. */}
+      <svg data-part="light" aria-hidden className="guide-dim absolute inset-0 h-full w-full pointer-events-none" fill="none">
+        <path fillRule="evenodd" fill="rgba(15,23,42,0.62)" />
+        <path stroke="#818CF8" strokeOpacity="0.25" strokeWidth="4" />
+        <path stroke="#818CF8" strokeWidth="3" />
+        <path stroke="#818CF8" strokeOpacity="0.22" strokeWidth="3" />
+        <path stroke="#818CF8" strokeWidth="2" />
+      </svg>
+      {/* Waiting for the learner: the lit control breathes three times, then rests. */}
+      {asks && shown && !typing && box !== OFFSCREEN && (
+        <div key={step} aria-hidden className="guide-breathe absolute rounded-xl" style={{ ...box, "--bx": 1 + 16 / box.width, "--by": 1 + 16 / box.height } as React.CSSProperties} />
       )}
       {/* Invisible blocker, with a hole in it. Everything outside the spotlight swallows clicks, so
           the page can't be nudged by accident and a stray click never skips the step — but the lit
@@ -1309,23 +1656,27 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
           <div className="absolute right-0 pointer-events-auto" style={{ top: box.top, height: box.height, left: box.left + box.width }} onClick={swallow} />
         </>
       )}
-      {/* A "do it" step: a cursor taps the lit control, so the step shows where to click rather than
-          saying it. Its tip sits on the target's centre; clicks pass straight through it. */}
-      {(current.waitFor || (current.nextWhen && !ready)) && tap && shown && !typing && (
-        <div aria-hidden data-guide-pointer className="absolute pointer-events-none" style={tap}>
-          {SPARKS.map((a) => (
-            <span key={a} className="absolute left-0 top-0 h-0 w-0" style={{ transform: `rotate(${a}deg)` }}>
-              <span className="guide-spark absolute left-0 -top-px block h-[2.5px] w-2 rounded-full bg-[#6366F1]" />
-            </span>
-          ))}
-          {/* A classic arrow-with-tail pointer, indigo inside a white keyline so it reads on the
-              dark toolbar and on white rows alike. Tip at (3, 2) of the 24 box. */}
-          <svg className="guide-pointer absolute -left-[3.5px] -top-[2.3px] drop-shadow-[0_3px_4px_rgba(15,23,42,0.4)]" width="28" height="28" viewBox="0 0 24 24">
-            <path d="M3 2v19l5.2-4.7 3.4 7.3 3.3-1.5-3.3-7.1h7z" fill="#4338CA" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
-          </svg>
+      {/* A "do it" step: a cursor taps the lit control once, so the step shows where to click rather than
+          saying it, then rests just off it. Clicks pass straight through it. */}
+      {pointing && tap && (
+        <div aria-hidden data-guide-pointer className="absolute pointer-events-none" style={{ left: tap.left, top: tap.top }}>
+          <div data-part="pointer">
+            <div key={`${step}.${tap.hop}`} className="guide-tap">
+              {SPARKS.map((a) => (
+                <span key={a} className="absolute left-0 top-0 h-0 w-0" style={{ transform: `rotate(${a}deg)` }}>
+                  <span className="guide-spark absolute left-0 -top-px block h-[2.5px] w-2 rounded-full bg-[#6366F1]" />
+                </span>
+              ))}
+              {/* A classic arrow-with-tail pointer, indigo inside a white keyline so it reads on the
+                  dark toolbar and on white rows alike. Tip at (3, 2) of the 24 box. */}
+              <svg className="guide-pointer absolute -left-[3.5px] -top-[2.3px] drop-shadow-[0_3px_4px_rgba(15,23,42,0.4)]" width="28" height="28" viewBox="0 0 24 24">
+                <path d="M3 2v19l5.2-4.7 3.4 7.3 3.3-1.5-3.3-7.1h7z" fill="#4338CA" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
+              </svg>
+            </div>
+          </div>
         </div>
       )}
-      {/* card */}
+      {/* The card's outer box: placed and measured, and never transformed. Its inside travels, turns and stretches. */}
       <div
         ref={tipRef}
         onClick={(e) => e.stopPropagation()}
@@ -1335,29 +1686,33 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
           top: (pos?.top ?? window.innerHeight / 2) + off.y,
           left: (pos?.left ?? (window.innerWidth - TIP_W) / 2) + off.x,
           opacity: shown ? 1 : 0,
-          transform: shown ? "translate(0) scale(1)" : `${ENTER_OFFSET[side]} scale(0.98)`,
         }}
-        // Fades in only: hidden at once between cards, or the next card's text showed in the old card's fading box (a
-        // card passed over flashed up for a frame).
-        className={`absolute pointer-events-auto flex flex-col rounded-[14px] bg-white shadow-[0_12px_32px_rgba(17,24,39,0.28)] ${shown ? "transition-[opacity,transform] duration-200 ease-out" : ""}`}
+        className="absolute pointer-events-auto flex flex-col"
         role="dialog"
         aria-modal="true"
         aria-label={`Guide: ${current.title}`}
         data-form={short ? "short" : opened ? "opened" : "full"}
       >
-        {!floating && !off.x && !off.y && <span className="absolute h-3.5 w-3.5 rotate-45 rounded-[2px] bg-white" style={caretPos} aria-hidden />}
+       <div data-part="travel" className="flex min-h-0 flex-col [perspective:1000px]">
+        <div data-part="turn" className="relative flex min-h-0 flex-col [transform-style:preserve-3d]">
+        {/* The sheet, and behind it the edges of the cards still to come: two at most, one, then none on the last. */}
+        <div data-part="sheet" aria-hidden className="absolute inset-0 origin-top [transform-style:preserve-3d]">
+          {[2, 1].map((n) => (
+            <span key={n} data-guide-stack className="guide-stack absolute inset-0 rounded-[14px] border border-[#A5ABEB] bg-[#DDE0FA]" style={{ opacity: later >= n ? 1 : 0, transform: `translateZ(${-n * 12}px) translateY(${later >= n ? away * n * 7 : 0}px) scaleX(${1 - n * 0.025})` }} />
+          ))}
+          <span className="absolute inset-0 rounded-[14px] bg-white shadow-[0_12px_32px_rgba(17,24,39,0.28)]" />
+        </div>
+        {!floating && !off.x && !off.y && <span key={`${step}.${side}`} className="guide-caret absolute h-3.5 w-3.5 rotate-45 rounded-[2px] bg-white" style={caretPos} aria-hidden />}
 
         {/* header: icon tile, "Guide · Step X of N" over the title, close */}
         <div data-guide-drag onPointerDown={dragCard} title="Drag to move this card" className={`relative shrink-0 flex cursor-grab touch-none select-none gap-3 active:cursor-grabbing ${short ? "items-center px-4 pt-3" : "items-start px-5 pt-5"}`}>
-          <span className={`shrink-0 grid place-items-center rounded-[10px] bg-[#4338CA] text-white ${short ? "w-[30px] h-[30px]" : "w-[38px] h-[38px]"}`}>
-            <Icon name={current.icon ?? "sparkle"} size={short ? 15 : 18} />
-          </span>
+          <Tile turns={tile.turns} faces={tile.faces} small={short} />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#4338CA] tabular-nums">Guide · Step {at + 1} of {total}</p>
             {short ? (
-              <h3 className="truncate text-[15px] font-bold tracking-[-0.012em] text-[#111827] leading-snug">{current.title}</h3>
+              <h3 key={step} className="guide-line truncate text-[15px] font-bold tracking-[-0.012em] text-[#111827] leading-snug">{current.title}</h3>
             ) : (
-              <h3 className="mt-0.5 text-[18px] font-bold tracking-[-0.012em] text-[#111827] leading-snug" style={{ textWrap: "balance" }}>{current.title}</h3>
+              <h3 key={step} className="guide-line mt-0.5 text-[18px] font-bold tracking-[-0.012em] text-[#111827] leading-snug" style={{ textWrap: "balance" }}>{current.title}</h3>
             )}
           </div>
           {!required && <button onClick={onClose} aria-label="Skip guide" className="focus-ring shrink-0 -mr-1.5 -mt-1 w-7 h-7 rounded-md flex items-center justify-center text-[#9CA3AF] hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
@@ -1367,9 +1722,9 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
 
         {/* The middle scrolls when a long card would not fit the screen; header and controls stay put. */}
         {/* Drawn short, the text is still read out: only its picture is held back until "More". */}
-        <div className={short ? "sr-only" : "min-h-0 overflow-y-auto"}>
+        <div key={step} data-part="body" className={short ? "sr-only" : "relative min-h-0 overflow-y-auto"}>
           <GuideLines body={current.body} intro={!!current.steps?.length} />
-          <GuideBody steps={current.steps} tips={current.tips} />
+          <GuideBody steps={current.steps} tips={current.tips} from={sentences(current.body).length + 1} />
           {/* Why Next is still locked, in words: a wrong value looked the same as a right one (tester report, 3 Dec 2026). */}
           {!!current.nextWhen && !ready && wrong.length > 0 && (
             <div data-guide-wrong role="status" className="mx-5 mt-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[13.5px] leading-[1.5] text-[#78350F]">
@@ -1377,20 +1732,21 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
               {wrong.map((w) => <Said key={w} text={w} as="div" />)}
             </div>
           )}
-          {current.demo && <div className="px-5">{current.demo}</div>}
+          {current.demo && <div className="guide-line px-5" style={line(5)}>{current.demo}</div>}
         </div>
         {(current.waitFor || current.nextWhen) && <p className="sr-only">{current.doIt ?? "Do it now to continue"}</p>}
 
         {/* footer: progress dots and count left, controls right */}
-        <div className={`shrink-0 flex items-center justify-between gap-3 border-t border-[#EEF0F3] ${short ? "mt-2.5 px-4 pt-2 pb-2.5" : "mt-4 px-5 pt-3.5 pb-4"}`}>
+        <div data-part="foot" className={`relative shrink-0 flex items-center justify-between gap-3 rounded-b-[14px] border-t border-[#EEF0F3] bg-white ${short ? "mt-2.5 px-4 pt-2 pb-2.5" : "mt-4 px-5 pt-3.5 pb-4"}`}>
           {phone && (short || opened) ? (
             <button onClick={() => setMore(opened ? -1 : step)} aria-expanded={opened} className="focus-ring h-9 -ml-1.5 px-1.5 rounded-lg text-[#4338CA] hover:bg-[#F1F2FF] text-[13.5px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors">
               {opened ? "Less" : "More"} <Icon name="chevronDown" size={14} className={opened ? "" : "rotate-180"} />
             </button>
           ) : <div className="flex items-center gap-2 min-w-0">
-            <div className="flex items-center gap-[5px] min-w-0 overflow-hidden">
+            {/* Every dot is the long one, clipped to a dot until its turn, so the row stretches without a layout. */}
+            <div data-guide-dots className="relative h-1.5 min-w-0 overflow-hidden" style={{ width: total * 11 + 9 }}>
               {Array.from({ length: total }, (_, i) => (
-                <span key={i} className={`shrink-0 h-1.5 rounded-full transition-all duration-300 ${i === at ? "w-5 bg-[#4338CA]" : i < at ? "w-1.5 bg-[#A5B4FC]" : "w-1.5 bg-[#DFE2EA]"}`} />
+                <span key={i} className={`guide-dot absolute left-0 top-0 h-1.5 w-5 ${i === at ? "bg-[#4338CA]" : i < at ? "bg-[#A5B4FC]" : "bg-[#DFE2EA]"}`} style={{ transform: `translateX(${i * 11 + (i > at ? 14 : 0)}px)`, clipPath: `inset(0 ${i === at ? 0 : 14}px 0 0 round 3px)` }} />
               ))}
             </div>
             <span className="shrink-0 text-[12px] text-[#6B7280] tabular-nums">{at + 1} / {total}</span>
@@ -1408,7 +1764,10 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
             {/* A "do it" step whose target never appeared (the work is already done, or this state has no
                 such control) still gets Next, so the guide can always be finished. */}
             {(!current.waitFor || box === OFFSCREEN) && <button
-              onClick={() => (typeof current.away === "function" ? (onClose(), onAway?.(current.away)) : isLast ? onClose() : onStep(step + 1))}
+              onClick={() => {
+                if (isLast || typeof current.away === "function") ending.current = "form";
+                if (typeof current.away === "function") { onClose(); onAway?.(current.away); } else if (isLast) onClose(); else onStep(step + 1);
+              }}
               disabled={!!current.nextWhen && !ready && box !== OFFSCREEN}
               title={current.nextWhen && !ready ? current.doIt : undefined}
               className="focus-ring disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:active:scale-100 h-9 px-4 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] active:scale-[0.97] text-white text-[13.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150"
@@ -1417,6 +1776,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
             </button>}
           </div>
         </div>
+        </div>
+       </div>
       </div>
     </div>,
     document.body,

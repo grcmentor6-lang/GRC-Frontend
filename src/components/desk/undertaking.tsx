@@ -8,6 +8,7 @@ import { useDesk } from "./desk-context";
 import { press } from "./ui";
 import { attestKey, same, type Attest } from "@/lib/desk/forms";
 import { dmy, type Task } from "@/lib/desk/model";
+import { ExInput } from "@/components/ui/example-field";
 
 /** A signed record's date is its UTC date, as its time is UTC: "22-OCT-2026" from the ISO stamp. */
 const signedOn = (at: string) => dmy(new Date(`${at.slice(0, 10)}T12:00:00`));
@@ -200,19 +201,19 @@ function UndertakingSheet({ task, a, readOnly, onClose }: { task: Task; a: Attes
           <div className="grid content-end gap-4">
             <label className="grid gap-0.5 text-[11.5px] uppercase tracking-[0.08em] text-[#5B6474]">
               Full name
-              <input value={g.name ?? ""} disabled={lock} onChange={(e) => set({ name: e.target.value })} autoComplete="name" placeholder="First and last name" className={`${field} font-sans normal-case tracking-normal placeholder:text-[#9CA3AF]`} />
+              <ExInput value={g.name ?? ""} disabled={lock} onChange={(e) => set({ name: e.target.value })} autoComplete="name" placeholder="e.g. Alex Morgan" className={`${field} font-sans normal-case tracking-normal placeholder:text-[#6B7280]`} />
             </label>
             <label className="grid gap-0.5 text-[11.5px] uppercase tracking-[0.08em] text-[#5B6474]">
               Mentee ID
-              <input
+              <ExInput
                 value={g.id ?? ""}
                 disabled={lock}
                 onChange={(e) => set({ id: e.target.value })}
                 onFocus={() => setIdFocus(true)}
                 onBlur={() => setIdFocus(false)}
                 aria-invalid={idOff}
-                placeholder="As addressed above"
-                className={`${field} font-mono normal-case tracking-normal placeholder:font-sans placeholder:text-[#9CA3AF]`}
+                placeholder="e.g. M0000-00000"
+                className={`${field} font-mono normal-case tracking-normal placeholder:font-sans placeholder:text-[#6B7280]`}
               />
               {!lock && (
                 <span className={`flex items-start gap-1.5 font-sans normal-case leading-snug tracking-normal text-[12px] ${idOff ? "text-[#92400E]" : "text-[#5B6474]"}`}>

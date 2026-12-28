@@ -1,6 +1,6 @@
 // Where a guide card goes on a phone (guided-tour.tsx phonePlace): never over what it points at. Run: npx tsx <this file>
 import assert from "node:assert/strict";
-import { clearOfWindow, colSnap, phonePlace, place, sidewaysBy, tipX } from "./guided-tour";
+import { between, clearOfWindow, colSnap, phonePlace, place, sidewaysBy, tipX } from "./guided-tour";
 
 const VW = 390, VH = 844, FULL = 420, SHORT = 100;
 const box = (top: number, height: number, left = 20, width = 350) => ({ top, left, width, height });
@@ -133,3 +133,22 @@ console.log("guided-tour sideways and launcher: ok");
   assert.equal(colSnap(200, [120, 700], 480), 0, "no edge between the room's start and the cell: left as it is");
 }
 console.log("guided-tour reading room and column snap: ok");
+
+// The mentor button over the toolbar's Learn: the card sits above that button, never docked onto Learn (F1.2 step 5, phone).
+{
+  const learn = { top: 775, left: 163, width: 64, height: 62 }, mentor = { top: 655, left: 311, width: 150, height: 42 };
+  const r = phonePlace([learn], VW, VH, 260, SHORT, null, [mentor]);
+  assert.ok(!covers(r.pos, r.fit === "full" ? 260 : SHORT, learn), "card on the button it asks for");
+  assert.equal(r.pos.top, 655 - 12 - 260, "whole, above the mentor button");
+}
+// The light on its way: exactly on its target at the end, whatever it was doing, and from the middle of it when there was none.
+{
+  const a = { top: 0, left: 0, width: 100, height: 40 }, b = { top: 200, left: 300, width: 50, height: 20 };
+  assert.deepEqual(between(a, b, 0), a);
+  assert.deepEqual(between(a, b, 1), b);
+  assert.deepEqual(between(a, b, 0.5), { top: 100, left: 150, width: 75, height: 30 });
+  assert.equal(between(a, null, 1), null, "no target at the end: no light");
+  const born = between(null, b, 0)!;
+  assert.ok(born.left >= b.left && born.left + born.width <= b.left + b.width, "opens inside its target");
+}
+console.log("guided-tour light and phone card over a floating button: ok");

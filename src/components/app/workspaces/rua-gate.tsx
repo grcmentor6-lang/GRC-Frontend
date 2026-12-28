@@ -14,6 +14,7 @@
 // /me/rua-check), with the engine kept as Layer 1's objective floor and as the fallback when the
 // model is unreachable. The AI mentor grades the submitted payload again as Layer 2.
 
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { type WorkspaceProps, useLift, seed, GivenNote } from "./kit";
@@ -634,7 +635,7 @@ function StepRow({ step, idx, rec, patch, prevDone, refs, openDoc, taskCode }: {
     setMode(null);
   }
   const done = state === "understood";
-  const wellCls = "w-full resize-none rounded-xl bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3 py-2.5 text-[12.5px] text-slate-800 outline-none placeholder:text-slate-400";
+  const wellCls = "w-full resize-none rounded-xl bg-white ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3 py-2.5 text-[12.5px] text-slate-800 outline-none placeholder:text-slate-500";
 
   return (
     <div className={`rounded-2xl ring-1 overflow-hidden ${done ? "ring-emerald-200 bg-emerald-50/30" : state === "query" ? "ring-amber-200 bg-amber-50/30" : "ring-slate-200 bg-white"} ${!prevDone && !done ? "opacity-70" : ""}`}>
@@ -664,7 +665,7 @@ function StepRow({ step, idx, rec, patch, prevDone, refs, openDoc, taskCode }: {
 
           {mode === "para" && (
             <div className="mt-2.5">
-              <textarea autoFocus value={para} onChange={(e) => setPara(e.target.value)} rows={2} placeholder="Restate this step in your own words (≥ 12 words, not a copy)…" className={wellCls} />
+              <ExTextarea autoFocus value={para} onChange={(e) => setPara(e.target.value)} rows={2} placeholder="For example: I need to look through the visitor log, find the entries with no sign-out time and write down who should follow them up, so the record is complete before anyone else relies on it." className={wellCls} />
               <div className="mt-1.5 flex items-center gap-2">
                 <button onClick={submitPara} disabled={busy} className={`${btnPrimary} h-8 px-3.5 text-[12px]`}>{busy ? "The mentor is reading…" : "Submit paraphrase"}</button>
                 <button onClick={() => { setMode(null); setGrade(null); }} className="text-[12px] text-slate-400 hover:text-slate-700 cursor-pointer">Cancel</button>
@@ -679,8 +680,8 @@ function StepRow({ step, idx, rec, patch, prevDone, refs, openDoc, taskCode }: {
               {([["What is unclear?", "unclear"], ["What I think it means", "think"]] as const).map(([label, key]) => (
                 <div key={key}>
                   <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-400 mb-1">{label}</div>
-                  <input value={q[key]} onChange={(e) => setQ({ ...q, [key]: e.target.value })} aria-label={label}
-                    className="w-full rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-2.5 py-2 text-[12.5px] text-slate-800 outline-none" />
+                  <ExInput value={q[key]} onChange={(e) => setQ({ ...q, [key]: e.target.value })} aria-label={label} placeholder={key === "unclear" ? "e.g. The words you could not place" : "e.g. Your own reading of them"}
+                    className="placeholder:text-slate-500 w-full rounded-lg bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-2.5 py-2 text-[12.5px] text-slate-800 outline-none" />
                 </div>
               ))}
               <div>
@@ -706,7 +707,7 @@ function StepRow({ step, idx, rec, patch, prevDone, refs, openDoc, taskCode }: {
                 <span className="block text-[9.5px] font-semibold uppercase tracking-[0.12em] text-amber-500 mb-1">Mentor replied</span>
                 {scriptedReply} Close the query with a one-line resolution paraphrase.
               </div>
-              <textarea autoFocus value={resolution} onChange={(e) => setResolution(e.target.value)} rows={2} placeholder="Resolution — what the step means to you now (≥ 12 words)…" className={wellCls} />
+              <ExTextarea autoFocus value={resolution} onChange={(e) => setResolution(e.target.value)} rows={2} placeholder="For example: I now see that I only have to list the missing sign-out times and name who keeps the log. I am not being asked to fix the entries myself or to change how reception works." className={wellCls} />
               <div className="flex items-center gap-2">
                 <button onClick={closeQuery} disabled={busy} className={`${btnPrimary} h-8 px-3.5 text-[12px]`}>{busy ? "The mentor is reading…" : "Close query"}</button>
                 <span className="text-[10.5px] text-slate-400 ml-auto tabular-nums">{wordCount(resolution)} words</span>
@@ -730,8 +731,8 @@ function Composer({ label, v, on, err, sim }: { label: string; v: string; on: (s
         <label className="text-[12.5px] font-semibold text-slate-700 tracking-tight">{label}</label>
         <span className={`text-[10px] font-medium tabular-nums ${parrot ? "text-rose-500" : "text-slate-400"}`}>{parrot ? "too close to source" : `${wordCount(v)} words`}</span>
       </div>
-      <textarea value={v} onChange={(e) => on(e.target.value)} rows={2} aria-label={label}
-        className={`w-full resize-none rounded-xl bg-slate-50 ring-1 px-3 py-2.5 text-[12.5px] text-slate-800 outline-none focus:ring-2 ${parrot ? "ring-rose-200 focus:ring-rose-300" : "ring-slate-200 focus:ring-violet-500/40"}`} />
+      <ExTextarea value={v} onChange={(e) => on(e.target.value)} rows={2} aria-label={label} placeholder="For example: A sign-out check means someone looks at the visitor log before closing and follows up any name with no leaving time, so the building list is right if the alarm sounds overnight."
+        className={`placeholder:text-slate-500 w-full resize-none rounded-xl bg-slate-50 ring-1 px-3 py-2.5 text-[12.5px] text-slate-800 outline-none focus:ring-2 ${parrot ? "ring-rose-200 focus:ring-rose-300" : "ring-slate-200 focus:ring-violet-500/40"}`} />
       <div className="mt-1 h-1 rounded-full bg-slate-100 overflow-hidden">
         <div className={`h-full rounded-full transition-all duration-200 ${parrot ? "bg-rose-400" : "bg-emerald-400"}`} style={{ width: `${Math.min(100, Math.round(sim * 140))}%` }} />
       </div>
@@ -936,14 +937,14 @@ function ExplainPane({ task, taskCode, p, patch, goVerb, refs, openDoc }: PanePr
 
           {!result ? (
             <div className="px-4 py-3.5 space-y-3">
-              {([["Explain the concept", "Define it and why it matters — in your words.", explain, setExplain, 4], [`Give an example from ${task.org.split(/\s+/).slice(0, 2).join(" ")}…`, "Anchor it in the assigned organisation.", example, setExample, 2]] as const).map(([label, hint, v, on, rows], k) => (
+              {([["Explain the concept", "For example: A closing check is the last walk of the day to see that doors and windows are shut. It matters because an open door overnight is found by nobody until morning, when the harm is already done.", explain, setExplain, 4], [`Give an example from ${task.org.split(/\s+/).slice(0, 2).join(" ")}…`, "For example: At our organisation, the last person on the upper floor walks past both fire doors before leaving and ticks the sheet by the lift, and the facilities lead reads it each Friday.", example, setExample, 2]] as const).map(([label, hint, v, on, rows], k) => (
                 <div key={k}>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[12.5px] font-semibold text-slate-700 tracking-tight">{label}</label>
                     <span className="text-[10px] text-slate-400 tabular-nums">{wordCount(v)} words</span>
                   </div>
-                  <textarea value={v} onChange={(e) => on(e.target.value)} rows={rows} placeholder={hint} aria-label={label}
-                    className="w-full resize-none rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3 py-2.5 text-[12.5px] text-slate-800 outline-none placeholder:text-slate-400" />
+                  <ExTextarea value={v} onChange={(e) => on(e.target.value)} rows={rows} placeholder={hint} aria-label={label}
+                    className="w-full resize-none rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3 py-2.5 text-[12.5px] text-slate-800 outline-none placeholder:text-slate-500" />
                 </div>
               ))}
               <div className="flex items-center gap-3 pt-1">
@@ -1102,8 +1103,8 @@ function AnswerPane({ task, taskCode, p, patch, goVerb }: PaneProps) {
 
         {stage === "answer" && (
           <div className="space-y-3">
-            <textarea autoFocus value={answer} onChange={(e) => setAnswer(e.target.value)} rows={5} placeholder="Your answer — reason it through and apply it to this organisation…" aria-label="Your answer"
-              className="w-full resize-none rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3.5 py-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-400" />
+            <ExTextarea autoFocus value={answer} onChange={(e) => setAnswer(e.target.value)} rows={5} placeholder="For example: I would start with the visitor log, because it is checked daily and a gap shows at once. For our organisation that means the reception lead reviews it each evening, and anything missing is raised the next morning." aria-label="Your answer"
+              className="w-full resize-none rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3.5 py-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-500" />
             <div className="flex items-center gap-4 flex-wrap">
               <span className="text-[10.5px] text-slate-400 ml-auto tabular-nums">{wordCount(answer)} words</span>
               {/* 8 words is also the server's floor for spending a grading call — keep them equal. */}
@@ -1118,8 +1119,8 @@ function AnswerPane({ task, taskCode, p, patch, goVerb }: PaneProps) {
               <div className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-violet-600 mb-1">Follow-up probe</div>
               <p className="text-[12.5px] text-slate-800 tracking-tight leading-relaxed" style={{ textWrap: "pretty" }}><Gloss>{followUp(qi)}</Gloss></p>
             </div>
-            <textarea autoFocus value={fu} onChange={(e) => setFu(e.target.value)} rows={3} placeholder="Respond to the probe…" aria-label="Follow-up response"
-              className="w-full resize-none rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3.5 py-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-400" />
+            <ExTextarea autoFocus value={fu} onChange={(e) => setFu(e.target.value)} rows={3} placeholder="For example: If the reception lead were away, the duty manager would take the check. I would write that cover into the rota, because a control that depends on one person stops when that person does." aria-label="Follow-up response"
+              className="w-full resize-none rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3.5 py-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-500" />
             <div className="flex justify-end"><button onClick={scoreCurrent} disabled={busy} className={`${btnPrimary} h-9 px-4 text-[12.5px]`}>{busy ? "The examiner is reading…" : "Submit & score"}</button></div>
           </div>
         )}
@@ -1198,8 +1199,8 @@ function AttestPane({ task, p, patch, ledger }: PaneProps & { ledger: Ledger }) 
             <div className="flex flex-col sm:flex-row sm:items-end gap-3">
               <div className="flex-1">
                 <label className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-400">Typed-name signature</label>
-                <input value={sig} onChange={(e) => setSig(e.target.value)} placeholder="Type your full name"
-                  className="mt-1 w-full rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3 py-2.5 text-[13px] text-slate-800 outline-none" />
+                <ExInput value={sig} onChange={(e) => setSig(e.target.value)} placeholder="e.g. Alex Morgan"
+                  className="placeholder:text-slate-500 mt-1 w-full rounded-xl bg-slate-50 ring-1 ring-slate-200 focus:ring-2 focus:ring-violet-500/40 px-3 py-2.5 text-[13px] text-slate-800 outline-none" />
               </div>
               <button onClick={requestDecision} disabled={!canRequest} className={`${btnPrimary} h-10 px-4 text-[12.5px] shrink-0`}><Icon name="shield" size={14} /> Request gate decision</button>
             </div>

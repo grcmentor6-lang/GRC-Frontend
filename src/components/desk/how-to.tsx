@@ -30,6 +30,8 @@ import { LABS, labDone, labOpen } from "@/lib/desk/labs";
 import { useDeskIdentity } from "@/lib/desk/identity";
 import { canonAt, optionOrder, relabel, reorderStep, shown } from "@/lib/desk/option-order";
 import { Marked, StepInstruction, Where } from "./step-text";
+import { ExTextarea } from "@/components/ui/example-field";
+import { WORK_EXAMPLE } from "@/lib/desk/copied";
 
 const REF_ICON: Record<string, IconName> = { rule: "shield", page: "table", tpl: "file", ds: "grid", doc: "book", clause: "pin" };
 
@@ -761,13 +763,13 @@ export function Work({ task, s, readOnly, bare, aside }: { task: Task; s: Step; 
   return (
     <div className={`${bare ? "mt-2" : "mt-4"} grid gap-1.5`}>
       {!bare && <label htmlFor={`w-${key}`}><Label>Your work</Label></label>}
-      <textarea
+      <ExTextarea
         id={`w-${key}`}
         rows={3}
         readOnly={readOnly}
         value={progress.answers[key] ?? ""}
         onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [key]: e.target.value } }))}
-        placeholder="Type what you found or did: the values you copied, the row you used, the reference you followed."
+        placeholder={WORK_EXAMPLE}
         className="w-full resize-y rounded border border-[#C9CED8] bg-white px-3 py-2.5 text-[14px] leading-[1.5] text-[#111827] placeholder:text-[#6B7280] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15"
       />
     </div>
@@ -831,7 +833,7 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
       )}
       <StepReadFirst s={s} className="mb-1" />
       {fb && (
-        <p data-guide="decision-result" className={`flex items-center gap-2.5 rounded-[10px] border px-4 py-3 text-[14px] font-semibold ${fb.correct === false ? "border-[#FCD34D] bg-[#FFFBEB] text-[#78350F]" : "border-[#86EFAC] bg-[#F0FDF4] text-[#14532D]"}`}>
+        <p data-guide="decision-result" data-correct={fb.correct === true} className={`flex items-center gap-2.5 rounded-[10px] border px-4 py-3 text-[14px] font-semibold ${fb.correct === false ? "border-[#FCD34D] bg-[#FFFBEB] text-[#78350F]" : "border-[#86EFAC] bg-[#F0FDF4] text-[#14532D]"}`}>
           <Icon name={fb.correct === false ? "info" : "checkCircle"} size={18} className="shrink-0" />
           {fb.correct === true ? "You chose the best option." : fb.correct === false ? `Not the best option. The best is ${shown(order, best ?? "")}.` : "Your choice is recorded. The reviewer checks it against your material."}
         </p>

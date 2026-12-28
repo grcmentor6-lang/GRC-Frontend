@@ -121,6 +121,8 @@ export interface Desk {
   programme: { title: string; weeks: number; hours_per_week: string; model: string };
   /** The Lead Implementer workbook's ISO coverage: requirement, type, week, task(s), implementation depth (scripts/build-li101.py). */
   isocov?: [string, string, number, string, string][];
+  /** Example text of the typed register cells, "<register>|<column>[|<step>]" (scripts/build-li101.py). */
+  placeholders?: Record<string, string>;
 }
 
 /**

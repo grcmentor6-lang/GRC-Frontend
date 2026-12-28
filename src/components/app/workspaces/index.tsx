@@ -4,6 +4,7 @@
 // activity page: each verb renders its own pre-scripted working area and lifts the mentee's
 // graded inputs into `value`. Verbs without a bespoke workspace fall back to a simple note pad.
 
+import { ExTextarea } from "@/components/ui/example-field";
 import type { WorkspaceProps } from "./kit";
 import {
   RequestWorkspace, ConductWorkspace, RecordWorkspace, ApplyWorkspace,
@@ -57,8 +58,8 @@ function GenericWorkspace({ value, onChange }: WorkspaceProps) {
   return (
     <div>
       <div className="text-[12px] font-medium text-slate-700 tracking-tight mb-1.5">Deliverable</div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder="Capture your work for this step…"
-        className="w-full rounded-lg bg-white ring-1 ring-slate-200 p-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y" />
+      <ExTextarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder="For example: I checked the visitor log for the first week of May against the badge sheet. Two entries had no sign-out time, so I listed both, noted who keeps the log and suggested a daily check at closing time."
+        className="w-full rounded-lg bg-white ring-1 ring-slate-200 p-3 text-[13px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y" />
     </div>
   );
 }

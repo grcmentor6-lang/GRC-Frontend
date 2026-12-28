@@ -40,6 +40,49 @@ LETTER = re.compile(r"(?<![\w.])([A-Z])\)\s*")
 OPTIONS = re.compile(r"\s*Options:\s*(?P<body>[A-Z]\).*?)(?=\s*(?:Then:|Guidance:|Scored\b)|$)", re.S)
 
 
+
+# Example text in the answer boxes (owner, 28 Dec 2026), carried into sample.json as `placeholders` for the typed cells of
+# the registers: "<register>|<column>" (lib/desk/registers.ts), or "<register>|<column>|<step>" where one column is asked
+# two different questions. A long box shows the shape of a strong answer about an invented, different situation; a box
+# that takes a copied or calculated value shows the format only. Never an answer, a value from the step's documents or an
+# organisation: scripts/check-placeholders.ts fails on a leak. A new typed column needs an entry here.
+GAP = "For example: "
+PLACEHOLDERS = {
+    "F1.3|4": GAP + "The landlord plans to rewire the building next spring, so the ISMS must keep client work and records available while the power is off, or staff cannot take calls or log them.",
+    "F1.3|4|4": GAP + "The lift report for the depot records [how often it failed] and [what stopped]. So the fault [does or does not] touch the information the ISMS protects, because [your reason].",
+    "F1.3 CTX-IP|0": "e.g. Group name, as the table writes it",
+    "F1.3 CTX-IP|2": "e.g. First requirement; Second requirement",
+    "F1.3 CTX-IP|3": "e.g. First law; Second standard",
+    "T8.2|8": "e.g. 0 h 00 min",
+    "T8.2|9": "e.g. 00 min",
+    "T5.2 OBJ|2": GAP + "Add a badge count to the closing routine at reception, chase any missing visitor badge the next morning, and cancel it if it is not back within two working days.",
+    "T5.2 OBJ|3": GAP + "Two hours a week from the receptionist, the badge printer the office already owns, a small budget for spare lanyards and a shared sheet for recording each badge.",
+    "T5.2 OBJ|6": GAP + "The share of visitor badges returned the same day, counted from the reception log by the facilities lead at each month end and reported to the office manager.",
+    "T5.2 OBJ|7": GAP + "Badge count added to the closing routine, 3 March 2031; first monthly return figure reported to the office manager, 7 April 2031; old badges replaced, 30 June 2031.",
+    "T11.1 DASH|5": "e.g. 00.0",
+    "T11.1 DASH|9": GAP + "Ask the office manager to name one person to clear the oldest visitor records by an agreed date, and report how many are left at the next monthly meeting.",
+    "T11.2 RV|8": GAP + "The depot tests its fire alarm each week but keeps no record of the tests, and the call points on the upper floor have not been tried since the refit, so nothing shows they work.",
+    "T11.2 RV|9": GAP + "Start a weekly test log that covers every call point, including the upper floor, and have the site manager sign it each month. Owner: the facilities lead, first review in May.",
+    "T11.2 NCR|5": GAP + "Of 20 first aid kits looked at across the depot, 6 held items past their use-by date and 3 had no check card. The monthly check sheet was blank for February and March.",
+    "T11.2 NCR|6": GAP + "The depot's own rule asks for every first aid kit to be checked monthly, but no check was carried out or recorded in February and March, and expired items stayed in use.",
+    "T12.2|4": GAP + "Raise an action to keep a signed record of each monthly fire alarm test from now on, with three months of entries in place before the next visit. Owner: the site manager, by 30 June.",
+    "T9.1 PHY|5": GAP + "Move the first aid kit from the locked store to the open kitchen wall and add a monthly check card, so anyone can reach it. Owner: the office manager, by the end of next month.",
+    "T3.2 PACK|6": GAP + "Nothing shows that the fire doors on the upper floor have been checked this year. Next: walk every fire door each month and sign a check sheet. Owner: the facilities lead, from May.",
+    "T4.1 PACK|6": GAP + "No one can say when the meeting room screens last had their software updated. Next: list each screen with its update date and check the list monthly. Owner: the office manager, by 1 June.",
+    "T4.2 PACK|6": GAP + "Visitors sign a paper book that no one reads back at closing time, so a missed sign-out goes unnoticed. Next: reception reviews the book daily. Owner: the reception lead, from Monday.",
+    "T5.2 PACK|6": GAP + "The backup generator has no record of a test run since it was fitted. Next: run it under load each month and file the result. Owner: the facilities lead, first run by the end of May.",
+    "T6.1 PACK|6": GAP + "Printed reports are left in the tray by the printer overnight and no one is asked to clear it. Next: add a closing check and record it weekly. Owner: the office manager, by 15 June.",
+    "T6.2 PACK|6": GAP + "The meeting room calendar shows bookings but nobody checks who used the room. Next: ask the host to confirm attendance after each booking. Owner: the reception lead, from next month.",
+    "T7.1 PACK|6": GAP + "Network cables in the comms cupboard carry no labels, so a fault takes hours to trace. Next: label each cable and keep a simple map beside the cupboard. Owner: the site technician, by July.",
+    "T7.2 PACK|6": GAP + "The last fire drill has no written record, so no one can show how long the floor took to clear. Next: time and record a drill twice a year. Owner: the facilities lead, first drill in June.",
+    "T8.1 PACK|6": GAP + "Spare desk keys are kept in an open drawer with no list of who has taken one. Next: move them to a locked box and keep a sign-out sheet. Owner: the office manager, by the end of April.",
+    "T8.2 PACK|6": GAP + "Loan laptops go out on trust and there is no list of who holds each one. Next: record every loan with a return date and chase late ones weekly. Owner: the service desk lead, from March.",
+    "T9.1 PACK|6": GAP + "Software licences are renewed by whoever notices the reminder, and one lapsed last spring. Next: list every renewal date with a named holder. Owner: the finance lead, by 30 April.",
+    "T9.2 PACK|6": GAP + "Temporary staff badges are printed but never collected when the contract ends. Next: add badge return to the leaving checklist and check it monthly. Owner: the reception lead, from June.",
+    "T10.1 PACK|6": GAP + "The locked bin for paper waste is often full, so printed sheets pile up beside it. Next: agree a weekly collection and record each one. Owner: the office services lead, by 1 May.",
+    "T10.2 PACK|6": GAP + "The visitor Wi-Fi password is written on a whiteboard and has not changed for over a year. Next: change it monthly and hand it out at reception. Owner: the site technician, from April.",
+}
+
 def clean(v) -> str:
     return desect(rename_group(str(v or "").strip()))
 
@@ -2085,6 +2128,7 @@ def main() -> None:
             if r[0] == "Messages":
                 r[1] = r[1].replace("Reminders and scripted task messages arrive", "Scripted task messages arrive")
 
+    d["placeholders"] = PLACEHOLDERS
     blob = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
     # T9.2: his workbook's wording says 40 findings and VUL-40; the desk gives 10 (owner, 4 Dec 2026). Every phrase is T9.2's alone.
     for old, new in [("VUL-40", "VUL-10"), ("the 40 sampled findings", "the 10 sampled findings"), ("40 findings sampled", "10 findings sampled"),

@@ -14,7 +14,7 @@ import { rowPicks } from "@/lib/desk/row-picks";
 import { gridKey, gridStatus, submitWhy } from "@/lib/desk/work";
 import { Toned } from "./ui";
 import { tierTone } from "@/lib/desk/cell-tone";
-import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, pinsWorked, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
+import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, pinsWorked, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, exampleFor, cellCopied, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
 import { useDoc, useDocs } from "./doc-text";
 import { WalkCard, WalkStep } from "./walk-card";
 import { NoteList } from "./step-text";
@@ -24,6 +24,8 @@ import { GlossText } from "./gloss-tip";
 import { ConfirmBar, asksBeforeLock } from "./confirm-lock";
 import { DateField } from "@/components/app/date-field";
 import { RMF, dmyToIso, folders, fileExts, fileNameOk, isDateRow, isoToDmy, receiptHash, rmfAt, rmfExpected, rmfKey, rmfMiss, same, submitCodes } from "@/lib/desk/forms";
+import { ExInput, ExTextarea } from "@/components/ui/example-field";
+import { COPIED_HINT, COPY_EXAMPLE, LOG_EXAMPLE } from "@/lib/desk/copied";
 
 /**
  * The row in hand: the design's indigo dot with its halo, before the row's ID. Named by aria-label, never by
@@ -77,11 +79,11 @@ export function GridWork({ taskId, toolKey, readOnly }: { taskId: string; toolKe
                   const v = fills[cell] ?? "";
                   return (
                     <td key={ci} className={`${REG_TD} p-0`}>
-                      <input
+                      <ExInput
                         value={v}
                         readOnly={readOnly}
                         onChange={(e) => set(cell, e.target.value)}
-                        placeholder={String(c || "fill in")}
+                        placeholder={String(c || "e.g. one value, as the source writes it")}
                         aria-label={`${h[ci] ?? "Cell"}, row ${ri + 1}`}
                         className={`block h-full min-h-[46px] w-full min-w-[110px] px-3.5 py-3 text-[13.5px] outline-none placeholder:italic placeholder:text-[#6B7280] focus:bg-white focus:shadow-[inset_0_0_0_2px_#4338CA] ${
                           v.trim() ? "bg-white text-[#111827]" : "bg-[#EEF0FF]/70"
@@ -140,11 +142,11 @@ export function CopyWork({ task, s, readOnly }: { task: Task; s: Step; readOnly:
     <div className="mt-3 grid gap-3">
       <label className="grid gap-1.5">
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3F4757]">Value(s) copied</span>
-        <textarea rows={3} readOnly={readOnly} value={progress.answers[key] ?? ""} onChange={(e) => set(key, e.target.value)} placeholder="Paste or type exactly what you copied." className={`${field} resize-y leading-[1.5]`} />
+        <ExTextarea rows={3} readOnly={readOnly} value={progress.answers[key] ?? ""} onChange={(e) => set(key, e.target.value)} placeholder={COPY_EXAMPLE} className={`${field} resize-y leading-[1.5]`} />
       </label>
       <label className="grid gap-1.5">
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3F4757]">Evidence ref — where it came from</span>
-        <input readOnly={readOnly} value={progress.answers[`${key}#ref`] ?? ""} onChange={(e) => set(`${key}#ref`, e.target.value)} placeholder="Document and section, e.g. SITL-ADD-16 Section 2" className={field} />
+        <ExInput readOnly={readOnly} value={progress.answers[`${key}#ref`] ?? ""} onChange={(e) => set(`${key}#ref`, e.target.value)} placeholder="e.g. ABC-DOC-000 Section 0" className={field} />
       </label>
     </div>
   );
@@ -175,7 +177,7 @@ export function LogWork({ task, s, readOnly }: { task: Task; s: Step; readOnly: 
       </label>
       <label className="grid gap-1.5">
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3F4757]">Note (optional)</span>
-        <input readOnly={readOnly} value={progress.answers[key] ?? ""} onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [key]: e.target.value } }))} placeholder="Anything worth recording, e.g. the seed the platform gave" className={field} />
+        <ExInput readOnly={readOnly} value={progress.answers[key] ?? ""} onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [key]: e.target.value } }))} placeholder={LOG_EXAMPLE} className={field} />
       </label>
     </div>
   );
@@ -244,7 +246,7 @@ export function RmfForm({ task, t, readOnly }: { task: Task; t: number; readOnly
                       {[...want, ...decoys].sort().map((w) => <option key={w} value={w}>{w}</option>)}
                     </select>
                   ) : (
-                    <input
+                    <ExInput
                       value={v}
                       readOnly={readOnly}
                       onChange={(e) => set(cell, e.target.value)}
@@ -310,13 +312,13 @@ export function SubmitWork({ task, s, readOnly }: { task: Task; s: Step; readOnl
         return (
           <div key={c} data-guide="file-name" className="grid gap-1.5">
             <label htmlFor={`fn-${key}-${c}`} className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#3F4757]">File name for {c} · saved in 02_Working</label>
-            <input
+            <ExInput
               id={`fn-${key}-${c}`}
               data-guide="file-name-input"
               readOnly={readOnly}
               value={v}
               onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [`${key}#${c}`]: e.target.value } }))}
-              placeholder="Type the file name"
+              placeholder={`e.g. M0000-00000_X0.0_ABC-DE_v1.${ext[0] ?? "docx"}`}
               aria-invalid={!!v.trim() && !ok}
               aria-describedby={`fp-${key}-${c}`}
               className={`${field} font-mono text-[13px]`}
@@ -921,7 +923,9 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                     const opts = c.opts === "step" ? s?.opt : typeof c.opts === "function" ? c.opts(desk, liveRow(reg, progress, task.id, ri), by, progress) : c.opts;
                     const rule = reg.cells?.[ci];
                     const dated = typeof c.date === "function" ? c.date(liveRow(reg, progress, task.id, ri)) : c.date;
-                    const off = !!rule && !!v.trim() && rule.fix(v, liveRow(reg, progress, task.id, ri), desk, ri, by) === null;
+                    const copied = !opts && !dated && cellCopied(desk, reg, ci, v);
+                    const off = copied || (!!rule && !!v.trim() && rule.fix(v, liveRow(reg, progress, task.id, ri), desk, ri, by) === null);
+                    const ex = opts || dated ? undefined : exampleFor(desk, reg, ci, s?.n);
                     return (
                       <td key={ci} className={`${td} p-0 ${c.pin && !phone && open.has(ci) ? "sticky right-0 z-[1] bg-white shadow-[-1px_0_0_#DDE1E8]" : ""}`}>
                         {opts && opts.some((o) => o.length > 40) ? (
@@ -963,11 +967,11 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                           </div>
                         ) : c.w ? (
                           // A long value (a sentence) wraps and the box grows with it, rather than clip.
-                          <textarea rows={1} value={v} onChange={(e) => set(cell, e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} onBlur={() => tidy(ri, ci)} placeholder="fill in" aria-label={label} aria-invalid={off} className={`${base} block resize-none leading-snug [field-sizing:content] placeholder:italic placeholder:text-[#6B7280]`} />
+                          <textarea rows={1} value={v} onChange={(e) => set(cell, e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} onBlur={() => tidy(ri, ci)} placeholder={ex ?? "e.g. a few words"} aria-label={label} aria-describedby={ex && `ex-${gk}-${ci}`} aria-invalid={off} className={`${base} block resize-none leading-snug [field-sizing:content] placeholder:italic placeholder:text-[#6B7280]`} />
                         ) : (
-                          <input value={v} onChange={(e) => set(cell, e.target.value)} onBlur={() => tidy(ri, ci)} placeholder="fill in" aria-label={label} aria-invalid={off} className={`${base} placeholder:italic placeholder:text-[#6B7280]`} />
+                          <input value={v} onChange={(e) => set(cell, e.target.value)} onBlur={() => tidy(ri, ci)} placeholder={ex ?? "e.g. a few words"} aria-label={label} aria-describedby={ex && `ex-${gk}-${ci}`} aria-invalid={off} className={`${base} placeholder:italic placeholder:text-[#6B7280]`} />
                         )}
-                        {off && <span className="block max-w-[260px] px-3 pb-1.5 text-[12px] leading-snug text-[#92400E]">{rule!.hint(liveRow(reg, progress, task.id, ri), desk, ri, by)}</span>}
+                        {off && <span className="block max-w-[260px] px-3 pb-1.5 text-[12px] leading-snug text-[#92400E]">{copied ? COPIED_HINT : rule!.hint(liveRow(reg, progress, task.id, ri), desk, ri, by)}</span>}
                         {/* A format-only cell (`kept`) that passes says so, and says what the check was: silence read as "not checked"
                             (tester report, 3 Dec 2026: T7.1 step 5, the gaps written in an evidence pack). */}
                         {!!rule?.kept && !opts && !dated && !!v.trim() && !off && <span data-written-ok className="block max-w-[260px] px-3 pb-1.5 text-[11.5px] leading-snug text-[#5B6474]"><span className="font-semibold text-[#166534]">Saved.</span> Checked for format only. It gets no mark and is kept with your hand-in.</span>}
@@ -1032,6 +1036,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
           })}
         </tbody>
       </table>
+      {[...open].map((ci) => <span key={ci} id={`ex-${gk}-${ci}`} hidden>{exampleFor(desk, reg, ci, s?.n)}</span>)}
       {cons && !flagged.length && (
         <p className="sticky left-0 px-3 py-4 text-center text-[13px] text-[#5B6474]">
           {progress.answers[`${stepKey(task.id, s!.n)}#checked`] ? "The last check flagged no row: nothing to fix." : "Click Check consistency, beside the table: the rows it flags are listed here, to fix."}
@@ -1373,7 +1378,7 @@ export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step;
                               <span className={`block pt-1.5 text-[12.5px] italic text-[#6B7280] ${m("max-[480px]:pt-0")}`} title="Not in the pack yet">Awaiting content: the platform does not have {l.col}.</span>
                             ) : editing ? (
                               <>
-                                <input value={v[`${i},${li}`] ?? ""} onChange={(e) => set(`${i},${li}`, e.target.value)} aria-label={`${l.l}`} aria-invalid={!!flags?.[li]} placeholder="copy word for word" className={input} />
+                                <ExInput value={v[`${i},${li}`] ?? ""} onChange={(e) => set(`${i},${li}`, e.target.value)} aria-label={`${l.l}`} aria-invalid={!!flags?.[li]} placeholder="e.g. one value, word for word" className={input} />
                                 {flags?.[li] && flag(flags[li]!)}
                               </>
                             ) : (
@@ -1385,14 +1390,14 @@ export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step;
                     </dl>
                   ) : editing ? (
                     <>
-                      <textarea
+                      <ExTextarea
                         rows={Math.max(5, list.length + 1)}
                         value={v[`${i},0`] ?? ""}
                         onChange={(e) => set(`${i},0`, e.target.value)}
                         aria-label={`Section ${sec.h}`}
                         aria-invalid={!!flags?.some(Boolean)}
                         data-first-ok={!!list[0]?.trim() && !!flags && !flags[0] ? "true" : undefined}
-                        placeholder="One item per line, word for word"
+                        placeholder={"e.g. First item, word for word\nSecond item on its own line"}
                         className={`${input} resize-y leading-[1.5]`}
                       />
                       {flags?.map((f, li) => f && <span key={li} className="block text-[12px] leading-snug text-[#92400E]">Line {li + 1}, “{list[li].trim()}”: {f}</span>)}
@@ -1405,7 +1410,7 @@ export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step;
                       <label className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-2 text-[13px] max-[480px]:grid-cols-1 max-[480px]:gap-0.5">
                         <span className="pt-1.5 font-semibold text-[#3F4757] max-[480px]:pt-0">Source:</span>
                         <span>
-                          <input data-guide="brief-source" value={v[`${i},src`] ?? ""} onChange={(e) => set(`${i},src`, e.target.value)} aria-label={`Source of section ${sec.h}`} aria-invalid={srcOff} placeholder={{ section: "document and section", document: "the document it came from", rule: "the rule it came from", page: "the reference page it came from" }[srcKind(sec.src!(desk))]} className={input} />
+                          <ExInput data-guide="brief-source" value={v[`${i},src`] ?? ""} onChange={(e) => set(`${i},src`, e.target.value)} aria-label={`Source of section ${sec.h}`} aria-invalid={srcOff} placeholder={{ section: "e.g. ABC-DOC-000 Section 0", document: "e.g. ABC-DOC-000", rule: "e.g. Rule R00", page: "e.g. Ref-Page name" }[srcKind(sec.src!(desk))]} className={input} />
                           {/* The format, never the line itself (owner, 24 Nov 2026): "Rule + rule number", with an example from another rule. */}
                           {srcOff && flag({
                             section: "Not quite. The format is: document code + the word Section + section number, and nothing else. For example: " + (/SITL-POL-006 Section 4/.test(sec.src!(desk)) ? "SITL-STD-001 Section 3." : "SITL-POL-006 Section 4."),
