@@ -31,9 +31,9 @@ const NAV_LINKS: [string, string][] = [
 export function Nav({ active, cta, over }: { active?: string; cta?: { href: string; label: string }; over?: boolean }) {
   return (
     <header className={`night !bg-transparent ${s.bar} ${over ? s.over : ""}`}>
-      <div className="relative mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4 px-[clamp(20px,5vw,80px)]">
+      <div className="relative mx-auto flex h-full max-w-[1280px] items-center justify-between gap-2 px-[clamp(20px,5vw,80px)]">
         <Logo large />
-        <div className="flex items-center gap-4 xl:gap-6">
+        <div className="flex items-center gap-2 sm:gap-4 xl:gap-6">
           <NavLinks links={NAV_LINKS} active={active} signIn={!WAITLIST_MODE && !cta} />
           {/* No mentor entry point on the public site: mentors go to /mentor directly. */}
           {!WAITLIST_MODE && !cta && (
@@ -41,7 +41,7 @@ export function Nav({ active, cta, over }: { active?: string; cta?: { href: stri
           )}
           {cta
             ? <Link href={cta.href} className={`${s.btn} ${s.light} ${s.small}`}>{cta.label}</Link>
-            : <AccountLink href={CTA_HREF} className={`${s.btn} ${s.light} ${s.small}`}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>}
+            : <AccountLink short href={CTA_HREF} className={`${s.btn} ${s.light} ${s.small}`}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>}
         </div>
       </div>
       <span aria-hidden className={s.progress} />

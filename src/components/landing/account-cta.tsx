@@ -14,9 +14,9 @@ const subscribe = (cb: () => void) => { const off = onTokenChange(cb); return ()
 export const useSignedIn = () => useSyncExternalStore(subscribe, () => !WAITLIST_MODE && !!getAccessToken(), () => false);
 
 /** A sign-up call to action that becomes "Open my dashboard" for a signed-in visitor. `children` is the signed-out label. */
-export function AccountLink({ href, className, children, icon }: { href: string; className: string; children: ReactNode; icon?: ReactNode }) {
+export function AccountLink({ href, className, children, icon, short }: { href: string; className: string; children: ReactNode; icon?: ReactNode; /** In the header: "Dashboard" on a phone, where the full label does not fit. */ short?: boolean }) {
   const signedIn = useSignedIn();
-  return <Link href={signedIn ? "/app" : href} className={className}>{signedIn ? "Open my dashboard" : children} {icon}</Link>;
+  return <Link href={signedIn ? "/app" : href} className={className}>{!signedIn ? children : short ? <><span className="max-sm:hidden">Open my dashboard</span><span className="sm:hidden">Dashboard</span></> : "Open my dashboard"} {icon}</Link>;
 }
 
 /** Renders its children only for a visitor who is not signed in (the header's Sign in link). */
