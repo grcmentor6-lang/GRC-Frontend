@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(`${web}/${p}`, "utf8");
 const HUMAN = /mentor-graded|human attested|AI[- ]graded|AI mentor grading|graded by an AI mentor|scored against a reviewed|assessors? samples?|by the assessor|reviewed (at|with) (checkpoint|the task|HC\d)|Assessor Notes/i;
 const files = [
   "src/app/page.tsx", "src/app/waitlist/page.tsx", "src/app/tracks/[slug]/page.tsx", "src/lib/billing.ts",
-  "src/components/landing/desk-demo.tsx", "src/components/landing/chrome.tsx",
+  "src/app/features/page.tsx", "src/app/features/content.ts", "src/app/universities/page.tsx", "src/components/landing/first-task.tsx", "src/components/landing/mentor-band.tsx", "src/components/landing/chrome.tsx",
   "src/components/desk/step-guides.ts", "src/components/desk/tool-modal.tsx", "src/components/desk/step-text.tsx", "src/lib/desk/registers.ts",
   "../backend/scripts/li101_written.json",
 ];
