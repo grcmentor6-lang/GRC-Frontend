@@ -51,8 +51,15 @@ export function TaskFile({ task, focus, onFocus, tab }: { task: Task; focus: num
   const [barOn, setBarOn] = useState(false);
   const wide = () => window.matchMedia("(min-width: 90rem)").matches;
 
+  // A task opens at its top, with its name in view (owner, 28 Dec 2026). Step 1 is open by default, and bringing it into
+  // view scrolled the name away. Only a later step asked for by a link, or one picked here, is scrolled to.
+  const at = useRef("");
   useEffect(() => {
-    document.getElementById(`act-${focus}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const was = at.current;
+    at.current = `${focus}|${tab}`;
+    if (was === at.current) return;
+    if (!was && focus <= 1) headingRef.current?.closest("main")?.scrollTo({ top: 0 });
+    else document.getElementById(`act-${focus}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [focus, tab]);
 
   return (
