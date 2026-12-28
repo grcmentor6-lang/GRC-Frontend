@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { MentorBand } from "@/components/landing/mentor-band";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -5,7 +6,11 @@ import { SectionHead } from "@/components/ui/primitives";
 import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { Faq, type FaqEntry } from "@/components/landing/faq";
 import { DeskDemo } from "@/components/landing/desk-demo";
-import { CTA_HREF, Nav, SiteFooter } from "@/components/landing/chrome";
+import { display } from "@/components/landing/display-font";
+import { HeroCard, HeroField } from "@/components/landing/hero-card";
+import { LandingNav } from "@/components/landing/landing-nav";
+import css from "@/components/landing/landing.module.css";
+import { CTA_HREF, SiteFooter } from "@/components/landing/chrome";
 import { GLOW, SOFT_TONES } from "@/lib/tones";
 import { WAITLIST_MODE } from "@/lib/flags";
 import { FOUNDATION_PRICE } from "@/lib/billing";
@@ -57,55 +62,52 @@ const FAQS: FaqEntry[] = [
 ];
 
 // ============ SECTIONS ============
+const WRAP = "mx-auto w-full max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] px-6";
+const HEADLINE = "Become a job-ready GRC professional through real work.";
+/** An item's place in the hero's opening sequence, read by the CSS as its delay. */
+const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
+
+// The hero (docs/site-redesign/PLAN.md): navy, in depth. One readable control stands in front of a field of control
+// cards (WebGL on a desktop with a mouse; two still cards otherwise). The words are the page's own, unchanged.
 function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0">
-        {/* faint grid texture for subtle depth */}
-        <div className="absolute inset-0 opacity-[0.5]" style={{ backgroundImage: "linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px", maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 75%)" }} />
-        <div className="absolute -top-24 left-1/3 w-[460px] h-[460px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.18), transparent 70%)" }} />
-        <div className="absolute top-10 right-10 w-[380px] h-[380px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(124,58,237,0.14), transparent 70%)" }} />
-        <div className="absolute -bottom-10 left-10 w-[320px] h-[320px] rounded-full blur-3xl" style={{ background: "radial-gradient(circle, rgba(16,185,129,0.10), transparent 70%)" }} />
-      </div>
-      <div className="relative max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 pt-14 md:pt-20 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
+    <section className={`${css.hero} flex flex-col`}>
+      <HeroField />
+      <div aria-hidden className={css.heroShade} />
+      <div className={`${WRAP} relative grid flex-1 gap-12 pb-10 pt-12 md:pt-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,450px)] lg:items-center lg:gap-14 lg:pb-8 lg:pt-10`}>
         <div>
-        <div className="inline-flex items-center gap-2 px-3 h-7 rounded-full bg-white ring-1 ring-slate-200/70 text-[12px] font-medium text-slate-600 tracking-tight">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Hands-on GRC experience
-        </div>
-        <h1 className="mt-5 text-[40px] md:text-[56px] font-semibold tracking-[-0.035em] text-slate-900 leading-[1.04]" style={{ textWrap: "balance" }}>
-          Become a job-ready <span className="text-indigo-600">GRC professional</span> through real work.
-        </h1>
-        <p className="mt-5 text-[16px] md:text-[17px] text-slate-500 leading-relaxed tracking-tight max-w-xl" style={{ textWrap: "pretty" }}>
-          Gain practical GRC experience from anywhere in the world by working real tasks for simulated organisations, each checked automatically against an answer key. Learn with the support of human and AI mentors, and develop skills aligned to industry standards and mapped to the roles you are aiming for.
-        </p>
-        <div className="mt-7 flex items-center gap-3 flex-wrap">
-          <Link href={CTA_HREF} className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-indigo-600 text-white text-[14px] font-semibold tracking-tight no-underline hover:bg-indigo-700 transition-colors shadow-[0_8px_24px_-8px_rgba(79,70,229,0.7)]">
-            {WAITLIST_MODE ? "Enrol now" : "Start GRC 101"} <Icon name="arrowRight" size={15} />
-          </Link>
-          <a href="#tracks" className="focus-ring inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-white ring-1 ring-slate-200/70 text-slate-700 text-[14px] font-semibold tracking-tight no-underline hover:bg-slate-50 transition-colors">
-            Explore tracks
-          </a>
-        </div>
-        {/* What GRC 101 leads to, where the counts used to sit (owner, 16 Nov 2026). The Lead Implementer topics are the
-            desk's own LI-01 to LI-18 extension steps; the certificate itself is an exam body's, and the card says so. */}
-        <div className="mt-9 max-w-xl rounded-2xl bg-white ring-1 ring-indigo-200 shadow-[0_18px_40px_-24px_rgba(79,70,229,0.55)] overflow-hidden">
-          <div className="flex items-start gap-4 p-4 md:p-5">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-indigo-600 text-white shadow-[0_8px_18px_-8px_rgba(79,70,229,0.8)]">
-              <Icon name="ribbon" size={22} />
-            </span>
-            <div className="min-w-0">
-              <div className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-indigo-600">GRC 101 prepares you for</div>
-              <div className="mt-0.5 text-[19px] md:text-[21px] font-semibold tracking-[-0.02em] text-slate-900 leading-snug">ISO/IEC 27001 Lead Implementer</div>
-              <p className="mt-1.5 text-[13.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
-                Lead Implementer topics are worked inside the tasks: ISMS scope, risk assessment and treatment, the Statement of Applicability, internal audit and certification readiness.
-              </p>
-            </div>
-          </div>
-          <div className="border-t border-indigo-100 bg-indigo-50/60 px-4 md:px-5 py-2 text-[12px] text-slate-500 tracking-tight">
-            Practice for the role and its exam. The certificate itself is awarded by an accredited exam body.
+          <h1 className={`${css.display} text-[clamp(36px,3.7vw,54px)] font-bold leading-[1.04] tracking-[-0.03em] text-white`} style={{ textWrap: "balance" }}>
+            {HEADLINE.split(" ").map((w, i) => <Fragment key={i}>{i > 0 && " "}<span className={css.word} style={at(i)}>{w}</span></Fragment>)}
+          </h1>
+          <p style={{ textWrap: "pretty", ...at(9) }} className={`${css.word} mt-7 !block max-w-[54ch] text-[17px] leading-[1.6] text-[#c0cce4] md:text-[18px]`}>
+            Gain practical GRC experience from anywhere in the world by working real tasks for simulated organisations, each checked automatically against an answer key. Learn with the support of human and AI mentors, and develop skills aligned to industry standards and mapped to the roles you are aiming for.
+          </p>
+          <div style={at(11)} className={`${css.word} mt-9 !flex flex-wrap items-center gap-3`}>
+            <Link href={CTA_HREF} className={css.cta}>{WAITLIST_MODE ? "Enrol now" : "Start GRC 101"}</Link>
+            <Link href="/#tracks" className={css.ghost}>Explore tracks</Link>
           </div>
         </div>
+        <div className="lg:pr-4"><HeroCard /></div>
+      </div>
+      {/* What GRC 101 leads to (owner, 16 Nov 2026), under the control, on the right: the bottom-left corner is where
+          the cookie notice opens. The certificate itself is an exam body's, and the line says so. */}
+      <div className={`${WRAP} relative grid pb-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,450px)] lg:gap-14`}>
+        <div className="grid gap-y-2 border-t border-[#263a66] pt-5 text-[14px] leading-[1.6] text-[#b4c1dc] lg:col-start-2">
+          <p><span className="font-medium text-white">GRC 101 prepares you for ISO/IEC 27001 Lead Implementer.</span> Its topics are worked inside the tasks: ISMS scope, risk assessment and treatment, the Statement of Applicability, internal audit and certification readiness.</p>
+          <p>Practice for the role and its exam. The certificate itself is awarded by an accredited exam body.</p>
         </div>
+      </div>
+    </section>
+  );
+}
+
+// ponytail: the Working Desk animation keeps its place on the page under the new hero until the landing page's
+// Working Desk section is built (PLAN.md, step 2); it moves into that section then.
+function DeskNow() {
+  return (
+    <section className="bg-[#FAFAF7]">
+      <div className={`${WRAP} grid items-center gap-10 py-14 lg:grid-cols-[1fr_1.05fr]`}>
+        <SectionHead center={false} sub="Task F1.1, the first task, played out the way a new mentee meets it.">Where the work happens</SectionHead>
         <DeskDemo />
       </div>
     </section>
@@ -267,7 +269,7 @@ function Tracks() {
 // a ribbon above the nav, and a band between the tracks and the FAQ.
 function UniversityRibbon() {
   return (
-    <Link href="/universities" className="group block bg-[#1e1b3a] text-white no-underline">
+    <Link href="/universities" className="group block bg-[#0b1530] text-white no-underline">
       <div className="max-w-[1140px] 2xl:max-w-[1500px] 3xl:max-w-[1760px] mx-auto px-6 min-h-10 py-2 flex items-center justify-center gap-2.5 text-[13px] tracking-tight">
         <span className="shrink-0 rounded bg-emerald-400 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-950">Universities</span>
         <span className="text-indigo-100"><span className="font-semibold text-white">Bring GRC 101 to your campus.</span><span className="hidden sm:inline"> A 12-week cohort for your students, at no cost to the university.</span></span>
@@ -377,10 +379,11 @@ function CtaFooter() {
 
 export default function LandingPage() {
   return (
-    <div className="site-zoom min-h-screen bg-[#FAFAF7]">
+    <div className={`site-zoom ${css.root} ${display.variable} min-h-screen bg-[#FAFAF7]`}>
       <UniversityRibbon />
-      <Nav active="/" />
+      <LandingNav />
       <Hero />
+      <DeskNow />
       <Inception />
       <Frameworks />
       <Industries />

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useReducedMotion, useMotionValue, animate } from "framer-motion";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { Card, Bar, Ring } from "@/components/ui/primitives";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Card } from "@/components/ui/primitives";
+import { BandFact, Block, Leaf, PageBand, btnBand } from "@/components/app/page-band";
+import { CountUp } from "@/components/app/count-up";
+import { Icon } from "@/components/ui/icon";
 import { Reveal, Stagger, StaggerItem } from "@/components/ui/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { catalog, type Program } from "@/lib/catalog";
@@ -27,38 +28,40 @@ import { dueDate, fmtDay } from "@/lib/desk/model";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
 import { MentorSessions } from "@/components/app/mentor-sessions";
 
-/** Counts a number up from 0 on mount (respects reduced motion). */
-function CountUp({ value }: { value: number }) {
-  const reduce = useReducedMotion();
-  const mv = useMotionValue(0);
-  const [display, setDisplay] = useState("0");
-  useEffect(() => {
-    const controls = animate(mv, value, {
-      duration: reduce ? 0 : 0.9,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (v) => setDisplay(v.toFixed(0)),
-    });
-    return () => controls.stop();
-  }, [value, reduce, mv]);
-  return <>{display}</>;
+/**
+ * The task in hand, on the band: its steps as a pile of sheets, the nearest one the step to do next. A done step's
+ * sheet is green, the one in hand steel, the rest paper. With nothing to show yet the pile is drawn blank.
+ */
+const dueInk = (t: { state: string }) => (t.state === "submitted" ? "text-emerald-700" : t.state === "overdue" ? "text-rose-700" : "text-slate-600");
+
+/** A task's steps at a glance: one square a step, filled for each one done. */
+function StepSquares({ done, steps }: { done: number; steps: number }) {
+  return (
+    <span aria-hidden className="flex gap-[3px]">
+      {Array.from({ length: steps }, (_, i) => <span key={i} className={`h-2 w-2 rounded-[2px] ${i < done ? "bg-emerald-600" : "bg-slate-200"}`} />)}
+    </span>
+  );
 }
 
-function Stat({ icon, tone, value, sub, label }: { icon: IconName; tone: string; value: string | number; sub?: string; label: string }) {
-  const tones: Record<string, string> = {
-    indigo: "bg-indigo-50 text-indigo-600 ring-indigo-100", emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-    rose: "bg-rose-50 text-rose-600 ring-rose-100", amber: "bg-amber-50 text-amber-700 ring-amber-100",
-  };
+function TaskPile({ steps, done, at }: { steps: number; done: (n: number) => boolean; at: number }) {
+  const n = Math.max(1, Math.min(steps || 6, 12));
+  const gap = Math.min(22, 190 / n);
   return (
-    <Card className="flex items-center gap-4">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ring-1 ${tones[tone]}`}><Icon name={icon} size={19} /></div>
-      <div className="min-w-0">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{typeof value === "number" ? <CountUp value={value} /> : value}</span>
-          {sub && <span className="text-[12px] text-slate-500 font-medium">{sub}</span>}
-        </div>
-        <div className="text-[12px] text-slate-500 tracking-tight truncate">{label}</div>
-      </div>
-    </Card>
+    <>
+      <Block x={6} z={-20} w={300} h={8} d={150} tone="blank" />
+      {Array.from({ length: n }, (_, k) => {
+        const step = k + 1;
+        const tone = !steps ? "blank" : done(step) ? "green" : step === at ? "steel" : "light";
+        return (
+          <Leaf key={step} x={18 + (n - 1 - k) * gap} z={-70 + (n - 1 - k) * 9} y={8} w={96} h={126} tone={tone} i={n - 1 - k} lean={-6}>
+            <span className="flex h-full flex-col gap-[7px] p-2.5">
+              <span className="font-mono text-[11px] font-semibold leading-none">{steps ? step : ""}</span>
+              {[70, 92, 58, 80].map((w) => <span key={w} className="h-[5px] rounded-sm bg-current opacity-25" style={{ width: `${w}%` }} />)}
+            </span>
+          </Leaf>
+        );
+      })}
+    </>
   );
 }
 
@@ -176,15 +179,12 @@ export default function DashboardPage() {
   const pctTasks = counts?.tasks ? Math.round((counts.tasksSubmitted / counts.tasks) * 100) : 0;
 
   if (!locked && state === "loading") {
+    // Shaped like the page: the band, then the rows under it.
     return (
-      <div className="page-shell space-y-4 animate-pulse">
-        <div className="h-[220px] rounded-2xl bg-gradient-to-br from-indigo-100 to-violet-100" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Skeleton className="h-[76px] rounded-2xl" />
-          <Skeleton className="h-[76px] rounded-2xl" />
-          <Skeleton className="h-[76px] rounded-2xl" />
-        </div>
-        <Skeleton className="h-[230px] rounded-2xl" />
+      <div className="page-shell space-y-5" aria-busy="true" aria-label="Loading your dashboard">
+        <div className="stage h-[252px] rounded-xl" />
+        <Skeleton className="h-[96px] rounded-xl" />
+        <Skeleton className="h-[188px] rounded-xl" />
       </div>
     );
   }
@@ -208,168 +208,173 @@ export default function DashboardPage() {
     headline = <>Every open task is submitted. Week {waiting.week} opens {fmtDay(dueDate(start, (waiting.week - 1) * 7))}.</>;
   }
 
-  return (
-    <div className="page-shell space-y-4">
-      <Reveal>
-      <div data-tour="dash-hero" className="bg-brand-gradient relative overflow-hidden rounded-2xl text-white p-5 shadow-[0_12px_40px_-16px_rgba(79,70,229,0.55)]">
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
-        <div className="pointer-events-none absolute -top-16 -right-10 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
+  const stepDone = (n: number) => !!next && !!progress.done[`${next.task.id}-${n}`];
+  const row = "flex items-center justify-between gap-4 px-4 py-3.5";
+  // The week the learner is working in, and its tasks, from the same plan the desk and the Calendar read.
+  const weekNow = next?.task.week ?? 0;
+  const thisWeek = plan.filter((t) => t.week === weekNow);
 
-        <div className="relative flex items-center justify-between gap-3 mb-4 flex-wrap">
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="flex items-center gap-2">
-              <span className={`w-1.5 h-1.5 rounded-full ${locked ? "bg-amber-300" : "bg-emerald-300"}`} />
-              <span className="text-[11px] font-medium tracking-[0.1em] uppercase text-indigo-100">{locked ? `${program?.code ?? "Track"} · locked` : started ? "Pick up where you left off" : "Not started yet"}</span>
+  return (
+    <div className="page-shell space-y-5">
+      <PageBand
+        data-tour="dash-hero"
+        title={<>Good to see you, {first}.</>}
+        top={
+          <>
+            <span className="flex items-center gap-2 text-[13px] text-[var(--stage-muted)]">
+              <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${locked ? "bg-amber-300" : "bg-emerald-300"}`} />
+              {locked ? `${program?.code ?? "Track"}, locked` : started ? "Pick up where you left off" : "Not started yet"}
             </span>
             <AccessChip variant="dark" />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={startWelcomeTour}
-              // Its own colour (owner, 11 Nov 2026): the see-through white sank into the banner beside the tabs.
-              className="focus-ring inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-amber-50 ring-1 ring-amber-200 text-amber-900 shadow-[0_6px_16px_-10px_rgba(120,53,15,0.45)] hover:bg-amber-100 text-[12.5px] font-semibold tracking-tight transition-colors cursor-pointer"
-            >
-              <Icon name="help" size={14} /> Guide
-            </button>
-            {programs.length > 0 && <ProgramTabs programs={programs} value={programId} onChange={setProgramId} variant="dark" />}
-          </div>
-        </div>
-
-        <div className="relative flex flex-col lg:flex-row lg:items-stretch gap-4">
-          <div className="flex-1 min-w-0 lg:self-center">
-            <h1 className="text-[24px] md:text-[27px] font-semibold tracking-[-0.02em] leading-tight">Good to see you, {first}.</h1>
-            <p className="text-[13.5px] text-indigo-100/90 mt-1 mb-3 tracking-tight max-w-xl">{headline}</p>
-            <div className="flex flex-wrap items-center gap-3">
-              {cta && (
-                <Link href={cta.href} className="focus-ring inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white text-indigo-700 text-[13px] font-semibold tracking-tight no-underline hover:bg-indigo-50 transition-colors shadow-sm">
-                  <Icon name="play" size={13} /> {cta.label}
-                </Link>
-              )}
-              {!locked && state === "failed" && (
-                <button onClick={retry} className="focus-ring inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white text-indigo-700 text-[13px] font-semibold tracking-tight">Try again</button>
-              )}
-              {!locked && !started && !noStart && firstWeek && (
-                <Link href="/app/desk#W0" className="focus-ring inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white/10 ring-1 ring-white/20 text-[12.5px] font-medium tracking-tight no-underline text-white hover:bg-white/15">
-                  New here? Week 0 warm-up, about 60 to 90 min, optional
-                </Link>
-              )}
-              {!locked && next && !noStart && (
-                <span className="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white/10 ring-1 ring-white/20 text-[12.5px] font-medium tracking-tight">
-                  {next.task.stepsDone} of {next.task.steps} steps · {dueText(next.task)}
-                </span>
+            {programs.length > 0 && <span className="sm:ml-auto"><ProgramTabs programs={programs} value={programId} onChange={setProgramId} variant="dark" /></span>}
+          </>
+        }
+        facts={
+          !locked && counts ? (
+            <div data-tour="dash-stats" className="contents">
+              <BandFact label="Steps done" value={<CountUp value={counts.stepsDone} />} of={counts.steps} />
+              <BandFact label="Decisions made" value={<CountUp value={counts.decisionsDone} />} of={counts.decisions} />
+              <BandFact label="Tasks submitted" value={<CountUp value={counts.tasksSubmitted} />} of={counts.tasks} />
+              {noStart ? (
+                <BandFact label="Due dates start when you pick your start date" value="None yet" />
+              ) : dueNext ? (
+                <BandFact tone={dueNext.state === "overdue" ? "rose" : "plain"} label={`${dueNext.state === "not-reached" ? "Next task, planned for" : "Next task due"} ${fmtDay(dueNext.due)}`} value={dueNext.id} />
+              ) : (
+                <BandFact tone="green" label="Nothing open is due" value="Clear" />
               )}
             </div>
-          </div>
-          {!locked && !noStart && state === "ready" && user?.mentorSessions && <MentorSessions />}
-          {!locked && counts && !(firstWeek && !started) && (
-            <div className="shrink-0 lg:w-[170px]">
-              <div className="h-full rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur-sm p-4 flex lg:flex-col items-center lg:justify-center lg:text-center gap-3">
-                <Ring pct={pctTasks} size={64} stroke={8}>
-                  <span className="text-[13px] font-semibold text-white">{pctTasks}%</span>
-                </Ring>
-                <div>
-                  <div className="text-[12px] font-medium tracking-tight">Tasks submitted</div>
-                  <div className="text-[11px] text-indigo-100/85 mt-0.5 tabular-nums">{counts.tasksSubmitted} of {counts.tasks}</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-      </Reveal>
+          ) : undefined
+        }
+        action={
+          <>
+            {cta && <Link href={cta.href} className="btn-stage max-sm:!px-3 max-sm:!text-[15px]">{cta.label}</Link>}
+            {!locked && state === "failed" && <button onClick={retry} className="btn-stage">Try again</button>}
+            {!locked && !started && !noStart && firstWeek && <Link href="/app/desk#W0" className={btnBand} title="About 60 to 90 minutes, optional">Week 0 warm-up</Link>}
+            <button onClick={startWelcomeTour} className={btnBand}><Icon name="help" size={16} /> Guide</button>
+          </>
+        }
+        object={locked ? undefined : <TaskPile steps={next?.task.steps ?? 0} done={stepDone} at={next?.n ?? 0} />}
+      >
+        <p>{headline}</p>
+        {!locked && next && !noStart && <p className="mt-1 text-[var(--stage-muted)]">{next.task.stepsDone} of {next.task.steps} steps done, {dueText(next.task).toLowerCase()}.</p>}
+      </PageBand>
 
-      <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200 empty:hidden"><AccessBanner /></div>
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white empty:hidden"><AccessBanner /></div>
 
       {/* Two or more weeks behind the calendar: a new plan is offered here and on the desk, in place of red. */}
       {!locked && desk && !noStart && state === "ready" && (
-        <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200 empty:hidden">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white empty:hidden">
           <CatchUpCard desk={desk} progress={progress} start={start} accessEnd={user?.accessExpiresOn} />
         </div>
       )}
 
-      {!locked && counts && (
-        <Reveal delay={0.08}>
-        <div data-tour="dash-stats" className={`grid grid-cols-1 sm:grid-cols-2 ${liModules.length > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-3`}>
-          <Stat icon="checkSquare" tone="indigo" value={counts.stepsDone} sub={`/ ${counts.steps}`} label="Steps done" />
-          <Stat icon="bullseye" tone="emerald" value={counts.decisionsDone} sub={`/ ${counts.decisions}`} label="Decisions made" />
-          {noStart ? (
-            <Stat icon="calendar" tone="amber" value="—" label="Due dates start when you pick your start date" />
-          ) : dueNext ? (
-            <Stat icon="calendar" tone={dueNext.state === "overdue" ? "rose" : "amber"} value={dueNext.id} sub={dueText(dueNext)} label={`${dueNext.state === "not-reached" ? "Next task · planned for" : "Next task due ·"} ${fmtDay(dueNext.due)}`} />
-          ) : (
-            <Stat icon="calendar" tone="emerald" value="—" label="Nothing open is due" />
-          )}
-          {liModules.length > 0 && (
-            <Link href="/app/certification" className="focus-ring rounded-2xl no-underline transition-transform hover:-translate-y-0.5" title="Your ISO/IEC 27001 Lead Implementer syllabus path. Practice for the role: the accredited certificate comes from an exam body, not from grcmentor">
-              <Stat icon="ribbon" tone="indigo" value={liModules.filter(Boolean).length} sub={`/ ${liModules.length}`} label="Lead Implementer modules · ISO/IEC 27001" />
-            </Link>
-          )}
-        </div>
-        </Reveal>
+      {!locked && !noStart && state === "ready" && user?.mentorSessions && (
+        <div className="rounded-xl bg-[var(--stage-raise)] p-3 text-white"><MentorSessions /></div>
       )}
 
-      {locked && trackPreview &&<TrackPreviewSection key={programId} preview={trackPreview} code={program?.code} />}
+      {locked && trackPreview && <TrackPreviewSection key={programId} preview={trackPreview} code={program?.code} />}
 
       {!locked && (
-      <Reveal delay={0.16}>
-      <div className="space-y-5">
-        <div data-tour="dash-orgs">
-        <Card>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900">Your organisations</h2>
-            <span className="text-[11.5px] text-slate-500 font-medium">Click one for its full profile</span>
-          </div>
-          <DashboardOrgs />
-        </Card>
-        </div>
-
-        {counts && (
-          <div data-tour="dash-grid">
-          <Card>
-            <h2 className="text-[14px] font-semibold tracking-tight text-slate-900 mb-3.5">Progress overview</h2>
-            <div className="space-y-3.5">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <Link href="/app/badges" className="text-[12.5px] text-slate-600 tracking-tight no-underline hover:text-slate-900">Method badges earned</Link>
-                  <span className="text-[12px] font-semibold text-slate-900 tabular-nums">{methodBadges ? `${methodBadges.earned} / ${methodBadges.total}` : "—"}</span>
-                </div>
-                <Bar pct={methodBadges ? (methodBadges.earned / methodBadges.total) * 100 : 0} tone="amber" />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-5 gap-y-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+          <div className="min-w-0 space-y-7">
+          {thisWeek.length > 0 && (
+            <section aria-labelledby="dash-week-h">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 id="dash-week-h" className="m-0 text-[18px] font-semibold tracking-[-0.01em] text-slate-900">Week {weekNow} tasks</h2>
+                <Link href="/app/calendar" className="focus-ring rounded-sm text-[14px] font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-[3px] hover:decoration-indigo-700">Calendar</Link>
               </div>
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <Link href="/app/submissions" className="text-[12.5px] text-slate-600 tracking-tight no-underline hover:text-slate-900">Average automated score</Link>
-                  <span className="text-[12px] font-semibold text-slate-900 tabular-nums">{avgScore !== null ? `${avgScore} / 100` : scores ? "None released yet" : "—"}</span>
-                </div>
-                <Bar pct={avgScore ?? 0} tone="emerald" />
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <Link href="/app/submissions" className="text-[12.5px] text-slate-600 tracking-tight no-underline hover:text-slate-900">Tasks submitted</Link>
-                  <span className="text-[12px] font-semibold text-slate-900 tabular-nums">{counts.tasksSubmitted} / {counts.tasks}</span>
-                </div>
-                <Bar pct={pctTasks} tone="indigo" />
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[12.5px] text-slate-600 tracking-tight">Steps done</span>
-                  <span className="text-[12px] font-semibold text-slate-900 tabular-nums">{counts.stepsDone} / {counts.steps}</span>
-                </div>
-                <Bar pct={counts.steps ? (counts.stepsDone / counts.steps) * 100 : 0} tone="emerald" />
-              </div>
+              <ul className="m-0 list-none divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white p-0">
+                {thisWeek.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/app/desk#${t.id}`} className="row-link focus-ring flex items-center gap-4 px-4 py-3 no-underline">
+                      <span className="w-[46px] shrink-0 rounded-md border border-slate-200 bg-slate-50 py-0.5 text-center font-mono text-[13px] font-medium text-slate-700">{t.id}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-medium text-slate-900">{t.title}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <StepSquares done={t.stepsDone} steps={t.steps} />
+                          <span className="whitespace-nowrap font-mono text-[13px] tabular-nums text-slate-600">{t.stepsDone} / {t.steps}</span>
+                          <span className={`whitespace-nowrap text-[13px] sm:hidden ${dueInk(t)}`}>{dueText(t)}</span>
+                        </span>
+                      </span>
+                      <span className={`shrink-0 text-right text-[13px] max-sm:hidden ${dueInk(t)}`}>{dueText(t)}</span>
+                      <Icon name="chevronRight" size={16} className="row-go shrink-0 text-slate-400" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section data-tour="dash-orgs" aria-labelledby="dash-orgs-h">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 id="dash-orgs-h" className="m-0 text-[18px] font-semibold tracking-[-0.01em] text-slate-900">Your organisations</h2>
+              <span className="text-[13px] text-slate-500">Open one for its full profile</span>
             </div>
-            {!started && (
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-[11.5px] text-slate-500">
-                <Icon name="info" size={13} className="text-slate-400 shrink-0" /> Nothing done on the desk yet. These fill in as you complete steps there.
-              </div>
-            )}
-          </Card>
+            <DashboardOrgs />
+          </section>
           </div>
-        )}
-      </div>
-      </Reveal>
+
+          <div className="min-w-0 space-y-7">
+          {plan.length > 0 && desk && (
+            <section aria-labelledby="dash-plan-h">
+              <h2 id="dash-plan-h" className="m-0 mb-3 text-[18px] font-semibold tracking-[-0.01em] text-slate-900">The {desk.weeks.length} weeks</h2>
+              {/* One cell a week, one square a task: green submitted, steel in hand, grey not reached. Words under it say the same. */}
+              <ol className="m-0 grid list-none grid-cols-6 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 p-0">
+                {desk.weeks.map((w) => {
+                  const tasks = plan.filter((t) => t.week === w.n);
+                  const here = w.n === weekNow;
+                  return (
+                    <li key={w.n} className={`flex min-h-[62px] flex-col justify-between gap-2 px-2.5 py-2 ${here ? "bg-indigo-50" : "bg-white"}`}>
+                      <span className={`font-mono text-[13px] tabular-nums ${here ? "font-semibold text-indigo-800" : "text-slate-600"}`}>W{w.n}</span>
+                      <span className="flex flex-wrap gap-1" aria-label={`${tasks.filter((t) => t.state === "submitted").length} of ${tasks.length} tasks submitted`}>
+                        {tasks.map((t) => <span key={t.id} title={t.id} className={`h-2.5 w-2.5 rounded-[2px] ${t.state === "submitted" ? "bg-emerald-600" : t.stepsDone > 0 || t.id === next?.task.id ? "bg-[var(--accent)]" : "bg-slate-200"}`} />)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="m-0 mt-2 text-[13px] text-slate-600">One square a task. Green is submitted, blue is the one in hand.</p>
+            </section>
+          )}
+          {counts && (
+            <section data-tour="dash-grid" aria-labelledby="dash-record-h" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <h2 id="dash-record-h" className="m-0 border-b border-slate-100 px-4 py-3.5 text-[18px] font-semibold tracking-[-0.01em] text-slate-900">Your record so far</h2>
+              <ul className="m-0 list-none divide-y divide-slate-100 p-0 text-[15px]">
+                <li>
+                  <Link href="/app/badges" className={`row-link focus-ring ${row} text-slate-700 no-underline`}>
+                    <span>Method badges earned</span>
+                    <span className="flex items-center gap-2 font-mono text-[14px] font-medium tabular-nums text-slate-900">{methodBadges ? `${methodBadges.earned} / ${methodBadges.total}` : "None yet"}<Icon name="chevronRight" size={15} className="row-go text-slate-400" /></span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/app/submissions" className={`row-link focus-ring ${row} text-slate-700 no-underline`}>
+                    <span>Average automated score</span>
+                    <span className="flex items-center gap-2 font-mono text-[14px] font-medium tabular-nums text-slate-900">{avgScore !== null ? `${avgScore} / 100` : "None released yet"}<Icon name="chevronRight" size={15} className="row-go text-slate-400" /></span>
+                  </Link>
+                </li>
+                {liModules.length > 0 && (
+                  <li>
+                    <Link href="/app/certification" title="Your ISO/IEC 27001 Lead Implementer syllabus path. Practice for the role: the accredited certificate comes from an exam body, not from grcmentor" className={`row-link focus-ring ${row} text-slate-700 no-underline`}>
+                      <span>Lead Implementer modules, ISO/IEC 27001</span>
+                      <span className="flex items-center gap-2 font-mono text-[14px] font-medium tabular-nums text-slate-900">{liModules.filter(Boolean).length} / {liModules.length}<Icon name="chevronRight" size={15} className="row-go text-slate-400" /></span>
+                    </Link>
+                  </li>
+                )}
+                <li className={`${row} text-slate-700`}>
+                  <span>Programme</span>
+                  <span className="flex min-w-0 flex-1 items-center justify-end gap-3">
+                    <span className="h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-slate-100"><span className="draw-once block h-full rounded-full bg-[var(--accent)]" style={{ width: `${pctTasks}%` }} /></span>
+                    <span className="w-[52px] text-right font-mono text-[14px] font-medium tabular-nums text-slate-900">{pctTasks}%</span>
+                  </span>
+                </li>
+              </ul>
+              {!started && <p className="m-0 border-t border-slate-100 bg-slate-50 px-4 py-3 text-[13px] text-slate-600">Nothing done on the desk yet. These fill in as you complete steps there.</p>}
+            </section>
+          )}
+          </div>
+        </div>
       )}
 
-      <div className="text-center text-[11px] text-slate-500 pt-2 pb-4">grcmentor · {program?.title ?? "GRC 101 · Foundations"}</div>
+      <p className="m-0 pb-4 pt-1 text-center text-[13px] text-slate-500">grcmentor, {program?.title ?? "GRC 101 Foundations"}</p>
     </div>
   );
 }

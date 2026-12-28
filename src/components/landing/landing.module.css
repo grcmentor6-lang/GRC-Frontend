@@ -1,0 +1,292 @@
+/* The landing page's own surface (docs/site-redesign/PLAN.md). Everything here is scoped to the public pages that use
+   it: the navy hero, the bar, and the motion. One curve; interface changes stay under 300ms, and the larger scene moves
+   (a card swinging in from the field) take longer because they travel further. */
+
+.root {
+  --ld-bg: #101c3a; /* deep navy: the stage's hue, a step deeper for a full-width ground */
+  --ld-hair: #263a66;
+  --ld-muted: #a4b3d2;
+  --ld-text: #dfe6f5;
+  --ld-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* The page is drawn with CSS zoom twice on desktop: the root's --app-zoom, then .site-zoom on the public pages
+     (globals.css). --ld-zoom is their product, so a viewport height can be divided back out. */
+  --ld-zoom: 1;
+  --ld-vh: calc(100vh / var(--ld-zoom));
+  --ld-nav: 80px;
+  overflow-x: clip; /* things turning in depth swing past the page's edge; clip, so nothing becomes a scroll container */
+}
+@media screen and (min-width: 64rem) {
+  .root {
+    --ld-zoom: 0.972;
+  }
+}
+@media screen and (min-width: 80rem) {
+  .root {
+    --ld-zoom: 0.95;
+  }
+}
+@media screen and (min-width: 96rem) {
+  .root {
+    --ld-zoom: 0.9855;
+  }
+}
+.root ::selection {
+  background: #1f6fb2;
+  color: #fff;
+}
+
+.display {
+  font-family: var(--font-display), var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  font-stretch: 112%;
+}
+
+/* ---------------------------------------------------------------- buttons */
+.cta,
+.ghost {
+  display: inline-flex;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 0 22px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 150ms var(--ld-ease), border-color 150ms var(--ld-ease), transform 150ms var(--ld-ease);
+}
+.cta {
+  position: relative;
+  overflow: hidden;
+  background: #1f6fb2;
+  color: #fff;
+}
+/* a light that crosses the button when it is pointed at */
+.cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.26) 50%, transparent 65%);
+  transform: translateX(-101%);
+}
+.ghost {
+  border: 1px solid #3d5890;
+  color: #fff;
+}
+.cta:active,
+.ghost:active {
+  transform: scale(0.97);
+}
+.cta:focus-visible,
+.ghost:focus-visible,
+.navlink:focus-visible {
+  outline: 2px solid #9cc3e8;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover {
+    background: #2a7fc6;
+  }
+  .ghost:hover {
+    border-color: #5a94ca;
+    background: rgba(90, 148, 202, 0.1);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cta:hover::after {
+    transform: translateX(101%);
+    transition: transform 700ms var(--ld-ease);
+  }
+}
+
+/* ---------------------------------------------------------------- bar */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--ld-hair);
+  background: var(--ld-bg);
+}
+.navlink {
+  position: relative;
+  border-radius: 6px;
+  padding: 6px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #b4c1dc;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 150ms var(--ld-ease);
+}
+.navlink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #5a94ca;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--ld-ease);
+}
+.navlink[aria-current] {
+  color: #fff;
+}
+.navlink[aria-current]::after {
+  transform: scaleX(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .navlink:hover {
+    color: #fff;
+  }
+}
+/* How far down the page you are: a thin line along the bar's lower edge, drawn by the scroll itself. */
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #5a94ca;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .progress {
+      animation: ld-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes ld-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------------------------------------------------------------- hero */
+.hero {
+  position: relative;
+  overflow: clip; /* clip, not hidden: hidden would make this a scroll container and stop scroll-driven motion */
+  background: var(--ld-bg);
+  color: var(--ld-text);
+}
+@media (min-width: 64rem) {
+  .hero {
+    min-height: calc(var(--ld-vh) - var(--ld-nav) - 40px); /* less the bar and the universities ribbon above it */
+  }
+}
+/* The WebGL field. It fades in over the still composition, so nothing moves when it loads. */
+.field {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms ease-out;
+  pointer-events: none;
+}
+.field[data-ready="true"] {
+  opacity: 1;
+}
+.field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Keeps the headline side readable whatever stands behind it. */
+.heroShade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--ld-bg) 0%, color-mix(in srgb, var(--ld-bg) 94%, transparent) 40%, transparent 62%),
+    linear-gradient(0deg, var(--ld-bg) 10%, transparent 32%);
+}
+
+.stage {
+  position: relative;
+  perspective: 1400px;
+  perspective-origin: 30% 40%;
+}
+.tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+@media (max-width: 63.99rem) {
+  /* a phone reads the control flat; the field still shows behind it */
+  .tilt {
+    transform: none !important;
+  }
+}
+/* The cards behind the open control: the still composition every visitor gets, with or without WebGL. */
+.ghostCard {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  border: 1px solid var(--ld-hair);
+  background: #1a2d59;
+  padding: 16px 20px;
+}
+.ghostCard i {
+  display: block;
+  height: 8px;
+  border-radius: 2px;
+  background: #2e4577;
+  margin-bottom: 14px;
+}
+.front {
+  position: relative;
+  box-shadow: 0 40px 80px -30px rgba(8, 14, 34, 0.75), 0 12px 28px -14px rgba(31, 111, 178, 0.4);
+}
+
+/* The light on the open control: an oversized soft spot moved by the pointer (hero-card.tsx). */
+.glare {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.glare i {
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(closest-side, rgba(156, 195, 232, 0.16), transparent 70%);
+}
+
+/* On load: the headline's words stand up in turn and the control swings in from the field. */
+.word {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word {
+    transform-origin: 0 100%;
+    animation: ld-word 800ms var(--ld-ease) calc(var(--i) * 60ms) backwards;
+  }
+  @media (min-width: 64rem) {
+    .tilt {
+      animation: ld-swing 1300ms var(--ld-ease) 120ms backwards;
+    }
+    /* the cards fade, not .tilt: opacity on a preserve-3d parent flattens it until the fade ends */
+    .tilt > * {
+      animation: ld-fade 1300ms var(--ld-ease) 120ms backwards;
+    }
+  }
+}
+@keyframes ld-word {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateY(0.5em) rotateX(-70deg);
+  }
+}
+@keyframes ld-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ld-swing {
+  from {
+    translate: 90px 40px -700px;
+    rotate: y -48deg;
+  }
+}
