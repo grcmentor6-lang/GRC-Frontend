@@ -107,7 +107,7 @@ function Demo() {
             <h2 data-decode className={s.h2}>Watch it from first task to CV</h2>
             <p className={s.lead}>See the real grcmentor screens in 1 minute 7 seconds. Do GRC work for simulated organisations, get every task scored, and turn it into a CV, matched job roles and credentials you can show employers.</p>
           </div>
-          <Link href="/features" className={s.link}>See every feature in detail</Link>
+          <Link href="#features" className={s.link}>See the features</Link>
         </div>
         <div className={`${s.lid} mt-10`}><DemoVideo /></div>
       </div>
@@ -183,7 +183,6 @@ function Universities() {
             <p className={s.lead} style={{ maxWidth: 560 }}>Your university facilitates, we deliver. Your students get 12 weeks of checked, real-world GRC work, planned around your academic calendar and alongside your curriculum, with a defined route to internships at GRC Department.</p>
             <div className="mt-7 flex flex-wrap gap-3.5">
               <Link href={PROPOSAL_HREF} className={s.btn}>Request a proposal</Link>
-              <Link href="/universities" className={`${s.btn} ${s.quiet}`}>See the university partnership</Link>
             </div>
           </div>
           <div>
@@ -225,7 +224,7 @@ export default function LandingPage() {
   return (
     <div className={`site-zoom night min-h-screen ${s.page}`}>
       <SiteFx />
-      <Link href="/universities" className="relative z-10 block bg-[#A79BFF] px-5 py-[9px] text-center text-[15px] text-[#070B1A] no-underline transition-colors duration-150 hover:bg-[#BDB4FF]">
+      <Link href="#universities" className="relative z-10 block bg-[#A79BFF] px-5 py-[9px] text-center text-[15px] text-[#070B1A] no-underline transition-colors duration-150 hover:bg-[#BDB4FF]">
         <span className="font-semibold">Universities:</span> bring GRC 101 to your campus, at no cost to the university. <span className="underline underline-offset-4">See the partnership</span>
       </Link>
       <Nav active="/" over />
@@ -270,7 +269,7 @@ export default function LandingPage() {
           </p>
           <div className="mt-7 flex flex-wrap gap-3.5">
             <AccountLink href={CTA_HREF} className={s.btn}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>
-            <Link href="/universities" className={`${s.btn} ${s.light}`}>University partnership</Link>
+            <Link href="#universities" className={`${s.btn} ${s.light}`}>University partnership</Link>
           </div>
         </Close>
       </main>

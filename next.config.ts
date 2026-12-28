@@ -79,6 +79,9 @@ const nextConfig: NextConfig = {
       // Stripe's cancel_url (backend services/billing.checkout_params) is /checkout?cancelled=1.
       { source: "/checkout", has: [{ type: "query", key: "cancelled" }], destination: "/checkout/cancel", permanent: false },
       { source: "/desk", destination: "/app/desk", permanent: false },
+      // Both are sections of the home page now (owner, 28 Dec 2026); links already shared still work.
+      { source: "/features", destination: "/#features", permanent: false },
+      { source: "/universities", destination: "/#universities", permanent: false },
       // My Learnings gave way to My Submissions in the menu (2026-10-15).
       { source: "/app/learnings", destination: "/app/submissions", permanent: false },
     ];

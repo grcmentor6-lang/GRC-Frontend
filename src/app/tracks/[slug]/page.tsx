@@ -218,7 +218,7 @@ function Track({ course }: { course: Course }) {
               </div>
             ))}
           </div>
-          <Link href="/features" className={`${s.btn} ${s.quiet} mt-8`}>See every feature</Link>
+          <Link href="/#features" className={`${s.btn} ${s.quiet} mt-8`}>See every feature</Link>
         </div>
       </section>
 

@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { visitSource } from "@/lib/visit-source";
 
-const PAGES: Record<string, string> = { "/": "landing", "/tracks/grc-101": "track", "/universities": "universities", "/waitlist": "waitlist", "/signup": "signup", "/checkout": "checkout" };
+const PAGES: Record<string, string> = { "/": "landing", "/tracks/grc-101": "track", "/waitlist": "waitlist", "/signup": "signup", "/checkout": "checkout" };
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8000";
 const sent = new Set<string>();
 

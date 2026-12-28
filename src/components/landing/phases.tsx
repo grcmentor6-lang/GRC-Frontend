@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import s from "./site.module.css";
 import p from "./phases.module.css";
 
-// Who leads each phase of a university partnership (owner's landing design; the same seven phases as /universities).
+// Who leads each phase of a university partnership (owner's landing design).
 type Phase = { name: string; who: string; uni: string; grc: string; out: string };
 const U = "Your university leads", G = "grcmentor leads";
 const PHASES: Phase[] = [

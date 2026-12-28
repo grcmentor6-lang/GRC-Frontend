@@ -12,36 +12,33 @@ import { CONTACT, LEGAL_LINKS, companyLine } from "@/lib/legal";
 // Pre-launch the app isn't reachable, so every CTA points at the waitlist instead of signup.
 export const CTA_HREF = WAITLIST_MODE ? "/waitlist" : "/signup";
 
-// "/#…" links scroll the landing page (from another page they load it, then scroll); "/", "/features", "/universities" and
-// "/team" are pages of their own. All are <Link>s, so moving between pages never reloads the site (a plain <a> did:
-// Features → Industries flashed a blank page before scrolling).
+// "/#…" links scroll the landing page (from another page they load it, then scroll); "/" and "/team" are pages of
+// their own. All are <Link>s, so moving between pages never reloads the site (a plain <a> did:
+// Team → Industries flashed a blank page before scrolling).
 const NAV_LINKS: [string, string][] = [
   ["/", "Home"],
-  ["/features", "Features"],
+  ["/#features", "Features"],
   ["/#industries", "Industries"],
   ["/#program", "Program"],
   ["/#tracks", "Tracks"],
   ["/#faq", "FAQ"],
-  ["/universities", "Universities"],
+  ["/#universities", "Universities"],
   ["/team", "Team"],
 ];
 
-/** `cta` replaces the sign-up button, for a page with its own call to action (/universities). `over`: the page's first
- *  section runs up behind the bar, so the bar is clear until the page moves. */
-export function Nav({ active, cta, over }: { active?: string; cta?: { href: string; label: string }; over?: boolean }) {
+/** `over`: the page's first section runs up behind the bar, so the bar is clear until the page moves. */
+export function Nav({ active, over }: { active?: string; over?: boolean }) {
   return (
     <header className={`night !bg-transparent ${s.bar} ${over ? s.over : ""}`}>
       <div className="relative mx-auto flex h-full max-w-[1280px] items-center justify-between gap-2 px-[clamp(20px,5vw,80px)]">
         <Logo large />
         <div className="flex items-center gap-2 sm:gap-4 xl:gap-6">
-          <NavLinks links={NAV_LINKS} active={active} signIn={!WAITLIST_MODE && !cta} />
+          <NavLinks links={NAV_LINKS} active={active} signIn={!WAITLIST_MODE} />
           {/* No mentor entry point on the public site: mentors go to /mentor directly. */}
-          {!WAITLIST_MODE && !cta && (
+          {!WAITLIST_MODE && (
             <SignedOut><Link href="/signin" className={s.signin}>Sign in</Link></SignedOut>
           )}
-          {cta
-            ? <Link href={cta.href} className={`${s.btn} ${s.light} ${s.small}`}>{cta.label}</Link>
-            : <AccountLink short href={CTA_HREF} className={`${s.btn} ${s.light} ${s.small}`}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>}
+          <AccountLink short href={CTA_HREF} className={`${s.btn} ${s.light} ${s.small}`}>{WAITLIST_MODE ? "Enrol now" : "Get started"}</AccountLink>
         </div>
       </div>
       <span aria-hidden className={s.progress} />
@@ -54,7 +51,7 @@ export function SiteFooter() {
   const cols: [string, [string, string | null][]][] = [
     // Pre-launch, the track pages and auth routes are unreachable: don't link into a redirect.
     ["Programme", [["GRC 101", WAITLIST_MODE ? null : "/tracks/grc-101"], ["GRC 301, coming soon", null], ["GRC 501, coming soon", null]]],
-    ["Explore", [["Features", "/features"], ["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"], ["Universities", "/universities"], ["Team", "/team"]]],
+    ["Explore", [["Features", "/#features"], ["Industries", "/#industries"], ["How it works", "/#program"], ["Tracks", "/#tracks"], ["FAQ", "/#faq"], ["Universities", "/#universities"], ["Team", "/team"]]],
     WAITLIST_MODE
       ? ["Access", [["Enrol now", "/waitlist"]]]
       : ["Account", [["Sign in", "/signin"], ["Create account", "/signup"]]],

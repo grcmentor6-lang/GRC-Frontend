@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 
-// The demo video on the landing and Features pages. Browsers refuse to autoplay a video with sound, so it starts muted when it
+// The demo video on the landing page. Browsers refuse to autoplay a video with sound, so it starts muted when it
 // scrolls into view (its captions are burned in, so it reads without sound) and "Turn sound on" restarts it
 // from the beginning with sound. Reduced motion: no autoplay, the play button is there.
 export function DemoVideo() {
