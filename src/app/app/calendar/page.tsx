@@ -12,6 +12,7 @@ import { useDeskRecord } from "@/lib/desk-record";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
 import { planOf, dueText, type DueState, type PlanTask } from "@/lib/desk-plan";
 import { OrgMarks } from "@/lib/desk/org-tone";
+import { HandInsByWeek } from "@/components/app/pace-charts";
 import { ExamsCard } from "@/components/app/exams-card";
 import type { Desk } from "@/lib/desk/model";
 import { useMentorSessions, type MentorSession } from "@/lib/mentor-sessions";
@@ -347,6 +348,8 @@ export default function CalendarPage() {
           )}
         </div>
       </div>
+
+      {desk && !noStart && state === "ready" && <HandInsByWeek desk={desk} p={progress} plan={plan} />}
     </motion.div>
   );
 }

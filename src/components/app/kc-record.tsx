@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { getRecord } from "@/lib/desk-record";
 import { attemptsLine } from "@/lib/desk/kc";
 
 interface KcRow { id: string; title: string; week: number; passMark: number | null; attempts: number; attemptsAllowed: number; bestScore: number | null; passed: boolean | null }
@@ -10,14 +10,12 @@ interface KcRow { id: string; title: string; week: number; passMark: number | nu
 /**
  * Reports: the knowledge checks and the two exams, from GET /me/record (backend services/desk_kc.summary), where
  * every stored attempt is re-checked against the keys. Best attempt counts, as the pack's scheme says.
- * ponytail: its own GET of /me/record beside useTaskScores'; share one fetch if the page grows a third reader.
  */
 export function KcRecord() {
   const [rows, setRows] = useState<KcRow[] | null>(null);
   useEffect(() => {
     let live = true;
-    api
-      .get<{ knowledgeChecks?: KcRow[] }>("/me/record")
+    getRecord<{ knowledgeChecks?: KcRow[] }>()
       .then((r) => r.knowledgeChecks ?? [])
       .catch(() => [])
       .then((r) => live && setRows(r));

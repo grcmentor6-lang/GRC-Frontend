@@ -4,7 +4,7 @@ import { BandFact, Block, Leaf, PageBand } from "@/components/app/page-band";
 
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { Loader } from "@/components/ui/loader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CertificateSheet, type CertStat } from "@/components/cert/certificate-sheet";
 import { certificateApi, CERT_LOCKED, type Certificate } from "@/lib/certificate";
 import { ExtendAccessCard } from "@/components/app/extend-access-card";
@@ -188,7 +188,8 @@ export default function CertificatePage() {
       </div>
 
       {loading ? (
-        <Loader label="Loading certificate…" />
+        // The sheet's own shape and place, so nothing jumps when it arrives.
+        <div aria-busy="true" role="status" aria-label="Loading your certificate"><Skeleton className="mx-auto aspect-[1000/707] w-full max-w-[1000px] motion-safe:animate-pulse" /></div>
       ) : isLocked ? (
         // No content exists for this programme yet, so no sheet with the mentee's name on it either.
         <section className="rounded-md border border-[#DDE1E8] bg-white px-6 py-10 text-center">

@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { ExtendAccessCard } from "@/components/app/extend-access-card";
 import { MethodMedal } from "@/components/badges/method-medal";
 import { BandFact, Block, PageBand, Stand } from "@/components/app/page-band";
+import { Ring } from "@/components/app/pace-charts";
 import { replayBadge } from "@/components/badges/badge-reveal";
 import { loadDesk, type Desk } from "@/lib/desk/model";
 import { useProgress, type Progress } from "@/lib/desk/progress";
@@ -215,9 +216,10 @@ function BadgeCard({ b, g, desk, p, scores }: { b: MethodBadge; g: BadgeStanding
             {b.earn.map((t) => <TaskChip key={t} id={t} desk={desk} p={p} score={scores[t] ?? undefined} />)}
           </div>
         </div>
-        <p className="mt-auto border-t border-[#E9ECF1] pt-2 text-[12px] text-[#5B6474]">
-          <span className="font-semibold text-[#3F4757]">{where(g)}.</span> {criteriaText(b)}
-        </p>
+        <div className="mt-auto flex items-start gap-2.5 border-t border-[#E9ECF1] pt-2 text-[12px] text-[#5B6474]">
+          {g.state !== "earned" && g.state !== "distinction" && <Ring n={g.submitted} of={g.total} />}
+          <p><span className="font-semibold text-[#3F4757]">{where(g)}.</span> {criteriaText(b)}</p>
+        </div>
       </div>
     </article>
   );

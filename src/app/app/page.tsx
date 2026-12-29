@@ -20,12 +20,13 @@ import { startWelcomeTour } from "@/components/app/welcome-tour";
 import { AccessBanner } from "@/components/app/access-banner";
 import { AccessChip } from "@/components/app/access-chip";
 import { DashboardOrgs } from "@/components/desk/org-drawer";
-import { useDeskRecord, useTaskScores, averageScore, recordCounts, recordEmpty } from "@/lib/desk-record";
+import { useDeskRecord, useStepDays, useTaskScores, averageScore, recordCounts, recordEmpty } from "@/lib/desk-record";
 import { planOf, nextStep, dueText } from "@/lib/desk-plan";
 import { firstAction, inFirstWeek } from "@/lib/desk/first-week";
 import { CatchUpCard } from "@/components/desk/catch-up";
 import { dueDate, fmtDay } from "@/lib/desk/model";
 import { ALL_WEEKS_OPEN } from "@/lib/flags";
+import { StepsByWeek } from "@/components/app/pace-charts";
 import { MentorSessions } from "@/components/app/mentor-sessions";
 
 /**
@@ -148,6 +149,7 @@ export default function DashboardPage() {
   const { data: programsRaw } = useCachedQuery("programs", () => catalog.programs());
   const programs: Program[] = useMemo(() => (programsRaw ? [...programsRaw].sort((a, b) => a.order - b.order) : []), [programsRaw]);
   const { state, desk, progress, start, retry } = useDeskRecord();
+  const stepDays = useStepDays();
   // The desk's own rule for an open week (desk-app.tsx), so "not open yet" means the same here.
   const preview = ALL_WEEKS_OPEN || user?.role === "admin";
 
@@ -176,7 +178,8 @@ export default function DashboardPage() {
   // The first week (UX101 W10): one big action, by the learner's own next task (nextTask), the rest secondary.
   const act = desk ? firstAction(desk, progress) : null;
   const firstWeek = !!desk && inFirstWeek(desk, progress);
-  const pctTasks = counts?.tasks ? Math.round((counts.tasksSubmitted / counts.tasks) * 100) : 0;
+  // In steps, as the top bar counts it: the two sit on the same screen and must say the same number.
+  const pctSteps = counts?.steps ? Math.round((counts.stepsDone / counts.steps) * 100) : 0;
 
   if (!locked && state === "loading") {
     // Shaped like the page: the band, then the rows under it.
@@ -311,6 +314,7 @@ export default function DashboardPage() {
             </div>
             <DashboardOrgs />
           </section>
+          {desk && !noStart && stepDays && <StepsByWeek desk={desk} p={progress} start={start} days={stepDays} />}
           </div>
 
           <div className="min-w-0 space-y-7">
@@ -360,10 +364,10 @@ export default function DashboardPage() {
                   </li>
                 )}
                 <li className={`${row} text-slate-700`}>
-                  <span>Programme</span>
+                  <span>Programme steps done</span>
                   <span className="flex min-w-0 flex-1 items-center justify-end gap-3">
-                    <span className="h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-slate-100"><span className="draw-once block h-full rounded-full bg-[var(--accent)]" style={{ width: `${pctTasks}%` }} /></span>
-                    <span className="w-[52px] text-right font-mono text-[14px] font-medium tabular-nums text-slate-900">{pctTasks}%</span>
+                    <span className="h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-slate-100"><span className="draw-once block h-full rounded-full bg-[var(--accent)]" style={{ width: `${pctSteps}%` }} /></span>
+                    <span className="w-[52px] text-right font-mono text-[14px] font-medium tabular-nums text-slate-900">{pctSteps}%</span>
                   </span>
                 </li>
               </ul>

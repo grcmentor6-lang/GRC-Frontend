@@ -4,7 +4,7 @@ import { BandFact, Block, Leaf, PageBand } from "@/components/app/page-band";
 
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { Loader } from "@/components/ui/loader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CvSheet } from "@/components/cv/cv-sheet";
 import { cvApi, type Cv } from "@/lib/cv";
 import { useMethodBadges } from "@/components/badges/use-method-badges";
@@ -121,7 +121,10 @@ export default function CvPage() {
 
       {/* Waits for the badges too (null until progress and scores are read), so the sheet never says 0 earned first. */}
       {loading || (cv && !methodBadges) ? (
-        <Loader label="Loading your CV…" />
+        <div aria-busy="true" role="status" aria-label="Loading your CV" className="overflow-hidden rounded-2xl border border-slate-200 bg-white motion-safe:animate-pulse">
+          <Skeleton className="h-[190px] !rounded-none" />
+          <div className="grid gap-4 p-8 md:p-10">{["w-1/3", "w-full", "w-11/12", "w-2/3", "w-1/4", "w-full", "w-5/6"].map((w, i) => <Skeleton key={i} className={`h-4 ${w}`} />)}</div>
+        </div>
       ) : cv ? (
         <>
           <CvSheet cv={cv} methodBadges={methodBadges ?? undefined} />

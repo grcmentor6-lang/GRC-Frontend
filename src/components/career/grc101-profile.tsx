@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { Card } from "@/components/ui/primitives";
+import { Bar, Card } from "@/components/ui/primitives";
 import { areasOf, loadDesk, type Desk } from "@/lib/desk/model";
 import { useProgress, type Progress } from "@/lib/desk/progress";
 import { itemHref, itemProgress } from "@/lib/desk/li";
@@ -104,6 +104,7 @@ function Profile({ desk, who, onProgress }: { desk: Desk; who: string; onProgres
                     <div className={`text-[13px] font-semibold tracking-tight ${g.s === "upcoming" ? "text-slate-500" : "text-slate-900"}`}>
                       {d.name}
                     </div>
+                    <Bar pct={(g.done / g.total) * 100} tone={g.s === "acquired" ? "emerald" : "indigo"} className="my-1.5 max-w-[420px]" />
                     <Chips ids={d.ids} desk={desk} p={p} />
                   </div>
                   <span className="shrink-0 text-right text-[11px] font-semibold text-slate-500">

@@ -9,6 +9,7 @@ import { weekReached } from "@/lib/desk-plan";
 import { loadDesk, startOf, weekOpen, type Desk } from "@/lib/desk/model";
 import { stepKey, useProgress, type Progress } from "@/lib/desk/progress";
 import type { Scores } from "@/lib/desk/badges";
+import type { StepDay } from "@/lib/desk-pace";
 import { LI_MARK } from "./desk/li-reset";
 
 /**
@@ -32,6 +33,24 @@ export function useDeskRecord() {
   return { state, desk, progress, start, weeks, retry: error ? () => location.reload() : retry };
 }
 
+/** GET /me/record, shared by the readers that ask for it at the same moment (a page has up to four). Nothing is kept. */
+let asked: Promise<unknown> | null = null;
+export const getRecord = <T,>() => (asked ??= api.get<unknown>("/me/record").finally(() => { asked = null; })) as Promise<T>;
+
+/** When each step was completed, by the server's own record. A step from before the server kept dates has none, and is
+ *  not in the list. Null while loading, and where the server does not send it: the chart is then not shown. */
+export function useStepDays(): StepDay[] | null {
+  const [days, setDays] = useState<StepDay[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    getRecord<{ stepDays?: StepDay[] }>().then((r) => live && setDays(Array.isArray(r.stepDays) ? r.stepDays : null), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return days;
+}
+
 /**
  * Released task scores (0-100), by task id, from GET /me/record: the server re-checks each pick against its
  * key at submission (backend services/desk_record.task_scores), so a score is never worked out in the browser.
@@ -42,8 +61,7 @@ export function useTaskScores(): Scores | null {
   const [scores, setScores] = useState<Scores | null>(null);
   useEffect(() => {
     let live = true;
-    api
-      .get<{ tasks: { taskId: string; submittedAt: string | null; releasedScore: number | null }[] }>("/me/record")
+    getRecord<{ tasks: { taskId: string; submittedAt: string | null; releasedScore: number | null }[] }>()
       .then((r) => Object.fromEntries(r.tasks.filter((t) => t.submittedAt).map((t) => [t.taskId, t.releasedScore])))
       .catch(() => ({}))
       .then((s) => live && setScores(s));
@@ -65,14 +83,12 @@ export interface ScoreBreakdown { score: number; items: ScoreItem[]; note: strin
 
 /**
  * The breakdown of each submitted task's score, by task id, from the same GET /me/record. Null while loading.
- * ponytail: its own GET beside useTaskScores' (as kc-record.tsx has); share one fetch if a fourth reader appears.
  */
 export function useScoreBreakdowns(): Record<string, ScoreBreakdown> | null {
   const [b, setB] = useState<Record<string, ScoreBreakdown> | null>(null);
   useEffect(() => {
     let live = true;
-    api
-      .get<{ tasks: { taskId: string; submittedAt: string | null; scoreBreakdown?: ScoreBreakdown | null }[] }>("/me/record")
+    getRecord<{ tasks: { taskId: string; submittedAt: string | null; scoreBreakdown?: ScoreBreakdown | null }[] }>()
       .then((r) => Object.fromEntries(r.tasks.filter((t) => t.submittedAt && t.scoreBreakdown).map((t) => [t.taskId, t.scoreBreakdown as ScoreBreakdown])))
       .catch(() => ({}))
       .then((x) => live && setB(x));

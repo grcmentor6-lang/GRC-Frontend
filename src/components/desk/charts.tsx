@@ -76,7 +76,7 @@ export function RowList({ title, rows, onClear }: { title: string; rows: Row[]; 
 }
 
 /** The chart's numbers as a table: for a screen reader, for copying, and for anyone who would rather read than look. */
-function AsTable({ cap, cols, rows }: { cap: string; cols: string[]; rows: (string | number)[][] }) {
+export function AsTable({ cap, cols, rows }: { cap: string; cols: string[]; rows: (string | number)[][] }) {
   return (
     <details className="group mt-3 print:hidden">
       <summary className="focus-ring inline-block cursor-pointer rounded text-[12.5px] font-semibold text-[#4338CA]">Show as a table</summary>
