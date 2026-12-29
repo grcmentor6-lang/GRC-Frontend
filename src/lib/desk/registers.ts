@@ -802,7 +802,7 @@ const WORKING: string[][] = [
 ];
 const RR_OWNERS = ["Chief Information Officer", "Chief Delivery Officer", "Head of Infrastructure", "Chief Information Security Officer (CISO)", "Cyber Risk Manager", "Cyber Threat Intelligence Analyst"];
 const RR_EVENTS = ["THR-5 item 2 (brief of 26 October 2026)", "THR-5 item 4 (brief of 26 October 2026)", "Call-floor spot check (September 2026)"];
-const band = (s: number) => (s <= 5 ? "Low" : s <= 11 ? "Medium" : s <= 19 ? "High" : "Critical");
+export const band = (s: number) => (s <= 5 ? "Low" : s <= 11 ? "Medium" : s <= 19 ? "High" : "Critical");
 const lead = (v: string) => Number(v.split(" ")[0]) || 0;
 /** "5 × 4 = 20 Critical" from a likelihood and an impact ("5 Almost certain", "4 Major"). */
 const scoreOf = (l: number, i: number) => (l && i ? `${l} × ${i} = ${l * i} ${band(l * i)}` : "");
@@ -1060,7 +1060,7 @@ const KPI_WORKED = [LT, "Worked card", "A.6.3 Information security awareness, ed
   "Staff who reported the simulated message ÷ staff it was sent to × 100", "The results of each simulation campaign",
   "After each quarterly campaign", "Security Awareness & Training Specialist", KPI_ANALYSED, KPI_ANALYST];
 /** "Target 90%, threshold below 80%" → [90, 80]. */
-const kpiBounds = (v: string) => { const m = v.match(/Target (\d+(?:\.\d+)?)%, threshold below (\d+(?:\.\d+)?)%/); return m ? [Number(m[1]), Number(m[2])] : null; };
+export const kpiBounds = (v: string) => { const m = v.match(/Target (\d+(?:\.\d+)?)%, threshold below (\d+(?:\.\d+)?)%/); return m ? [Number(m[1]), Number(m[2])] : null; };
 const kpiStatus = (value: string, tt: string) => {
   const b = kpiBounds(tt), x = parseFloat(value);
   if (!b || Number.isNaN(x)) return "";
