@@ -3751,7 +3751,6 @@ export const STUDY: Record<string, Record<number, StudyPrompt[]>> = {
     1: [
       { id: "ids", ask: "Click the Annex A IDs the worked rows give the risk that is modified.", why: "Column Annex A IDs records, by ID, the Annex A controls that the chosen controls match (Clause 6.1.3 c). In step 3 you compare the controls your modified risk needs with Annex A.", hint: "Look in column Annex A IDs, on the LearnTech row whose option is Modify.", col: 6, row: (r) => r[1] === RTP_LT[0] },
       { id: "due", ask: "Click the due date the worked rows give the risk that is retained.", why: "A retained risk is kept as it is and monitored: there is no treatment to finish, so it has no due date (rule R08). Its acceptance request has an expiry and a re-assessment date instead. In step 6 you set your due dates.", hint: "Look in column Due date (R08), on the LearnTech row whose option is Retain.", col: 8, row: (r) => r[1] === RTP_LT[1] },
-      { id: "res", ask: "Click the residual rating of your Manila risk on the remote-access VPN gateway.", why: "Column Residual holds the score and rating from RR-UPD, after the existing controls that work. The option (rule L12) and the due date (rule R08) are decided from it.", hint: "Look in column Residual, on the R-16-HQ-16 row.", col: 9, row: (r) => r[1] === "R-16-HQ-16" },
     ],
   },
   // T5.2 step 1: the SoA opened, its worked row's source and inclusion found, one carried-over status; step 6: the tracker's

@@ -1,7 +1,9 @@
 "use client";
 
 import { Icon } from "@/components/ui/icon";
+import { DASH_READS, dashById } from "@/lib/desk/dash";
 import { type Desk, type Step, type Task } from "@/lib/desk/model";
+import { stepKey } from "@/lib/desk/progress";
 import { QUICK_REF, stepSourceList } from "@/lib/desk/step-sources";
 import { useDesk, type ViewItem } from "./desk-context";
 
@@ -56,6 +58,8 @@ export function stepSourceItems(desk: Desk, s: Step, task?: Task): Item[] {
     } else if (x.k === "own") out.push({ id: x.id, name: `Your own work · ${x.task} step ${x.step}, in 02_Working` });
     else if (x.k === "sheet") out.push({ id: "This screen", name: s.kind === "pick" ? "The situation and the options" : "The table or file this step is worked in" });
   }
+  // The dashboards it starts from (dash.ts DASH_READS), one entry each.
+  for (const id of new Set(DASH_READS[stepKey(t.id, s.n)]?.asks.map((a) => a.dash))) out.unshift({ where: "Dashboards", id: dashById(id)!.name, name: "", open: { key: `dash|${id}` } });
   // A clause the step cites: its summary in the Quick Reference, where the list has one and the step does not name it yet.
   for (const c of s.refs.clauses) {
     const term = `ISO/IEC 27001 Clause ${c}`;
@@ -117,7 +121,8 @@ export function ReadFirst({ items, className = "", title = "Read first", lead = 
 /** A decision step's own card ("Read first"), or any other step's ("Sources for this step"). */
 export function StepReadFirst({ s, className, sources }: { s: Step; className?: string; /** Not a decision still to take: headed as the step's sources. */ sources?: boolean }) {
   const { desk } = useDesk();
-  const items = stepSourceItems(desk, s);
+  // A question still to take is not answered on a dashboard: the work after it starts there (T12.2 step 2).
+  const items = stepSourceItems(desk, s).filter((x) => sources || s.kind !== "pick" || x.where !== "Dashboards");
   return sources ? (
     <ReadFirst items={items} className={className} title="Sources for this step" lead="Where this step's facts and rules are. Open each from the toolbar, where the orange dot marks it." />
   ) : (

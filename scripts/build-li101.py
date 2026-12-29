@@ -1836,6 +1836,16 @@ def release_fixes(d: dict) -> None:
     st["t"] = st["t"].replace("Write three objectives", "Write four objectives")
     st["w"] = st["w"].replace("Write three objectives consistent with SITL-POL-001, one for each gap its rows name", "Write four objectives consistent with SITL-POL-001, one for each of the four gaps its rows name")
     st["o"] = st["o"].replace("3 objectives with plan recorded", "4 objectives with plan recorded")
+    # ---- the dashboard a step starts by reading (lib/desk/dash.ts DASH_READS; owner, 29 Dec 2026)
+    for t, n, say in (
+        ("T5.1", 1, "Start with the Risk dashboard, in Dashboards: it shows which of your risks to treat first."),
+        ("T5.1", 2, "The Risk dashboard, in Dashboards, shows which of them is within the appetite."),
+        ("T5.2", 11, "Start with the Clauses dashboard, in Dashboards: it shows the level the office is at today."),
+        ("T11.2", 1, "Start with the Controls dashboard and the Findings dashboard, in Dashboards: they show where the office is weakest."),
+        ("T12.1", 5, "Start with the Measures dashboard, in Dashboards: it shows how far each measure is from its target."),
+        ("T12.2", 2, "Start LI-CERT with the Management summary, in Dashboards: it shows what is still missing."),
+    ):
+        d["tasks"][t]["steps"][n - 1]["w"] += " " + say
     # ---- task inputs point at what exists; Quick Reference agrees with T6.2-1's key (ISMS objectives are a retained record)
     blob = json.dumps({k: v for k, v in d.items() if k != "orgs"}, ensure_ascii=False)
     for a, b in (("from the Review module,", "from the review deck (RV-SET),"), ("Review module: Maturity Model and your assigned set of 9 RV cards (Review Deck)", "Ref-Maturity Model and your assigned set of 9 RV cards (RV-SET, in Frameworks › Gap Finder)"),

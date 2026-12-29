@@ -27,8 +27,8 @@ for (const id of desk.order) {
   for (const s of task.steps) {
     steps++;
     const own = s.key?.split("|")[0] ?? null;
-    // The Inbox opens straight into its screen: it has no menu to open.
-    const first = [...menusOf(`${id}-${s.n}q`), ...menusOf(`${id}-${s.n}`)].find((m) => m !== "inbox");
+    // The Inbox and Dashboards open straight into their screens: neither has a menu to open.
+    const first = [...menusOf(`${id}-${s.n}q`), ...menusOf(`${id}-${s.n}`)].find((m) => m !== "inbox" && m !== "dash");
     const want = first ?? own;
     if (want !== own) overrides++;
     assert.equal(stepMenu(task, s.n), want, `${id} step ${s.n}`);

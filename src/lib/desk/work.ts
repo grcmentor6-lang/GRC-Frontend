@@ -3,6 +3,7 @@ import { isFillCell, rmfTable, workKind, type Desk, type Step, type Task } from 
 import { ATTEST, RMF, attestDone, fileExts, fileNameOk, openBefore, rmfAt, rmfExpected, rmfFilled, rmfKey, submitCodes } from "./forms";
 import { LADDER, STUDY, briefOf, briefStatus, compareDone, derivedAt, handedIn, liveRow, regEmpty, regKey, regOf, regRows, regStatus, reportDone } from "./registers";
 import { stepKey, type Progress } from "./progress";
+import { DASH_READS, lineKey, readLeft } from "./dash";
 import { labWhy } from "./labs";
 import { unrecordedAt, waitingAt } from "./inbox";
 import { CANONICAL_ID, optionOrder, shown } from "./option-order";
@@ -45,6 +46,8 @@ export function stepAnswered(desk: Desk, p: Progress, task: Task, s: Step, start
   // The server records a decision when its explanation comes back (POST /me/desk/decision) and refuses the step before:
   // the button waits for it rather than showing a mark the server takes back.
   if (s.kind === "pick" && s.did && !p.decisions?.[s.did]) return false;
+  // What the step reads on a dashboard (dash.ts DASH_READS). A step completed before it asked for one stays complete.
+  if (!p.done?.[key] && readLeft(desk, p, task.id, s.n)) return false;
   const att = ATTEST[task.id]?.[s.n];
   if (att) return att.every((a) => attestDone(p, task.id, a.code));
   if (regOf(task.id, s.n)?.report?.step === s.n) return reportDone(desk, p, task);
@@ -132,6 +135,8 @@ export function lockedWhy(desk: Desk, p: Progress, task: Task, s: Step, start?: 
   if (s.kind === "pick" && !(p.acks?.[key] ?? []).includes("checked")) return "Pick an option and click Check my answer first.";
   if (s.kind === "pick" && s.did && !p.decisions?.[s.did]) return DECISION_UNRECORDED;
   if (unrecordedAt(desk, p, task.id, s.n).length) return REPLY_UNRECORDED;
+  const read = readLeft(desk, p, task.id, s.n);
+  if (read) return read;
   const reg = regOf(task.id, s.n);
   if (reg?.checkRows?.[s.n] && !p.rowChecks?.[`${task.id}-${s.n}`]) return "Fill every row, then click Check my answers.";
   const files = submitCodes(task, s).filter((c) => fileExts(task, c).length).length;
@@ -157,7 +162,7 @@ export function submissionText(desk: Desk, p: Progress, task: Task, s: Step, men
   const pick = p.picks[key];
   const letter = (c: string) => shown(optionOrder(menteeId, s.did ?? key, s.opt!.length), c);
   const head = typeof pick === "string" && s.opt ? `${letter(pick)}. ${s.opt[pick.charCodeAt(0) - 65] ?? ""}` : "";
-  return [head, workText(desk, p, task, s)].filter(Boolean).join(" · ");
+  return [head, DASH_READS[key]?.line ? (p.answers[lineKey(task.id, s.n)] ?? "").trim() : "", workText(desk, p, task, s)].filter(Boolean).join(" · ");
 }
 
 function workText(desk: Desk, p: Progress, task: Task, s: Step): string {

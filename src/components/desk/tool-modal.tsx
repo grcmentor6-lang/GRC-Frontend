@@ -17,8 +17,8 @@ import { Inbox, MessageNotice } from "./chat";
 import { LISTS_STANDARDS, ToolScreen } from "./viewer";
 import { Marked, NoteList, PathChip, StepInstruction } from "./step-text";
 import { FloatWindow } from "./float-window";
-import { DashWindow } from "./dashboards";
-import { DASHES, DASH_FOR, dashById, dashOpen } from "@/lib/desk/dash";
+import { DashReadWork, DashWindow } from "./dashboards";
+import { DASHES, asksOf, dashOpen } from "@/lib/desk/dash";
 import { PreparedFor } from "./prepared-for";
 import { TableView } from "./ui";
 import { DocCitation } from "./doc-text";
@@ -259,7 +259,7 @@ function Guard({ text }: { text: string }) {
 }
 
 function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) {
-  const { desk, here, progress, openTool } = useDesk();
+  const { desk, here, progress } = useDesk();
   const viewOnly = useContext(ViewOnly);
   const sec = toolKey.split("|")[0];
   const mock = screenOf(desk, toolKey, here?.task);
@@ -274,9 +274,6 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
   // A document that only answers the step's decision (answered in its row) is not read for this part.
   const sources = (task && s ? stepSources(task, s.n, s.refs.docs) : []).filter(([id]) => DOC_TEXT.has(id) && !(task && s && DECIDE_FROM[task.id]?.[s.n]?.some(([x]) => x === id)));
   const deliverable = task && s ? deliverableFor(task, s.n) : null;
-  // The dashboard worth a look on this step, once it is open (lib/desk/dash.ts DASH_FOR).
-  const offered = task && s && !viewOnly ? dashById(DASH_FOR[`${task.id}-${s.n}`] ?? "") : undefined;
-  const useful = offered && dashOpen(progress, offered) ? offered : undefined;
   // While the modal fades out, completing a step has already moved on: opening that step's sources
   // then would leave windows behind and hold the exit open.
   const present = useIsPresent();
@@ -418,13 +415,6 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
                   .
                   {task && s && regOf(task.id, s.n)?.readHow?.[s.n] && <span data-guide="read-how" className="mt-1 block text-[#78350F]">{regOf(task.id, s.n)!.readHow![s.n]}</span>}
                 </span>
-              </p>
-            )}
-            {useful && (
-              <p data-guide="dash-useful" className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#E9ECF1] bg-white px-4 py-2 text-[13px] text-[#5B6474] sm:px-5">
-                <span>Useful here:</span>
-                <button type="button" onClick={() => openTool(`dash|${useful.id}`)} className="focus-ring inline-flex items-center gap-1.5 rounded-[10px] border border-[#C7CBF5] bg-[#F7F8FF] px-2.5 py-1 font-semibold text-[#4338CA] transition-transform duration-150 ease-out hover:bg-[#EEF0FF] active:scale-[0.97]"><Icon name="chart" size={13} />{useful.name}</button>
-                <span>Optional, and not scored.</span>
               </p>
             )}
             {task && s && briefHandIn ? (
@@ -761,6 +751,7 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
               // A per-row decision made in its register is made there, once: no second list here.
               s.kind !== "do" && !regOf(task.id, n)?.steps[n] && <Work task={task} s={s} readOnly={sealed} />
             )}
+            <DashReadWork task={task.id} n={n} readOnly={sealed} />
             {LADDER[task.id]?.[n] ? (
               <LadderWork task={task} s={s} ladder={LADDER[task.id][n]} />
             ) : STUDY[task.id]?.[n] ? (
@@ -807,7 +798,7 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
           <p className="flex items-center gap-2 border-b border-[#C8ECD5] bg-[#EFFBF3] px-4 py-3.5 text-[13.5px] text-[#166534] sm:px-5">
             <Icon name="checkCircle" size={16} className="shrink-0 text-[#16A34A]" />
             <span>
-              <strong className="font-semibold">Done when</strong> {LADDER[task.id]?.[n] ? `you reach rule ${LADDER[task.id][n].rule}'s first yes for the lit row` : STUDY[task.id]?.[n] ? `you have found all ${STUDY[task.id][n].length} in ${STUDY[task.id][n][0]?.col === -1 ? "the worked section" : regOf(task.id, n)?.studyAll?.includes(n) || regOf(task.id, n)?.rows.every((r) => !regOf(task.id, n)!.mine(r, desk)) ? regOf(task.id, n)!.code : regOf(task.id, n)?.rows.some((r) => !regOf(task.id, n)!.mine(r, desk)) ? "the worked rows" : "the template"}` : reading ? "you have read the screen and confirmed it" : s.o}
+              <strong className="font-semibold">Done when</strong> {LADDER[task.id]?.[n] ? `you reach rule ${LADDER[task.id][n].rule}'s first yes for the lit row` : STUDY[task.id]?.[n] ? `you have found all ${STUDY[task.id][n].length} in ${STUDY[task.id][n][0]?.col === -1 ? "the worked section" : regOf(task.id, n)?.studyAll?.includes(n) || regOf(task.id, n)?.rows.every((r) => !regOf(task.id, n)!.mine(r, desk)) ? regOf(task.id, n)!.code : regOf(task.id, n)?.rows.some((r) => !regOf(task.id, n)!.mine(r, desk)) ? "the worked rows" : "the template"}` : reading ? "you have read the screen and confirmed it" : s.o}{asksOf(desk, progress, task.id, n).length ? `, with the dashboard question${asksOf(desk, progress, task.id, n).length > 1 ? "s" : ""} above answered` : ""}
             </span>
           </p>
         </motion.div>

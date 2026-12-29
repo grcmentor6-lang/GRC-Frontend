@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { say, total, type Bar, type Part, type Row, type Tone } from "@/lib/desk/dash";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
+import { markOf, say, total, type Bar, type Part, type Row, type Tone } from "@/lib/desk/dash";
 import { press } from "./ui";
 
 /**
@@ -26,6 +26,9 @@ export function Panel({ title, note, children, right }: { title: string; note?: 
     </section>
   );
 }
+
+/** Set while a step asks the learner to select a mark here (dash.ts DASH_READS): selecting one answers it, as well as listing its rows. */
+export const PickMark = createContext<((mark: string) => void) | null>(null);
 
 /** One headline number. The word beside the mark says what the colour says. */
 export function Tile({ n, label, tone, sub }: { n: ReactNode; label: string; tone?: Tone; sub?: string }) {
@@ -98,6 +101,7 @@ export function AsTable({ cap, cols, rows }: { cap: string; cols: string[]; rows
 export function Stack({ title, bars, unit, list = true, hint = true }: { title: string; bars: Bar[]; unit: [string, string]; list?: boolean; /** Off where another chart of the page already says a bar can be selected. */ hint?: boolean }) {
   const [at, setAt] = useState<string | null>(null);
   const [sel, setSel] = useState<{ b: string; p: string } | null>(null);
+  const pick = useContext(PickMark);
   const max = Math.max(1, ...bars.map((b) => total(b.parts)));
   // One entry per colour, in stacking order: tests that name a pass differently ("Within SLA", "Compliant") share one.
   const names = (t: Tone) => [...new Set(bars.flatMap((b) => b.parts).filter((p) => p.tone === t).map((p) => p.name))].join(", ");
@@ -120,7 +124,7 @@ export function Stack({ title, bars, unit, list = true, hint = true }: { title: 
                   const cls = `grid h-6 min-w-[22px] place-items-center text-[12px] font-semibold tabular-nums ${i === b.parts.length - 1 ? "rounded-r-[4px]" : ""}`;
                   const point = { onPointerEnter: () => setAt(words), onPointerLeave: () => setAt(null) };
                   return list ? (
-                    <button key={p.name} type="button" aria-pressed={on} aria-label={`${words}. List ${p.rows.length === 1 ? "it" : "them"}`} onClick={() => setSel(on ? null : { b: b.label, p: p.name })} onFocus={() => setAt(words)} onBlur={() => setAt(null)} {...point} className={`${cls} dv-seg focus-ring ${on ? "outline-2 outline-offset-2 outline-[var(--dv-line)]" : ""}`} style={{ ...fill(p.tone), flex: `${p.rows.length} 1 0` }}>{p.rows.length}</button>
+                    <button key={p.name} type="button" data-mark={markOf(b.label, p.name)} aria-pressed={on} aria-label={`${words}. List ${p.rows.length === 1 ? "it" : "them"}`} onClick={() => { setSel(on ? null : { b: b.label, p: p.name }); pick?.(markOf(b.label, p.name)); }} onFocus={() => setAt(words)} onBlur={() => setAt(null)} {...point} className={`${cls} dv-seg focus-ring ${on ? "outline-2 outline-offset-2 outline-[var(--dv-line)]" : ""}`} style={{ ...fill(p.tone), flex: `${p.rows.length} 1 0` }}>{p.rows.length}</button>
                   ) : (
                     <span key={p.name} {...point} className={cls} style={{ ...fill(p.tone), flex: `${p.rows.length} 1 0` }}>{p.rows.length}</span>
                   );
@@ -143,8 +147,9 @@ export const Split = ({ title, parts, unit, hint }: { title: string; parts: Part
 
 export interface HeatRow extends Row { l: number; i: number }
 /** The 5 × 5 matrix: likelihood up, impact across, each square its rating's tint and the number of risks in it. */
-export function Heatmap({ rows, bandOf, toneOf, limit, scales }: { rows: HeatRow[]; bandOf: (score: number) => string; toneOf: (b: string) => Tone; /** Squares scoring above it lie outside the appetite: a heavy line parts them. */ limit: number; scales: { l: string; i: string } }) {
+export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Which scores it draws: the first half of its marks' names. */ when: string; rows: HeatRow[]; bandOf: (score: number) => string; toneOf: (b: string) => Tone; /** Squares scoring above it lie outside the appetite: a heavy line parts them. */ limit: number; scales: { l: string; i: string } }) {
   const [sel, setSel] = useState<string | null>(null);
+  const pick = useContext(PickMark);
   const [at, setAt] = useState<string | null>(null);
   const inCell = (l: number, i: number) => rows.filter((r) => r.l === l && r.i === i);
   const picked = sel ? inCell(Number(sel[0]), Number(sel[2])) : [];
@@ -163,7 +168,7 @@ export function Heatmap({ rows, bandOf, toneOf, limit, scales }: { rows: HeatRow
             const style = { background: `color-mix(in srgb, var(--dv-${toneOf(b)}) ${xs.length ? 42 : 16}%, var(--card, #fff))`, ...edge };
             const cls = "relative grid h-11 place-items-center rounded-[5px] text-[15px] font-semibold tabular-nums text-[#111827] @sm:h-12";
             return xs.length ? (
-              <button key={k} type="button" aria-pressed={sel === k} aria-label={`${words}. List ${xs.length === 1 ? "it" : "them"}`} onClick={() => setSel(sel === k ? null : k)} onPointerEnter={() => setAt(words)} onPointerLeave={() => setAt(null)} onFocus={() => setAt(words)} onBlur={() => setAt(null)} className={`${cls} dv-seg focus-ring ${sel === k ? "outline-2 outline-offset-1 outline-[var(--dv-line)]" : ""}`} style={style}>
+              <button key={k} type="button" data-mark={markOf(when, k)} aria-pressed={sel === k} aria-label={`${words}. List ${xs.length === 1 ? "it" : "them"}`} onClick={() => { setSel(sel === k ? null : k); pick?.(markOf(when, k)); }} onPointerEnter={() => setAt(words)} onPointerLeave={() => setAt(null)} onFocus={() => setAt(words)} onBlur={() => setAt(null)} className={`${cls} dv-seg focus-ring ${sel === k ? "outline-2 outline-offset-1 outline-[var(--dv-line)]" : ""}`} style={style}>
                 {xs.length}
                 {mine > 0 && <span className="absolute bottom-0.5 text-[10.5px] font-semibold leading-none">{mine === xs.length ? "yours" : `${mine} yours`}</span>}
               </button>
@@ -188,12 +193,15 @@ export function Heatmap({ rows, bandOf, toneOf, limit, scales }: { rows: HeatRow
 
 /** A measure as a bar, 0 to 100%, with its target and its threshold named on the scale. */
 export function Target({ label, sub, value, target, floor, status, tone, todo }: { label: string; sub: string; value: number; target: number; floor: number; status: string; tone: Tone; todo?: string }) {
+  const pick = useContext(PickMark);
   const pc = (x: number) => `${Math.max(0, Math.min(100, x))}%`;
   return (
     <div className="break-inside-avoid border-t border-[#E9ECF1] py-3.5 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <p className="min-w-0 text-[13.5px] leading-snug text-[#111827]"><span className="font-semibold tabular-nums">{label}</span> {sub}</p>
-        <p className="flex items-center gap-1.5 text-[13.5px] font-semibold tabular-nums text-[#111827]"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={fill(tone)} />{value}% <span className="font-medium text-[#3F4757]">{status}</span></p>
+        <p className="flex items-center gap-1.5 text-[13.5px] font-semibold tabular-nums text-[#111827]"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={fill(tone)} />{value}% <span className="font-medium text-[#3F4757]">{status}</span>
+          {pick && <button type="button" data-mark={markOf("measure", label)} aria-label={`Select ${label}`} onClick={() => pick(markOf("measure", label))} className={`ml-1.5 rounded-[8px] border border-[#C7CBF5] bg-[#F7F8FF] px-2.5 py-1 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#EEF0FF] pointer-coarse:min-h-11 ${press}`}>Select</button>}
+        </p>
       </div>
       <div className="relative mt-2 h-4 rounded-r-[4px] bg-[#E9ECF1]" role="img" aria-label={`${value}% against a target of ${target}%; below ${floor}% management acts`}>
         <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ ...fill(tone), width: pc(value) }} />

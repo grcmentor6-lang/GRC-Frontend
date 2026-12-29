@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { band } from "@/lib/desk/registers";
 import { fmtDay } from "@/lib/desk/model";
+import { stepKey } from "@/lib/desk/progress";
 import {
-  APPETITE, DASHES, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
+  APPETITE, DASHES, DASH_READS, activeAsk, asksOf, foundAsk, lineKey, lineOk, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
   type Bar, type DashDef, type Part, type Row,
 } from "@/lib/desk/dash";
-import { Heatmap, Panel, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
+import { Heatmap, Panel, PickMark, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
 import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
 import { press } from "./ui";
@@ -18,11 +19,22 @@ const LIST = Object.values(DASHES);
 /**
  * The Dashboards tool: every dashboard in one window, listed beside the one being read (owner, 29 Dec 2026: one place,
  * not a second tab in seven tools). A closed one stays in the list with a lock, so the learner sees what is coming.
- * `id` "*": the management summary once it is open, else the first dashboard that is, else the first to open.
+ * `id` "*": the dashboard the step in hand asks about; with no question open, the management summary once it is open, else the first dashboard that is, else the first to open.
  */
 export function DashWindow({ id, index, onClose, beside }: { id: string; index: number; onClose: () => void; /** A step's window is up: narrower, and it offers no way out of the step. */ beside?: boolean }) {
-  const { progress, openTool } = useDesk();
-  const def = dashById(id) ?? LIST.find((d) => dashOpen(progress, d)) ?? dashById("clauses")!;
+  const { desk, progress, here, openTool, update } = useDesk();
+  const ask = activeAsk(desk, progress, here);
+  // Settled as the window opens: answering a question must not change the dashboard under the learner's cursor.
+  const [first] = useState(() => (ask && dashById(ask.dash)) ?? LIST.find((d) => dashOpen(progress, d)) ?? dashById("clauses")!);
+  const def = dashById(id) ?? first;
+  const pick = ask?.dash === def.id && here
+    ? (mark: string) => update((p) => {
+        const k = readKey(here.task, here.n);
+        return ask.right(desk, p).includes(mark)
+          ? { ...p, acks: { ...p.acks, [k]: [...(p.acks[k] ?? []).filter((x) => x !== ask.id), ask.id] }, answers: { ...p.answers, [`${k}-miss`]: "" } }
+          : { ...p, answers: { ...p.answers, [`${k}-miss`]: ask.id } };
+      })
+    : null;
   // Beside whatever is already open (a register, a step), at the right edge; by itself, the usual place and width.
   const [shared] = useState(() => !!beside || !!document.querySelector(".float-win"));
   const [phone] = useState(() => window.innerWidth < 768);
@@ -36,11 +48,11 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
       index={shared && !phone ? 0 : index} // at the right edge it needs no cascade, and a lower start put it under the toolbar
       width={width}
       left={shared && !phone ? `calc(100vw / var(--app-zoom, 1) - var(--test-dock, 0px) - ${width + 24}px)` : undefined}
-      tall={!phone && !beside}
+      tall={!phone}
     >
       <div className="@container flex min-h-full flex-col bg-[#F7F8FA]">
         <div className="flex-1 @2xl:grid @2xl:grid-cols-[208px_minmax(0,1fr)] print:!block">
-          <nav aria-label="Dashboards" className="hidden border-r border-[#E9ECF1] bg-white p-2 @2xl:block print:hidden">
+          <nav aria-label="Dashboards" data-guide="dash-list" className="hidden border-r border-[#E9ECF1] bg-white p-2 @2xl:block print:hidden">
             <ul className="sticky top-2 grid gap-0.5">
               {LIST.map((d) => {
                 const open = dashOpen(progress, d), on = d.id === def.id;
@@ -49,7 +61,7 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
                     <button type="button" aria-current={on || undefined} onClick={() => openTool(`dash|${d.id}`)} className={`flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13.5px] ${press} ${on ? "bg-[#EEF0FF] font-semibold text-[#4338CA]" : "text-[#3F4757] hover:bg-[#F3F4F7] hover:text-[#111827]"}`}>
                       <Icon name={open ? "chart" : "lock"} size={14} className="mt-[3px] shrink-0" />
                       <span className="min-w-0">
-                        {d.name}
+                        {d.name}{ask?.dash === d.id && !on && <Dot />}
                         {!open && <span className="block text-[12px] font-normal leading-snug text-[#5B6474]">Opens {dashWhen(d)}</span>}
                       </span>
                     </button>
@@ -58,16 +70,85 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
               })}
             </ul>
           </nav>
-          <label className="flex items-center gap-2 border-b border-[#E9ECF1] bg-white px-3 py-2 text-[13px] text-[#3F4757] @2xl:hidden print:hidden">
+          <label data-guide="dash-list" className="flex items-center gap-2 border-b border-[#E9ECF1] bg-white px-3 py-2 text-[13px] text-[#3F4757] @2xl:hidden print:hidden">
             Show
             <select value={def.id} onChange={(e) => openTool(`dash|${e.target.value}`)} className="focus-ring h-9 min-w-0 flex-1 rounded-[10px] border border-[#DDE1E8] bg-white px-2 text-[14px] font-semibold text-[#111827]">
-              {LIST.map((d) => <option key={d.id} value={d.id}>{d.name}{dashOpen(progress, d) ? "" : " (locked)"}</option>)}
+              {LIST.map((d) => <option key={d.id} value={d.id}>{d.name}{dashOpen(progress, d) ? (ask?.dash === d.id && d.id !== def.id ? " (your step's next question)" : "") : " (locked)"}</option>)}
             </select>
           </label>
-          <div data-dash-print className="min-w-0"><Dashboard key={def.id} def={def} beside={beside} /></div>
+          <div className="min-w-0">
+            <AskBar def={def} onClose={onClose} />
+            <PickMark.Provider value={pick}><div data-dash-print><Dashboard key={def.id} def={def} beside={beside} /></div></PickMark.Provider>
+          </div>
         </div>
       </div>
     </FloatWindow>
+  );
+}
+
+/** The toolbar's orange dot, on the dashboard the step's next question is about. */
+const Dot = () => <span role="img" aria-label="Your step's next question is here" className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />;
+
+/** The step's question, over the dashboard that answers it: the step's own panel may be under this window. */
+function AskBar({ def, onClose }: { def: DashDef; onClose: () => void }) {
+  const { desk, progress, here } = useDesk();
+  // A step already done when this window opened asks nothing.
+  if (!here || !DASH_READS[stepKey(here.task, here.n)] || progress.done[stepKey(here.task, here.n)] || progress.submitted[here.task]) return null;
+  const ask = activeAsk(desk, progress, here);
+  const asks = asksOf(desk, progress, here.task, here.n);
+  const last = asks.filter((a) => foundAsk(progress, here.task, here.n, a)).at(-1);
+  if (!ask && !last) return null;
+  const miss = ask && progress.answers[`${readKey(here.task, here.n)}-miss`] === ask.id;
+  return (
+    <div data-guide="dash-ask" className="sticky top-0 z-10 grid gap-2 border-b border-[#C7CBF5] bg-[#F7F8FF] px-3 py-2.5 text-[13.5px] leading-snug text-[#111827] @md:px-4 print:hidden">
+      {last && !miss && <p role="status" className="flex items-start gap-2 text-[13px] text-[#3F4757]"><Icon name="checkCircle" size={16} className="mt-px shrink-0 text-[#16A34A]" /><span><strong className="font-semibold text-[#14532D]">Found.</strong> {last.why}</span></p>}
+      {ask ? (
+        <p className="font-semibold"><span className="font-normal text-[#5B6474]">Step {here.n}, question {asks.indexOf(ask) + 1} of {asks.length}{ask.dash === def.id ? "" : `, on the ${dashById(ask.dash)!.name}`}: </span>{ask.ask}</p>
+      ) : (
+        <button type="button" data-guide="dash-back" onClick={onClose} className={`justify-self-start rounded-[10px] bg-[#4338CA] px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-[#3730A3] ${press}`}>Back to step {here.n}</button>
+      )}
+      {miss && <p role="status" className="text-[13px] text-[#92400E]">Not that one. {ask.hint}</p>}
+    </div>
+  );
+}
+
+/** In the step's panel: the dashboard questions it starts with, what each answer means for the work, and the line written from them. */
+export function DashReadWork({ task, n, readOnly }: { task: string; n: number; readOnly?: boolean }) {
+  const { desk, progress, update } = useDesk();
+  const read = DASH_READS[stepKey(task, n)];
+  const asks = asksOf(desk, progress, task, n);
+  const found = asks.filter((a) => foundAsk(progress, task, n, a));
+  const over = readOnly || !!progress.done[stepKey(task, n)];
+  if (!asks.length || (over && !found.length)) return null;
+  const next = over ? undefined : asks.find((a) => !found.includes(a));
+  const text = progress.answers[lineKey(task, n)] ?? "";
+  const ok = !!read.line && lineOk(text, read.line);
+  return (
+    <section data-guide="dash-read" aria-label="Read the dashboard first" className="mt-3 grid gap-2">
+      <h4 className="text-[14.5px] font-semibold text-[#111827]">Read the dashboard first</h4>
+      <p className="text-[13.5px] leading-snug text-[#3F4757]">{read.lead}{next ? " Open Dashboards from the toolbar, where the orange dot marks it, and answer there." : ""}</p>
+      <ol className="grid gap-2">
+        {asks.map((a, i) => {
+          const done = found.includes(a), on = a === next;
+          return (
+            <li key={a.id} data-dash-found={done ? a.id : undefined} className={`rounded-[10px] border px-3 py-2.5 ${done ? "border-[#BBF7D0] bg-[#F0FDF4]" : on ? "border-[#C7CBF5] bg-[#F7F8FF]" : "border-[#E9ECF1] bg-white"}`}>
+              <p className={`flex items-start gap-2 text-[13.5px] ${done || on ? "font-semibold text-[#111827]" : "text-[#5B6474]"}`}>
+                <span className={`mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${done ? "bg-[#16A34A] text-white" : on ? "bg-[#4338CA] text-white" : "bg-[#EEF0F4] text-[#5B6474]"}`}>{done ? <Icon name="check" size={11} strokeWidth={3} /> : i + 1}</span>
+                <span className="min-w-0">{a.ask}<span className="mt-0.5 block text-[12.5px] font-normal text-[#5B6474]">{dashById(a.dash)!.name}</span></span>
+              </p>
+              {done && <p className="mt-1.5 pl-7 text-[13px] leading-snug text-[#3F4757]">{a.why}</p>}
+            </li>
+          );
+        })}
+      </ol>
+      {read.line && !next && (!over || text) && (
+        <div data-guide="dash-line" data-ok={ok || undefined} className={`grid gap-1.5 rounded-[10px] border px-3 py-2.5 ${ok ? "border-[#BBF7D0] bg-[#F0FDF4]" : "border-[#C7CBF5] bg-[#F7F8FF]"}`}>
+          <label htmlFor="dash-line" className="text-[13.5px] font-semibold leading-snug text-[#111827]">{read.line.ask}</label>
+          <textarea id="dash-line" rows={3} readOnly={over} value={text} aria-describedby="dash-line-help" onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [lineKey(task, n)]: e.target.value } }))} className="focus-ring w-full resize-y rounded-[8px] border border-[#C9CED8] bg-white px-2.5 py-2 text-[14px] leading-snug text-[#111827] pointer-coarse:text-[16px]" />
+          <p id="dash-line-help" className="text-[12.5px] leading-snug text-[#5B6474]">{ok ? "Kept with this step, in My Submissions. It is not scored." : <>{read.line.hint}<span className="mt-1 block">{read.line.example}</span></>}</p>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -149,7 +230,7 @@ function RiskDash() {
           </div>
         }
       >
-        <Heatmap key={when} rows={rows} bandOf={band} toneOf={toneOf} limit={APPETITE} scales={{ l: "Likelihood", i: "Impact" }} />
+        <Heatmap key={when} when={when} rows={rows} bandOf={band} toneOf={toneOf} limit={APPETITE} scales={{ l: "Likelihood", i: "Impact" }} />
       </Panel>
       <Panel title="What treatment changes" note="The same risks, scored before and after their treatment plans.">
         <Stack title="Risks by rating" bars={bars} unit={["risk", "risks"]} />

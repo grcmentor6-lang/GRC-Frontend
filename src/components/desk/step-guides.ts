@@ -187,6 +187,76 @@ const openLearn = (screen: string, what: string, win: string): TourStep[] => [
     doIt: `Click ${screen}`,
   },
 ];
+// ---- the dashboard a step starts by reading (lib/desk/dash.ts DASH_READS). The first question is worked: the card says how
+// the chart is read and the cursor rests on the mark. The later ones say how to look, and the learner finds the mark.
+const DASH_WIN = '.float-win[aria-label="Dashboards"]';
+const dashMark = (m: string) => $(`${DASH_WIN} [data-mark="${m}"]`);
+/** The heatmap's switch, while it still shows the scores before treatment. */
+const afterBtn = () => [...document.querySelectorAll<HTMLElement>(`${DASH_WIN} button[aria-pressed="false"]`)].find((b) => b.textContent === "After treatment") ?? null;
+const showAfter = () => afterBtn()?.closest("section")?.scrollIntoView({ block: "center" });
+/** Nothing left to read here: every question is answered, or this step asks none. */
+const dashDone = () => !$('[data-guide="dash-read"] li:not([data-dash-found])');
+const DASH_DO = "Select it on the dashboard", LINE_DO = "Write the opening line";
+type DashCard = { id: string; title: string; body: string; steps?: TourStep["steps"]; tips?: TourStep["tips"]; /** The mark to select, on the worked question alone. */ at?: string; pointAt?: TourStep["pointAt"]; onEnter?: () => void; /** Chosen in the list first: the dashboard it is on, and a mark that shows it is open. */ on?: [name: string, mark: string] };
+const readDash = (n: number, why: string, cards: DashCard[], line?: string): TourStep[] => [
+  { title: "Read the dashboard first", icon: "chart", body: why, getEl: () => $('[data-guide="dash-read"]'), skip: dashDone },
+  {
+    title: "Open Dashboards",
+    icon: "chart",
+    body: "**Dashboards** carries the orange dot. Click it. It opens on the dashboard your question is about.",
+    getEl: () => $('[data-guide-section="dash"]'),
+    waitFor: () => !!$(DASH_WIN),
+    skip: () => !!$(DASH_WIN) || dashDone(),
+    doIt: "Click Dashboards",
+  },
+  ...cards.flatMap(({ id, on, at, ...c }): TourStep[] => {
+    const found = () => !!$(`[data-guide="dash-read"] [data-dash-found="${id}"]`);
+    return [
+      ...(on ? [{
+        title: `Go to the ${on[0]}`,
+        icon: "chart" as const,
+        body: `The next question is on another dashboard. In the list of dashboards, choose **${on[0]}**.`,
+        getEl: () => [...document.querySelectorAll<HTMLElement>(`${DASH_WIN} [data-guide="dash-list"]`)].find((el) => el.offsetParent) ?? null,
+        waitFor: () => !!dashMark(on[1]),
+        skip: () => !!dashMark(on[1]) || found() || dashDone(),
+        doIt: `Choose the ${on[0]}`,
+      }] : []),
+      {
+        icon: "search",
+        ...c,
+        // On a question left to the learner the cursor rests on the question: in the window's middle it lay on a chart, as if on the answer.
+        pointAt: at ? () => dashMark(at) : c.pointAt ?? (() => $(`${DASH_WIN} [data-guide="dash-ask"]`)),
+        ...(at ? { onEnter: () => dashMark(at)?.scrollIntoView({ block: "center" }) } : {}),
+        getEl: () => $(DASH_WIN),
+        nextWhen: found,
+        skip: found,
+        doIt: DASH_DO,
+        clear: true,
+      },
+    ];
+  }),
+  {
+    title: `Back to step ${n}`,
+    icon: "check",
+    body: `That is what you needed from the dashboard, and step ${n} keeps what you found. Click **Back to step ${n}**.`,
+    getEl: () => $(`${DASH_WIN} [data-guide="dash-back"]`),
+    waitFor: () => !$(DASH_WIN),
+    skip: () => dashDone() && !$(`${DASH_WIN} [data-guide="dash-back"]`), // counted while questions are left, so the total does not grow
+    doIt: `Click Back to step ${n}`,
+  },
+  ...(line ? [{
+    title: "Write what you read",
+    icon: "edit" as const,
+    body: line,
+    onEnter: () => $('[data-guide="dash-line"]')?.scrollIntoView({ block: "center" }),
+    getEl: () => $('[data-guide="dash-line"]'),
+    pointAt: () => $("#dash-line"),
+    nextWhen: () => !!$('[data-guide="dash-line"][data-ok]'),
+    skip: () => dashDone() && (!$('[data-guide="dash-line"]') || !!$('[data-guide="dash-line"][data-ok]')),
+    doIt: LINE_DO,
+    low: true,
+  }] : []),
+];
 const QR_WINDOW = 'section[role="dialog"][aria-label*="Framework Quick Reference"]';
 /** On a phone the pick card takes at most half the screen, so the options it asks for show beside it (`low`). */
 const lowPick = (g: TourStep[]): TourStep[] => g.map((c) => (c.doIt === "Pick an option and click Check my answer" ? { ...c, low: true } : c));
@@ -6286,8 +6356,28 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "This is **LI-RTP**, the risk treatment plan. Rows 1 and 2 are LearnTech Educational Solutions worked examples. Rows 3 to 5 are your three Manila risks from RR-UPD, R-16-HQ-16 to R-16-HQ-18, each with what LI-CHAIN and RR-UPD record about it.",
       getEl: () => $(RTP),
     },
+    ...readDash(1, "A treatment plan starts with the risk that matters most. Your Risk dashboard shows all 18 risks at once, so find it there before you open a row.", [
+      {
+        id: "top",
+        title: "Find your highest risk",
+        body: "The heatmap places every risk by likelihood and impact. The higher and further right its square, the higher its score.",
+        steps: [
+          { lead: "Look for the squares marked yours", text: "They hold the three risks you wrote in week 4." },
+          { lead: "Click the one nearest the top right", text: "Likelihood 5, impact 4: 5 × 4 = 20, Critical. The list names the risk." },
+        ],
+        at: "before|5,4",
+      },
+      {
+        id: "still",
+        title: "See what treatment does to it",
+        body: "Click **After treatment** above the heatmap. The squares are drawn again with the scores left once each risk's treatment is in place. Find the same risk and select its square.",
+        tips: [{ kind: "unsure", text: "Select a square marked yours: the list shows which risk is in it." }],
+        pointAt: afterBtn,
+        onEnter: showAfter,
+      },
+    ], "Write one or two sentences in your own words: the risk you treat first, its score before and after, and why it comes first. This is how a treatment plan opens when management reads it."),
     {
-      title: "Three questions",
+      title: "Now the table: two questions",
       icon: "help",
       body: "Each question on the right asks for one cell. Answer it by clicking that cell in the table.",
       getEl: () => $('[data-guide="study"]'),
@@ -6303,13 +6393,13 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       doIt: "Click the modified risk's Annex A IDs",
     },
     {
-      title: "Now the other two",
+      title: "Now the other one",
       icon: "check",
-      body: "Answer the other two questions the same way. The table scrolls sideways: Due date and Residual sit right of Owner.",
+      body: "Answer the second question the same way. The table scrolls sideways: Due date sits right of Owner.",
       tips: [{ kind: "unsure", text: "A wrong cell turns amber and the question gives a hint." }],
       getEl: () => $('[data-guide="study"]'),
     },
-    finish("**Mark step complete** unlocks once all three are found."),
+    finish("**Mark step complete** unlocks once the dashboard is read, your line is written and both cells are found."),
   ],
 
   // T5.1 step 2: the option per risk by rule L12, read with SITL-POL-002 Section 6.1. One row worked: R-16-HQ-18.
@@ -6326,6 +6416,19 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "The note on the right is rule **L12**: four questions, asked in order. Stop at the first **Yes**.",
       getEl: () => $('[data-guide="step-note"]'),
     },
+    ...readDash(2, "Question 1 of rule L12 asks whether the risk is within the appetite. The heatmap answers it for your three risks at once.", [
+      {
+        id: "within",
+        title: "Which one is within the appetite?",
+        body: "The heavy line on the heatmap is the appetite: squares above it score more than 11.",
+        steps: [
+          { lead: "Click **After treatment**", text: "Rule L12 looks at the residual score, what is left after treatment." },
+          { lead: "Find the square marked yours below the heavy line", text: "Likelihood 3, impact 3: 3 × 3 = 9, within 11. Click it." },
+        ],
+        pointAt: () => dashMark("after|3,3") ?? afterBtn(),
+        onEnter: showAfter,
+      },
+    ]),
     ...openDoc("SITL-POL-002", "It opens beside the plan."),
     {
       title: "Where L12 comes from",
@@ -6339,7 +6442,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       icon: "help",
       body: "Take **R-16-HQ-18**, the unattended workstations.",
       steps: [
-        { lead: "Question 1", text: "Its residual is 9 Medium. The appetite of a LOW-criticality organisation is 11, so 9 is within it: **Yes**." },
+        { lead: "Question 1", text: "You found it below the heavy line on the dashboard: its residual is 9 Medium. The appetite of a LOW-criticality organisation is 11, so 9 is within it: **Yes**." },
         { lead: "Record", text: "**Retain (accept)**. You stop at the first Yes." },
       ],
       onEnter: () => rtpCell("Option (L12)", 5)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
@@ -6360,7 +6463,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
     {
       title: "Now the other two",
       icon: "edit",
-      body: "Ask the four questions of R-16-HQ-16 and R-16-HQ-17, in order. Questions 2 and 3 are answered from each row's facts.",
+      body: "Ask the four questions of R-16-HQ-16 and R-16-HQ-17, in order. The dashboard answered question 1 for both: they sit above the line. Questions 2 and 3 are answered from each row's facts.",
       tips: [{ kind: "avoid", text: "stopping at question 1's No: a risk above the appetite still has three options to choose from." }],
       getEl: () => $(RTP),
     },
@@ -6825,6 +6928,23 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "The note on the right gives both tests: a measure goes live when its results can be produced the same way every time, and its route follows how often it is measured.",
       getEl: () => $('[data-guide="step-note"]'),
     },
+    ...readDash(5, "The roadmap dates your five measures. See where each one stands before you date it, on your Measures dashboard.", [
+      {
+        id: "far",
+        title: "Find the largest gap",
+        body: "Each bar is one measure. The solid line is its target, and the space between the bar and that line is the gap.",
+        steps: [
+          { lead: "Compare each bar with its own target", text: "A.5.2 is at 40% against 100%: 60 points short, the widest gap of the five." },
+          { lead: "Click **Select** beside A.5.2" },
+        ],
+        at: "measure|A.5.2",
+      },
+      {
+        id: "met",
+        title: "Find the one on target",
+        body: "One bar already reaches its solid line. Click **Select** beside it, then read what the answer says about dating it.",
+      },
+    ]),
     {
       title: "One row, worked",
       icon: "help",
@@ -6920,6 +7040,23 @@ function t122Guides(): Record<string, TourStep[]> {
     "T12.2-2": [
       { title: "Sheet Facts", icon: "table", body: "Your answer is in. Part 2 is sheet **Facts** of **LI-CERT**: eight statements your briefing will make. For each, decide when the certification body checks it.", getEl: () => $(CERT) },
       { title: "Where to read", icon: "book", body: "The note on the right names the four choices and where each is described.", getEl: () => $('[data-guide="step-note"]') },
+      ...readDash(2, "Management will ask what is still missing. The Management summary puts your whole programme on one page: read it before you brief anyone.", [
+        {
+          id: "worst",
+          title: "Find the weakest clause",
+          body: "Under **Clauses 4 to 10**, each bar is one clause of the standard.",
+          steps: [
+            { lead: "Look at the Not met part of each bar", text: "**Performance evaluation**, Clause 9, has the most: 9.2 internal audit and 9.3 management review." },
+            { lead: "Click that part" },
+          ],
+          at: "Performance evaluation|Not met",
+        },
+        {
+          id: "late",
+          title: "Find what is overdue",
+          body: "Go down to **Actions**. Its bar splits the corrective actions by where each one stands. Select the overdue ones: the list gives each ID and its owner.",
+        },
+      ], "Write the line your briefing opens with, in your own words: the two things from Clause 9 the office must have ready, and the two overdue actions by their IDs."),
       ...openPage(CARD, "It opens beside the sheet."),
       {
         title: "One row, worked",
@@ -7131,6 +7268,24 @@ function t112Guides(): Record<string, TourStep[]> {
         body: "The note on the right says when an audit runs twice, how the months go, and where the auditor is read.",
         getEl: () => $('[data-guide="step-note"]'),
       },
+      ...readDash(1, "An audit programme goes first where the office is weakest (Clause 9.2.2). Two of your dashboards show where that is, before you read 23 rows.", [
+        {
+          id: "low",
+          title: "Find the weakest sprint",
+          body: "**Maturity, sprint by sprint** has one bar for each control sprint. Levels 1 and 2 are the low ones.",
+          steps: [
+            { lead: "Add Level 1 and Level 2 on each bar", text: "Sprint 11 has the most: 9 of its 13 controls." },
+            { lead: "Click its Level 2 part", text: "The list names the controls. They are the scope of audit IA-21." },
+          ],
+          at: "Sprint 11|Level 2",
+        },
+        {
+          id: "found",
+          on: ["Findings dashboard", "Physical walkthrough|Gap"],
+          title: "Find the worst test result",
+          body: "Each bar is one test or review you ran in weeks 9 and 10. Compare the red parts, not the length of the whole bar, and select the largest.",
+        },
+      ]),
       ...openDoc("Charter", "Then click **Section 13** at the top: who performs the internal audits."),
       {
         title: "Who audits",
@@ -7172,6 +7327,7 @@ function t112Guides(): Record<string, TourStep[]> {
         icon: "edit",
         body: "Do the same for each audit: read what your trackers show, decide how often, then the months, the method and the auditor.",
         tips: [
+          { kind: "note", text: "Use what the dashboards showed: an early month for IA-21, and a method that goes on site for IA-20." },
           { kind: "avoid", text: "auditing a row once because its levels are 3: a status short of Fully met is a poor earlier result too." },
           { kind: "avoid", text: "giving an audit to a role that runs what it audits. Check each row's processes against Section 16." },
           { kind: "note", text: "The auditor is the same on every row but one: the audit whose subject is work the Information Security Auditor does. Finding that row, and who may audit it instead, is the point of the column (Clause 9.2.2)." },
@@ -7664,6 +7820,24 @@ function t52Guides(): Record<string, TourStep[]> {
         body: "The note on the right: measurable means what is counted, a target and a date (rule L14); the role is the one marked R for its process in the GRC Charter Section 16, or else the owner on the control's LI task page.",
         getEl: () => $('[data-guide="step-note"]'),
       },
+      ...readDash(11, "An objective says how far the office will move. First see where it stands today, on your Clauses dashboard.", [
+        {
+          id: "base",
+          title: "Find the starting level",
+          body: "The **Maturity** bar at the foot of the dashboard splits the 27 requirements by level. Your third and fourth rows answer Clauses 5.3 and 8.1.",
+          steps: [
+            { lead: "Click the **Level 1** part of the bar", text: "The list under it names the requirements at that level." },
+            { lead: "Look for 5.3 and 8.1", text: "Both are there: these two objectives start from the lowest level." },
+          ],
+          at: "All clauses|Level 1",
+        },
+        {
+          id: "worst",
+          title: "Find the weakest clause",
+          body: "Go up to **Requirements by clause**. Each bar is one clause, and the legend shows which colour is Not met. Select the largest Not met part.",
+          tips: [{ kind: "note", text: "The number on each part is how many requirements it holds." }],
+        },
+      ]),
       {
         title: "One row, worked",
         icon: "help",
@@ -7702,7 +7876,7 @@ function t52Guides(): Record<string, TourStep[]> {
       {
         title: "Now the other three",
         icon: "edit",
-        body: "Do the same for leavers, ISMS roles and suppliers.",
+        body: "Do the same for leavers, ISMS roles and suppliers. For ISMS roles and suppliers, how results are evaluated can name the level you read on the dashboard: Level 1 today.",
         tips: [{ kind: "avoid", text: "an objective with a date but nothing to count, or an activity in place of a result." }],
         getEl: () => $(OBJ),
       },
@@ -8315,7 +8489,7 @@ export function guideFor(key: string, step?: { t: string; o: string }): TourStep
     const q = m ? STUDY[m[1]]?.[Number(m[2])]?.[0] : undefined;
     const reg = m && q && q.col >= 0 ? regOf(m[1], Number(m[2])) : undefined;
     const row = reg && q ? reg.rows.find((r) => !q.row || q.row(r)) : undefined;
-    const at = q && row ? g.findIndex((c) => !!c.nextWhen) : -1;
+    const at = q && row ? g.findIndex((c) => !!c.nextWhen && c.doIt !== DASH_DO && c.doIt !== LINE_DO) : -1; // not the dashboard's own cards
     if (at >= 0 && reg && q && row) {
       const where = q.col === 0 ? `in the **${reg.cols[0].h}** column` : `the **${reg.cols[q.col].h}** cell of the **${row[reg.ident?.[0] ?? 0]}** row`;
       g[at] = { ...g[at], tips: [...(g[at].tips ?? []), { kind: "note" as const, text: `Question 1, worked. The cell to click is **${row[q.col]}**, ${where}. ${q.why} The other questions are yours.` }] };

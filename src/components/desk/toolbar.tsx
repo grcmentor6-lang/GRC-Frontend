@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
+import { activeAsk } from "@/lib/desk/dash";
 import { stepReads, stepSources } from "@/lib/desk/registers";
 import { useUnread } from "./chat";
 import { UTILITIES, sectionOpen, toolOpen, unlockHint } from "@/lib/desk/tools";
@@ -84,7 +85,7 @@ export function Toolbar() {
   const cites = here && step ? stepSources(desk.tasks[here.task], step.n, step.refs.docs).length > 0 : false;
   const targets = new Set([target, ...(here ? stepReads(here.task, here.n) : []), ...(cites ? ["policies|Policy Library"] : [])].filter(Boolean));
   // The task in hand has a message waiting: the Inbox carries the same dot as a tool the step uses.
-  const targetSecs = new Set([...[...targets].map((k) => k.split("|")[0]), ...(unreadHere ? ["inbox"] : [])]);
+  const targetSecs = new Set([...[...targets].map((k) => k.split("|")[0]), ...(unreadHere ? ["inbox"] : []), ...(activeAsk(desk, progress, here) ? ["dash"] : [])]);
   const sec = pop ? desk.sections[pop] : undefined;
   const open = (key: string) => toolOpen(desk, isOpen, key, progress, here);
 

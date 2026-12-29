@@ -74,6 +74,8 @@ export type TourStep = {
    *  which otherwise fills the screen and covers the cell it waits for with Next locked (tester, 25 Nov 2026). Opt-in,
    *  so no other card moves. */
   low?: boolean;
+  /** On a phone, the card never lies over any of the lit area, not only the cell pointed at: for a chart read as a whole. */
+  clear?: boolean;
 };
 
 type Side = "top" | "bottom" | "left" | "right" | "float";
@@ -1161,7 +1163,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
         // Opened back up by the learner: whole, at the screen's edge away from the target, its middle scrolling.
         p = { side: "float", top: r.top + r.height / 2 > vh / 2 ? MARGIN : vh - th - MARGIN, left, arrow: 0 };
       } else {
-        const res = phonePlace(focus ? [r, focus] : [r], vw, vh, hs.full ?? th, hs.compact, raised, over);
+        const res = phonePlace(focus && !s.clear ? [r, focus] : [r], vw, vh, hs.full ?? th, hs.compact, raised, over);
         p = res.pos;
         if (res.fit !== fitRef.current) { fitRef.current = res.fit; setFitAt({ step: stepNo.current, fit: res.fit }); }
         // Docked: the target scrolled up above the card, once per card, so a learner's own scrolling is not fought.

@@ -1,5 +1,6 @@
 import type { Desk } from "./model";
-import type { Progress } from "./progress";
+import { localizable } from "./names";
+import { stepKey, type Progress } from "./progress";
 import { REGISTERS, SPRINTS, band, kpiBounds, standing } from "./registers";
 
 /**
@@ -27,18 +28,6 @@ export const DASHES: Record<string, DashDef> = {
   "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", after: "T7.2", shows: "which contract clauses each supplier covers, falls short on or is missing", from: ["T7.2"] },
   "testing|Test Plan": { id: "findings", name: "Findings dashboard", after: "T9.1", shows: "what your tests and reviews found, and where each action stands", from: ["T9.1", "T9.2", "T10.1", "T10.2", "T11.2", "T12.1"] },
   "policies|New from Template": { id: "measures", name: "Measures dashboard", after: "T11.1", shows: "each of your five measures against its target", from: ["T11.1"] },
-};
-/**
- * Step → the dashboard worth a look while doing it: offered in the step's window, never required, never scored. Only
- * steps whose answer the dashboard does not state (T11.1 step 4 asks for the lowest controls, so it gets none).
- */
-export const DASH_FOR: Record<string, DashDef["id"]> = {
-  "T5.1-1": "risk", // which risks sit above the appetite, before the plan is written
-  "T5.2-11": "clauses", // the gaps the objectives answer
-  "T11.2-1": "controls", // audits are planned by how each area is doing (Clause 9.2.2)
-  "T12.1-4": "summary", // ready for Stage 1, and why
-  "T12.1-5": "measures", // the roadmap's measures against their targets
-  "T12.2-2": "summary", // the briefing for management
 };
 export const dashById = (id: string) => Object.values(DASHES).find((d) => d.id === id);
 export const dashOpen = (p: Progress, d: DashDef) => (d.after.includes("-") ? !!p.done[d.after] || !!p.submitted[d.after.split("-")[0]] : !!p.submitted[d.after]);
@@ -162,3 +151,99 @@ export const actions = (desk: Desk, p: Progress): Part[] => group(rowsOf(table(d
 export interface Measure { control: string; name: string; value: number; target: number; floor: number; status: string; todo: string }
 export const measures = (desk: Desk, p: Progress): Measure[] =>
   table(desk, p, "T11.1 DASH", true).flatMap((x) => { const b = kpiBounds(x.at(6)), v = parseFloat(x.at(5)); return b && !Number.isNaN(v) ? [{ control: x.at(2), name: x.at(3), value: v, target: b[0], floor: b[1], status: x.at(7), todo: x.at(9) }] : []; });
+
+// ---- Read in a step
+/**
+ * What a step reads on a dashboard before its own work (owner, 29 Dec 2026: a dashboard is used in the task, not offered
+ * beside it). Each question is answered by selecting the mark that holds the answer, and `why` says what it means for the
+ * work that follows. `right` reads the learner's own rows, so it is never an answer key. A question is
+ * asked only once its dashboard is open.
+ * Not scored. T11.1 step 4 and T12.1 steps 1, 3 and 4 get none: a dashboard would answer those steps.
+ */
+export interface DashAsk { id: string; dash: DashDef["id"]; ask: string; hint: string; why: string; /** The mark `why` speaks of. Where this learner's rows give another, the question is not asked: its words would be untrue. */ at: string; right: (desk: Desk, p: Progress) => string[] }
+export interface DashRead {
+  /** Why the step starts here. */
+  lead: string;
+  asks: DashAsk[];
+  /** What the learner writes from it, where the step's document needs a line of it. `needs`: what the line must name, each any of its spellings. */
+  line?: { ask: string; example: string; hint: string; needs: string[][] };
+}
+/** A mark: "<bar>|<part>", or "<before|after>|<likelihood>,<impact>" on the heatmap, or "measure|<control>". */
+export const markOf = (a: string, b: string) => `${a}|${b}`;
+const most = <T,>(xs: T[], f: (x: T) => number): T[] => { const m = Math.max(0, ...xs.map(f)); return m ? xs.filter((x) => f(x) === m) : []; };
+const only = <T,>(xs: T[]): T[] => (xs.length === 1 ? xs : []);
+const mineAt = (when: "before" | "after", pick: (rs: Risk[]) => Risk[]) => (desk: Desk, p: Progress) => only(pick(risks(desk, p).filter((r) => r.mine))).map((r) => markOf(when, r[when].join()));
+const topRisk = (rs: Risk[]) => most(rs, (r) => r.before[0] * r.before[1]);
+const sized = (bars: Bar[], names: string[]) => most(bars, (b) => total(b.parts.filter((x) => names.includes(x.name)))).flatMap((b) => b.parts.filter((x) => names.includes(x.name)).map((x) => markOf(b.label, x.name)));
+const notMet = (desk: Desk, p: Progress) => sized(clauseBars(desk, p).status, ["Not met"]);
+
+export const DASH_READS: Record<string, DashRead> = {
+  "T5.1-1": {
+    lead: "A treatment plan starts with the risk that matters most. Find it before you open a row.",
+    asks: [
+      { id: "top", dash: "risk", at: "before|5,4", ask: "Before treatment, which of your three risks scores highest? Select its square.", hint: "Your risks are in the squares marked yours. The score is likelihood times impact.", why: "R-16-HQ-16, the VPN gateway, scores 5 × 4 = 20 Critical: the highest in the whole register, not only of yours. It goes first in your plan.", right: mineAt("before", topRisk) },
+      { id: "still", dash: "risk", at: "after|5,4", ask: "Switch to After treatment. Where is that same risk now? Select its square.", hint: "Select a square marked yours and read the risk IDs in the list.", why: "It has not moved: 20 before, 20 after. Every other risk in the register drops. The control already in place does not bring it down. Step 2 asks what you do about that.", right: mineAt("after", topRisk) },
+    ],
+    line: { ask: "Write the line your plan opens with: which risk you treat first, its score, and why.", example: "For example: We treat R-36-AMS-07 first. It scores 16 after its existing control, above the appetite, because administrators still sign in with a password alone.", hint: "Name the risk by its ID and give its score, in twelve words or more.", needs: [["R-16-HQ-16"], ["20"]] },
+  },
+  "T5.1-2": {
+    lead: "Rule L12 asks first whether the risk is within the appetite. The heatmap answers that for all three at once.",
+    asks: [{ id: "within", dash: "risk", at: "after|3,3", ask: "Show After treatment. Which one of your risks is within the appetite? Select its square.", hint: "The heavy line marks the appetite. Squares above it score more than 11.", why: "R-16-HQ-18 scores 9, within the appetite of 11: question 1 of rule L12 is Yes, and you stop there. Your other two are above the line, so go on to questions 2 to 4 for them.", right: mineAt("after", (rs) => rs.filter((r) => r.after[0] * r.after[1] <= APPETITE)) }],
+  },
+  "T5.2-11": {
+    lead: "An objective needs a starting point: how the office is doing today.",
+    asks: [
+      { id: "base", dash: "clauses", at: "All clauses|Level 1", ask: "Your third and fourth rows answer Clauses 5.3 and 8.1. In Maturity, which level are both at? Select it.", hint: "Select a level and look for 5.3 and 8.1 in its list.", why: "Both are at Level 1, the lowest. That is the starting point of these two objectives: say it when you write how results are evaluated, so the next review can see what changed.", right: (desk, p) => clauseBars(desk, p).level.filter((x) => ["5.3", "8.1"].every((c) => x.rows.some((r) => r.id === c))).map((x) => markOf("All clauses", x.name)) },
+      { id: "worst", dash: "clauses", at: "Performance evaluation|Not met", ask: "Which clause has the most requirements Not met? Select that part of its bar.", hint: "Look at the Not met part of each bar in Requirements by clause.", why: "Clause 9: 9.2 internal audit and 9.3 management review. None of your four rows covers them, because their work comes later: you plan the audits in week 11 and prepare the review in week 12. Give your objectives results that both can check.", right: notMet },
+    ],
+  },
+  "T11.2-1": {
+    lead: "Clause 9.2.2 plans audits by importance and by earlier results. Both are on your dashboards.",
+    asks: [
+      { id: "low", dash: "controls", at: "Sprint 11|Level 2", ask: "In Maturity, sprint by sprint, which sprint has the most controls below Level 3? Select its Level 1 or Level 2.", hint: "Add Level 1 and Level 2 together for each sprint.", why: "Sprint 11, endpoints and operations: 9 of its 13 controls are below Level 3, more than in any other sprint. Give audit IA-21 an early month, so there is time to fix what it finds.", right: (desk, p) => sized(maturityBars(controls(desk, p)), ["Level 1", "Level 2"]) },
+      { id: "found", dash: "findings", at: "Physical walkthrough|Gap", ask: "Now the Findings dashboard. Which test found the most problems? Select them.", hint: "Compare the parts that need work, not the length of the whole bar.", why: "The physical walkthrough: 9 gaps at the head office. Those are the controls of audit IA-20, and papers alone will not show them. Choose a method that puts the auditor on site.", right: (desk, p) => most(findingBars(desk, p).filter((b) => !b.waits).flatMap((b) => b.parts.filter((x) => x.tone === "bad").map((x) => ({ b, x }))), ({ x }) => x.rows.length).map(({ b, x }) => markOf(b.label, x.name)) },
+    ],
+  },
+  "T12.1-5": {
+    lead: "The roadmap is about your five measures. See where each stands before you date it.",
+    asks: [
+      { id: "far", dash: "measures", at: "measure|A.5.2", ask: "Which measure is furthest below its target? Select it.", hint: "Compare each value with its own target: the solid line.", why: "A.5.2, ISMS roles held and accepted: 40% against 100%, 60 points short. It is the first one management will ask about.", right: (desk, p) => most(measures(desk, p), (m) => m.target - m.value).map((m) => markOf("measure", m.control)) },
+      { id: "met", dash: "measures", at: "measure|A.5.3", ask: "Which one already meets its target? Select it.", hint: "It is the one marked Green.", why: "A.5.3 reads 100%, but green does not mean ready to go live. Read What has to be ready first on its row: that decides the quarter, not the colour.", right: (desk, p) => only(measures(desk, p).filter((m) => m.value >= m.target)).map((m) => markOf("measure", m.control)) },
+    ],
+  },
+  "T12.2-2": {
+    lead: "Management will ask what is still missing. Your summary has it on one page.",
+    asks: [
+      { id: "worst", dash: "summary", at: "Performance evaluation|Not met", ask: "Under Clauses 4 to 10, which clause has the most requirements Not met? Select that part of its bar.", hint: "Look at the Not met part of each clause's bar.", why: "Clause 9: 9.2 internal audit and 9.3 management review. The certification body looks for both, so they come first in what the office must have ready.", right: notMet },
+      { id: "late", dash: "summary", at: "All actions|Overdue", ask: "Under Actions, select the ones that are overdue.", hint: "Actions is under the charts. Leave Owner at Everyone.", why: "ACT-03, a holder for every ISMS role, and ACT-07, new dates for eight treatment actions. Both need a decision from management before the auditors come.", right: (desk, p) => actions(desk, p).filter((x) => x.name === "Overdue").map((x) => markOf("All actions", x.name)) },
+    ],
+    line: { ask: "Write the line your briefing opens with: what the office must have ready first, and which actions are overdue.", example: "For example: Before the auditors come, Amsterdam must test its restore procedure and train its reception team. Action ACT-21 is late and needs a new date from the Office Manager.", hint: "Name the internal audit, the management review and the two overdue actions by their IDs, in twelve words or more.", needs: [["internal audit", "9.2"], ["management review", "9.3"], ["ACT-03"], ["ACT-07"]] },
+  },
+};
+localizable(DASH_READS);
+
+/** Where a step's reading is kept: `acks` for what is found, `answers` for the mark (and the last miss) and the line. */
+export const readKey = (task: string, n: number) => `${stepKey(task, n)}#dash`;
+export const lineKey = (task: string, n: number) => `${stepKey(task, n)}#dashline`;
+/** The questions this learner is asked at a step: those whose dashboard is open and holds an answer. */
+export const asksOf = (desk: Desk, p: Progress, task: string, n: number): DashAsk[] =>
+  (DASH_READS[stepKey(task, n)]?.asks ?? []).filter((a) => dashOpen(p, dashById(a.dash)!) && a.right(desk, p).includes(a.at));
+export const foundAsk = (p: Progress, task: string, n: number, a: DashAsk) => (p.acks?.[readKey(task, n)] ?? []).includes(a.id);
+export const nextAsk = (desk: Desk, p: Progress, task: string, n: number) => asksOf(desk, p, task, n).find((a) => !foundAsk(p, task, n, a));
+/** The dashboard question in hand at the learner's step: none once the step is done, or while a decision it follows is still to take. */
+export function activeAsk(desk: Desk, p: Progress, here: { task: string; n: number } | null): DashAsk | undefined {
+  if (!here || p.submitted[here.task] || p.done[stepKey(here.task, here.n)]) return undefined;
+  if (desk.tasks[here.task].steps[here.n - 1]?.kind === "pick" && !(p.acks?.[stepKey(here.task, here.n)] ?? []).includes("checked")) return undefined;
+  return nextAsk(desk, p, here.task, here.n);
+}
+export function lineOk(text: string, line: NonNullable<DashRead["line"]>): boolean {
+  const t = text.toLowerCase();
+  return (text.match(/[\p{L}\p{N}.-]+/gu) ?? []).length >= 12 && line.needs.every((xs) => xs.some((x) => t.includes(x.toLowerCase())));
+}
+/** Null once the step's reading is done, or it has none; else what is left, for the disabled button. */
+export function readLeft(desk: Desk, p: Progress, task: string, n: number): string | null {
+  const next = nextAsk(desk, p, task, n);
+  if (next) return `Answer the question on the ${dashById(next.dash)!.name} first.`;
+  const line = asksOf(desk, p, task, n).length ? DASH_READS[stepKey(task, n)]?.line : undefined;
+  return line && !lineOk(p.answers?.[lineKey(task, n)] ?? "", line) ? "Write the opening line from the dashboard first." : null;
+}
