@@ -111,7 +111,7 @@ export function HandInsByWeek({ desk, p, plan }: { desk: Desk; p: Progress; plan
   return (
     <section aria-labelledby="handins-h" className={CARD}>
       <h2 id="handins-h" className="m-0 text-[16px] font-semibold text-slate-900">Hand-ins by week</h2>
-      <p className={`${NOTE} mt-1`}>{sum("onTime")} on time, {sum("late")} late and {sum("left")} still to hand in. Handing in late costs no marks.</p>
+      <p className={`${NOTE} mt-1`}>{sum("onTime")} on time, {sum("late")} late and {sum("left")} still to hand in.</p>
       <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[13px] text-slate-600">{kinds.map((k) => <Key key={k} swatch={STAND[k].v}>{STAND[k].name}</Key>)}</ul>
       <ol className="m-0 mt-3 grid list-none grid-cols-4 gap-2 p-0 sm:grid-cols-6 xl:grid-cols-12">
         {weeks.map((w) => (

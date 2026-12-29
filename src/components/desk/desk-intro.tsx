@@ -19,7 +19,7 @@ const STEPS: TourStep[] = [
   {
     title: "The twelve weeks",
     icon: "calendar",
-    body: "Each week is planned from your start date; the dot marks the week today falls in. You work the tasks in order, and a late task costs no marks. The logos say which organisation the week's work is for. Click a week to read its overview.",
+    body: "Each week is planned from your start date; the dot marks the week today falls in. You work the tasks in order. The logos say which organisation the week's work is for. Click a week to read its overview.",
     getEl: shown('nav[aria-label="Weeks"]'),
   },
   {

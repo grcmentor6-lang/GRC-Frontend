@@ -1773,12 +1773,12 @@ def release_fixes(d: dict) -> None:
         "note": "The certificate needs every task submitted, every Tech Lab completed and both exams passed. With distinction: both exams at 85 % or more on the first attempt. Work is checked automatically against the key."}
     d["tp"]["home|Waiting On"]["pl"]["i"] = [
         ["Automated check", "Your task's score is released when you submit it. Nobody marks it, so there is nothing to wait for.", "At submit"],
-        ["Task message answers", "A message waits at the step it belongs to until you answer it. There is no time limit and a late answer loses no marks.", "No limit"]]
+        ["Task message answers", "A message waits at the step it belongs to until you answer it. There is no time limit.", "No limit"]]
     # ---- the pack's deadline rules (a late penalty, a grace period, reply times, a resit, a timed practical) are not what
     # the platform does: no score reads a due date (web/src/lib/desk-plan.ts LATE_RULE). Stated as it is, wherever it is kept.
     d["capture"]["late"] = [
         "Due dates are a plan counted from your start date; they keep you on pace.",
-        "Handing in late loses no marks and blocks no badge or certificate. The one fixed date is the end of your access.",
+        "The one fixed date is the end of your access.",
         "Task messages wait at their step until you answer; there is no time limit.",
     ]
     # tests.items stays the pack's: backend/scripts/build_kc_keys.py reads the checks' sizes and attempts from it.

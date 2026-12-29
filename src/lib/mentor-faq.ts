@@ -14,7 +14,7 @@ export const FAQ: Faq[] = [
     q: "How long do I have access?",
     a: `${ACCESS_WEEKS} weeks from your start date: the ${COUNTS.weeks}-week programme plus two weeks to finish. You are warned after week ${COUNTS.weeks}. After your access ends the desk is read-only: you can still read everything, and your record, CV and certificate stay. Sharing on LinkedIn adds ${SHARE_BONUS_WEEKS} weeks, once.`,
   },
-  { q: "What happens if I hand in a task late?", a: LATE_RULE },
+  { q: "What happens if I hand in a task late?", a: `You can still hand it in. ${LATE_RULE}` },
   {
     q: "How do the exams work?",
     a: `${gate.title}: week ${gate.week}, ${gate.questions} questions in ${gate.minutes} minutes, pass mark ${gate.passMark}%. ${final.title}: week ${final.week}, ${final.questions} questions in ${final.minutes} minutes, pass mark ${final.passMark}%. Each has ${gate.attempts} attempts, and the clock starts only when you press Start.`,

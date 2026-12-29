@@ -8,7 +8,7 @@ import { useDesk } from "./desk-context";
 import { KcPanelItem, openKc } from "./knowledge-check";
 import { checkOf } from "@/lib/desk/kc";
 import { currentWeek, dueDate, fmtDay, type Desk, type Task } from "@/lib/desk/model";
-import { dueText, LATE_RULE, planOf, urgency, type PlanTask, type Urgency } from "@/lib/desk-plan";
+import { dueText, planOf, urgency, type PlanTask, type Urgency } from "@/lib/desk-plan";
 import { stepKey, taskStatus, type Progress } from "@/lib/desk/progress";
 
 /*
@@ -44,7 +44,7 @@ export function Ring({ value, done, size = 18, stroke = 3.5 }: { value: number; 
  *  what counts as late are the plan's (lib/desk-plan.ts): a week the learner has not reached is never overdue. */
 function due(t: PlanTask): { text: string; level: Urgency; title: string } {
   const level = urgency(t);
-  return { text: dueText(t), level, title: `${t.state === "not-reached" ? "Planned for" : "Due"} ${fmtDay(t.due)}${level === "late" ? `. ${LATE_RULE}` : ""}` };
+  return { text: dueText(t), level, title: `${t.state === "not-reached" ? "Planned for" : "Due"} ${fmtDay(t.due)}` };
 }
 const ON_LIGHT: Record<Urgency, string> = {
   done: "text-[#15803D]",

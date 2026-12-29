@@ -9,7 +9,7 @@ import { KcChip, openKc } from "./knowledge-check";
 import { NextWeek } from "./next-week";
 import { useDesk } from "./desk-context";
 import { dueDate, fmtDay, weekOpen } from "@/lib/desk/model";
-import { dueText, LATE_RULE, planOf } from "@/lib/desk-plan";
+import { dueText, planOf } from "@/lib/desk-plan";
 import { OrgMarks, OrgName } from "@/lib/desk/org-tone";
 
 // Task · what you do · organisation and owner · due · progress; the last three fold under the text on a narrow sheet.
@@ -130,7 +130,7 @@ export function WeekOverview({ week }: { week: number }) {
                   </span>
                   <span className="hidden text-[13px] leading-snug @[640px]:block">
                     <span className="block font-semibold text-[#111827]">{fmtDay(p.due)}</span>
-                    <span title={late ? LATE_RULE : undefined} className={`block text-[12px] ${late ? "font-semibold text-[#B91C1C]" : p.state === "submitted" ? "text-[#15803D]" : "text-[#5B6474]"}`}>{dueText(p)}</span>
+                    <span className={`block text-[12px] ${late ? "font-semibold text-[#B91C1C]" : p.state === "submitted" ? "text-[#15803D]" : "text-[#5B6474]"}`}>{dueText(p)}</span>
                   </span>
                   <span className="hidden pr-4 @[640px]:block">
                     <span className="block text-[13px] font-semibold tabular-nums text-[#111827]">{p.stepsDone}/{p.steps}</span>

@@ -97,10 +97,11 @@ export const urgency = (t: PlanTask): Urgency =>
  * What being late costs, as the code has it (27 Nov 2026): nothing. No score, badge or certificate rule reads a due
  * date (backend services/desk_record.py, certificate.py; lib/desk/badges.ts); a knowledge check's "late" is its own
  * timer running out, not its week's date. The access end is the only date with a consequence.
- * The Guide's "Deadlines and late work" and the overdue label's tooltip both say this sentence.
+ * Learners are told what the dates are for, not that late costs nothing (owner, 29 Dec 2026). Said in the Guide, the
+ * start date screen, the catch-up notice and the mentor's FAQ.
  */
 export const LATE_RULE =
-  "Due dates are a plan to keep you on pace. Handing in late loses no marks and blocks no badge or certificate. The one fixed date is the end of your access.";
+  "Due dates are a plan to keep you on pace. The one fixed date is the end of your access.";
 
 // ── Catching up: a learner two or more weeks behind the calendar is offered a new plan, not a page of red. ──
 

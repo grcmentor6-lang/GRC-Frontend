@@ -258,7 +258,7 @@ export default function GuidePage() {
               <h3 className="text-[13.5px] font-semibold tracking-tight text-slate-900">Deadlines and late work</h3>
               <div className="mt-1.5 space-y-2 text-[12.5px] text-slate-600 leading-relaxed tracking-tight" style={{ textWrap: "pretty" }}>
                 <p>{LATE_RULE}</p>
-                <p><span className="font-medium text-slate-700">&ldquo;Overdue&rdquo; is a label, not a mark.</span> It appears only on the task you are on (your next unfinished task), once its date has passed. A task or week you have not reached says &ldquo;Not started yet&rdquo;, never overdue, and nothing is overdue before your start date or before you have done your first step.</p>
+                <p><span className="font-medium text-slate-700">What &ldquo;Overdue&rdquo; means.</span> It appears only on the task you are on (your next unfinished task), once its date has passed. A task or week you have not reached says &ldquo;Not started yet&rdquo;, never overdue, and nothing is overdue before your start date or before you have done your first step.</p>
                 <p><span className="font-medium text-slate-700">You work in order, not by the calendar.</span> The desk opens on your next unfinished task, and its header shows that task&apos;s week. If your start date puts today in a different week, the header says so beside it (&ldquo;calendar week 8&rdquo;).</p>
                 <p><span className="font-medium text-slate-700">Two or more weeks behind?</span> The desk and the Dashboard offer to move your due dates so that the week you are on starts today. Your work, your scores and the end of your access stay as they are. When {COUNTS.weeks} weeks no longer fit before your access ends, the dates cannot move, and you get a short list of the tasks to do first.</p>
                 <p><span className="font-medium text-slate-700">A knowledge check or exam marked &ldquo;late&rdquo;</span> means its own timer ran out before you sent it, so the answers saved by then were graded. It has nothing to do with the week&apos;s date.</p>
@@ -301,7 +301,7 @@ export default function GuidePage() {
           <Sec id="desk" title="Doing the work: the Working Desk" icon="desk" lead="One screen holds the whole engagement: the weeks, the task in hand, and the organisation's systems.">
             <div className="rounded-xl bg-white ring-1 ring-slate-200 p-5">
               <Step n={1} title="The week panel">
-                <p>On the left: the {COUNTS.weeks} weeks, each task with its steps done and its due date (&ldquo;Due in 3 days&rdquo;, &ldquo;Overdue by 1 day&rdquo;, &ldquo;Submitted&rdquo;). The task you are on says &ldquo;Overdue&rdquo; once its date has passed, which costs nothing (Deadlines and late work, above). Arriving on the desk opens your next unfinished task; on your very first visit, week 1&apos;s overview.</p>
+                <p>On the left: the {COUNTS.weeks} weeks, each task with its steps done and its due date (&ldquo;Due in 3 days&rdquo;, &ldquo;Overdue by 1 day&rdquo;, &ldquo;Submitted&rdquo;). The task you are on says &ldquo;Overdue&rdquo; once its date has passed (Deadlines and late work, above). Arriving on the desk opens your next unfinished task; on your very first visit, week 1&apos;s overview.</p>
               </Step>
               <Step n={2} title="The toolbar">
                 <p>Along the bottom: the organisation&apos;s systems, plus your Inbox. A section opens in the week of the tasks that use it, and some screens inside a section open later than the section itself.</p>
@@ -541,7 +541,7 @@ export default function GuidePage() {
                 "Read the screen the step names before you type. The facts are there, and copied values are checked against it.",
                 "Use this organisation's names: its offices, systems, roles and regulators. \"Relevant stakeholders\" says nothing; \"the Compliance Manager\" does.",
                 "Before a decision, find the policy or rule it rests on. The feedback will cite it.",
-                "Watch your due dates on the week panel or the Calendar. The task you are on shows in red once its date has passed; that costs no marks (see Deadlines and late work).",
+                "Watch your due dates on the week panel or the Calendar. The task you are on shows in red once its date has passed (see Deadlines and late work).",
                 "Work a task in one or two sittings. Your work is saved, but a register half done means re-reading its sources.",
                 "Stuck? Use Show me how, then Help with this step. Still stuck? Open Ask your mentor (bottom right): ask about the step, or choose Report a problem.",
               ]}
