@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import type { Table } from "@/lib/desk/model";
 import { cellOrder, cellTone, toneColumn } from "@/lib/desk/cell-tone";
 import { ladderCell } from "@/lib/desk/tree-text";
+import { downloadXlsx, withTotals, type Sheet } from "@/lib/xlsx";
 import { TreeCard } from "./walk-card";
 import { GlossText } from "./gloss-tip";
 import { LATER_BOX, LATER_INK } from "@/components/app/later";
@@ -13,7 +14,7 @@ import { LATER_BOX, LATER_INK } from "@/components/app/later";
 export const press = "transition-transform duration-150 ease-out active:scale-[0.97] focus-ring";
 
 /** A data table in the desk's grid language. `flush` drops the outer frame for a full-bleed table. */
-export function TableView({ t, max, flush, grey }: { t: Partial<Table>; max?: number; flush?: boolean; /** Rows to grey, by their first cell (a list of standards: lib/focus.ts). */ grey?: (first: string) => boolean }) {
+export function TableView({ t, max, flush, grey, name }: { /** What the table is called: its Excel file is named after it. */ name?: string; t: Partial<Table>; max?: number; flush?: boolean; /** Rows to grey, by their first cell (a list of standards: lib/focus.ts). */ grey?: (first: string) => boolean }) {
   // A tool's own table (flush) with rows enough to look through can be searched, sorted and narrowed to one status. It
   // opens in its own order: the steps and guides speak of its rows as given. A numbered ladder's row is two rows, so a
   // table of rules is searched only.
@@ -45,6 +46,7 @@ export function TableView({ t, max, flush, grey }: { t: Partial<Table>; max?: nu
           )}
           <span role="status" className="tabular-nums text-[#5B6474]">{rows.length === given.length ? `${given.length} rows` : `${rows.length} of ${given.length} rows`}</span>
           {(q || only !== null || sort) && <button type="button" onClick={() => { setQ(""); setOnly(null); setSort(null); }} className={`rounded px-1.5 py-0.5 font-semibold text-[#4338CA] hover:bg-[#EEF0FF] ${press}`}>Show all, in order</button>}
+          <ExcelButton title={name ?? "Table"} sheet={() => ({ head: t.h!, rows: rows.map((r) => r.map((c) => (typeof c === "number" ? c : String(c ?? "")))) })} />
         </div>
       )}
       {/* The register look (register.html): no column rules, a quiet header, the register's vocabulary as chips. */}
@@ -108,6 +110,16 @@ export function TableView({ t, max, flush, grey }: { t: Partial<Table>; max?: nu
         <p className="border-t border-[#E9ECF1] px-3.5 py-2 text-[12px] text-[#5B6474]">{(t.r?.length ?? 0) - max} more rows</p>
       )}
     </div>
+  );
+}
+
+/** Downloads the rows on screen as an Excel file, with a sheet of totals where they have a status. */
+export function ExcelButton({ title, sheet }: { title: string; sheet: () => Omit<Sheet, "name"> }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <button type="button" onClick={() => { setFailed(false); downloadXlsx(title, withTotals({ name: title, ...sheet() })).catch(() => setFailed(true)); }} className={`ml-auto inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#EEF0FF] print:hidden ${press}`}>
+      <Icon name="download" size={13} /><span role="status">{failed ? "Download failed. Try again" : "Download Excel"}</span>
+    </button>
   );
 }
 

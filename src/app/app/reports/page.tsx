@@ -4,6 +4,8 @@ import { BandFact, Block, PageBand } from "@/components/app/page-band";
 
 import { useMemo, useState } from "react";
 import { KcRecord } from "@/components/app/kc-record";
+import { ScoreBars } from "@/components/app/pace-charts";
+import { downloadXlsx, withTotals } from "@/lib/xlsx";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Card, Bar } from "@/components/ui/primitives";
@@ -11,7 +13,7 @@ import { SkeletonCardGrid } from "@/components/ui/skeleton";
 import { areasOf, type Desk, type Task } from "@/lib/desk/model";
 import { stepKey, taskStatus, type Progress, type TaskStatus } from "@/lib/desk/progress";
 import { ScoreBreakdown } from "@/components/app/score-breakdown";
-import { NOT_SCORED, fmtWhen, recordCounts, recordEmpty, useDeskRecord, useScoreBreakdowns, useTaskScores, type ScoreBreakdown as Breakdown } from "@/lib/desk-record";
+import { NOT_SCORED, averageScore, fmtWhen, recordCounts, recordEmpty, useDeskRecord, useScoreBreakdowns, useTaskScores, type ScoreBreakdown as Breakdown } from "@/lib/desk-record";
 import type { Scores } from "@/lib/desk/badges";
 import { OrgName } from "@/lib/desk/org-tone";
 
@@ -51,6 +53,20 @@ function toRow(desk: Desk, p: Progress, t: Task, scores: Scores | null): Row {
   };
 }
 
+/** A task with no score or no date sorts after the ones that have it, whichever way the list runs. */
+const lastIf = (x: boolean, y: boolean) => Number(x) - Number(y);
+const SORTS = {
+  order: { label: "Programme order", by: () => 0 },
+  high: { label: "Highest score", by: (a: Row, b: Row) => lastIf(typeof a.score !== "number", typeof b.score !== "number") || (b.score ?? 0) - (a.score ?? 0) },
+  low: { label: "Lowest score", by: (a: Row, b: Row) => lastIf(typeof a.score !== "number", typeof b.score !== "number") || (a.score ?? 0) - (b.score ?? 0) },
+  recent: { label: "Latest submitted", by: (a: Row, b: Row) => lastIf(!a.submittedAt, !b.submittedAt) || (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "") },
+} as const;
+
+const averageOf = (rows: Row[]) => {
+  const avg = averageScore(Object.fromEntries(rows.map((r) => [r.task.id, r.score ?? null])));
+  return avg === null ? "" : `Average ${avg}`;
+};
+
 const TH = "px-3 py-2.5";
 const HEAD = "bg-slate-50/80 text-[10px] font-semibold tracking-[0.1em] uppercase text-slate-500";
 
@@ -63,9 +79,9 @@ function ReportTask({ row, desk, p, defaultOpen, breakdown }: { row: Row; desk: 
   const tabs = [["steps", `Steps · ${row.total}`], ["deliverables", `Deliverables · ${t.subs.length}`], ["clauses", `ISO clauses · ${row.clauses.length}`]] as const;
   return (
     <div className="border-b border-slate-200 bg-white">
-      <button onClick={() => setOpen((o) => !o)} className="focus-ring w-full text-left px-3 py-3.5 flex items-center gap-3">
+      <button onClick={() => setOpen((o) => !o)} className="focus-ring w-full text-left px-3 py-3.5 flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-2">
         <span className="shrink-0 rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-white">{t.id}</span>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 max-sm:basis-[75%]">
           <div className="text-[14px] font-semibold tracking-tight text-slate-900">{t.title}</div>
           <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 tracking-tight flex-wrap">
             <span>Week {t.week}</span>
@@ -152,6 +168,8 @@ export default function ReportsPage() {
   const breakdowns = useScoreBreakdowns();
   const [q, setQ] = useState("");
   const [domain, setDomain] = useState("All domains");
+  const [noFile, setNoFile] = useState(false);
+  const [sort, setSort] = useState<keyof typeof SORTS>("order");
 
   const open = useMemo(() => new Set(weeks.map((w) => w.n)), [weeks]);
   const allRows = useMemo(
@@ -164,13 +182,14 @@ export default function ReportsPage() {
     if (!q) return true;
     const hay = [r.task.id, r.task.title, r.org, r.industry, ...r.domains, ...r.clauses, ...r.task.subs.flatMap((d) => [d.code, d.name]), ...r.task.steps.map((s) => s.t)].join(" ").toLowerCase();
     return hay.includes(q.toLowerCase());
-  }), [allRows, q, domain]);
+  }).sort(SORTS[sort].by), [allRows, q, domain, sort]);
 
+  // One grid behind both downloads: the rows on screen, in the order shown.
+  const HEADS = ["Task", "Title", "Week", "Organisation", "Industry", "Domains", "ISO/IEC 27001 clauses cited", "Deliverables", "Status", "Steps done", "Steps", "Submitted at", "Score"];
+  const grid = () => rows.map((r) => [r.task.id, r.task.title, r.task.week, r.org, r.industry, r.domains.join("; "), r.clauses.join("; "), r.task.subs.map((d) => d.code).join("; "), STATUS[r.status].label, r.done, r.total, r.submittedAt ?? "", r.score ?? (r.score === null ? "Not scored" : "")]);
   const exportCsv = () => {
-    const head = ["Task", "Title", "Week", "Organisation", "Industry", "Domains", "ISO/IEC 27001 clauses cited", "Deliverables", "Status", "Steps done", "Steps", "Submitted at", "Score"];
     const esc = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
-    const lines = [head.map(esc).join(",")];
-    rows.forEach((r) => lines.push([r.task.id, r.task.title, r.task.week, r.org, r.industry, r.domains.join("; "), r.clauses.join("; "), r.task.subs.map((d) => d.code).join("; "), STATUS[r.status].label, r.done, r.total, r.submittedAt ?? "", r.score ?? (r.score === null ? "Not scored" : "")].map(esc).join(",")));
+    const lines = [HEADS.map(esc).join(","), ...grid().map((r) => r.map(esc).join(","))];
     const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url; a.download = "grcmentor-report-grc101.csv";
@@ -189,7 +208,7 @@ export default function ReportsPage() {
               <BandFact label="Tasks submitted" value={counts.tasksSubmitted} of={counts.tasks} tone={counts.tasksSubmitted ? "green" : "plain"} />
               <BandFact label="Steps done" value={counts.stepsDone} of={counts.steps} />
               <BandFact label="Decisions made" value={counts.decisionsDone} of={counts.decisions} />
-              <BandFact label="Of GRC 101 done" value={<>{counts.steps ? Math.round((counts.stepsDone / counts.steps) * 100) : 0}<span className="text-[14px] font-normal text-[var(--stage-muted)]">%</span></>} />
+              <BandFact label="Of GRC 101 done" value={<>{counts.steps ? Math.round((counts.stepsDone / counts.steps) * 100) : 0}<span className="ml-1 text-[14px] font-normal text-[var(--stage-muted)]">%</span></>} />
             </>
           ) : undefined
         }
@@ -219,6 +238,7 @@ export default function ReportsPage() {
         </Card>
       ) : (
         <>
+          <ScoreBars rows={allRows.filter((r) => r.submittedAt && r.score !== undefined).map((r) => ({ id: r.task.id, title: r.task.title, score: r.score ?? null }))} />
           <KcRecord />
           {recordEmpty(progress) && (
             <Card className="text-[13px] text-slate-600">
@@ -238,8 +258,15 @@ export default function ReportsPage() {
               </select>
               <Icon name="chevronDown" size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
+            <div className="relative">
+              <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} aria-label="Sort tasks" className="appearance-none h-9 pl-3 pr-8 rounded-lg bg-white ring-1 ring-slate-200 text-[12.5px] text-slate-700 outline-none cursor-pointer">
+                {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+              </select>
+              <Icon name="chevronDown" size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
             <button onClick={() => window.print()} className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 text-slate-600 text-[12.5px] font-medium tracking-tight hover:bg-slate-50"><Icon name="download" size={14} /> Print</button>
-            <button onClick={exportCsv} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-indigo-600 text-white text-[12.5px] font-medium tracking-tight hover:bg-indigo-700"><Icon name="table" size={14} /> Export CSV</button>
+            <button onClick={exportCsv} className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 text-slate-600 text-[12.5px] font-medium tracking-tight hover:bg-slate-50"><Icon name="table" size={14} /> Export CSV</button>
+            <button onClick={() => { setNoFile(false); downloadXlsx("grcmentor report GRC 101", withTotals({ name: "GRC 101 report", head: HEADS, rows: grid().map((r) => r.map((v, i) => (i === 11 && v ? fmtWhen(String(v)) : v))), total: [`${rows.length} tasks`, "", "", "", "", "", "", "", "", rows.reduce((n, r) => n + r.done, 0), rows.reduce((n, r) => n + r.total, 0), "", averageOf(rows)] })).catch(() => setNoFile(true)); }} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-indigo-600 text-white text-[12.5px] font-medium tracking-tight hover:bg-indigo-700"><Icon name="download" size={14} /><span role="status">{noFile ? "Download failed. Try again" : "Download Excel"}</span></button>
           </div>
 
           <div className="border-t border-slate-200">

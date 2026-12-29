@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
 import { rowPicks } from "@/lib/desk/row-picks";
 import { gridKey, gridStatus, submitWhy } from "@/lib/desk/work";
-import { CountChip, Toned, press } from "./ui";
+import { CountChip, ExcelButton, Toned, press } from "./ui";
 import { cellOrder, tierTone, toneColumn } from "@/lib/desk/cell-tone";
 import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, pinsWorked, standing, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, exampleFor, cellCopied, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
 import { useDoc, useDocs } from "./doc-text";
@@ -799,6 +799,15 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
           Written cells are format-checked and kept with your hand-in. No person reads them.{" "}
           <a href="/app/guide#marking" target="_blank" rel="noreferrer" className="font-medium text-[#4338CA] underline">How cells are marked</a>
         </p>
+      )}
+      {readOnly && rows.length > 0 && (
+        <div className="sticky left-0 flex border-b border-[#E9ECF1] bg-white px-3 py-1.5">
+          <ExcelButton title={reg.title} sheet={() => {
+            // The columns on screen, each cell as it stands: where a check corrected it, the corrected value.
+            const cs = reg.cols.map((_, ci) => ci).filter(shownAll);
+            return { head: cs.map((ci) => reg.cols[ci].h), rows: rows.map((_, ri) => cs.map((ci) => standing(reg, progress, task.id, ri, ci))) };
+          }} />
+        </div>
       )}
       {tally.length > 1 && tally.length <= 7 && (
         <div role="group" data-reg-filter aria-label={`Show rows by ${reg.cols[countCol].h}`} className="sticky left-0 flex flex-wrap items-center gap-1.5 border-b border-[#E9ECF1] bg-white px-3 py-2 text-[12.5px] text-[#3F4757]">

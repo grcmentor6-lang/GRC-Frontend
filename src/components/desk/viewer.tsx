@@ -30,14 +30,14 @@ function Rich({ s }: { s: string }) {
 }
 
 /** The platform tool screens are mock-ups in v1.8.8: one renderer per payload kind. */
-export function ToolScreen({ mock, flush, standards: listsStandards }: { mock: Pick<ToolMock, "kind" | "pl" | "stamp">; flush?: boolean; /** A list of standards: grey the ones outside the focus. */ standards?: boolean }) {
+export function ToolScreen({ mock, flush, standards: listsStandards }: { mock: Pick<ToolMock, "kind" | "pl" | "stamp"> & { tool?: string }; flush?: boolean; /** A list of standards: grey the ones outside the focus. */ standards?: boolean }) {
   const { here } = useDesk();
   const standards = listsStandards && !GRADED_ON_GREYED.has(here?.task ?? "");
   const pl = mock.pl as Record<string, unknown>;
   const rows = (k: string) => (pl[k] as unknown[][] | undefined) ?? [];
   const [q, setQ] = useState("");
   const hit = (p: string) => !q.trim() || p.replace(/<\/?b>/g, "").toLowerCase().includes(q.trim().toLowerCase());
-  const table = Array.isArray(pl.h) ? <TableView t={{ h: pl.h as string[], r: rows("r") as string[][] }} flush={flush} grey={standards ? isLater : undefined} /> : null;
+  const table = Array.isArray(pl.h) ? <TableView t={{ h: pl.h as string[], r: rows("r") as string[][] }} flush={flush} name={mock.tool} grey={standards ? isLater : undefined} /> : null;
   return (
     <div className={flush ? "grid" : "grid gap-3"}>
       {/* Not pinned: the table's own heading row is pinned to the same edge, and a pinned legend covered it. */}
