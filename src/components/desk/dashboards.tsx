@@ -6,7 +6,7 @@ import { band } from "@/lib/desk/registers";
 import { fmtDay } from "@/lib/desk/model";
 import { stepKey } from "@/lib/desk/progress";
 import {
-  APPETITE, DASHES, DASH_READS, activeAsk, asksOf, foundAsk, lineKey, lineOk, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
+  APPETITE, DASHES, DASH_READS, activeAsk, asksOf, foundAsk, lineChecks, lineKey, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
   type Bar, type DashDef, type Part, type Row,
 } from "@/lib/desk/dash";
 import { Heatmap, Panel, PickMark, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
@@ -103,7 +103,7 @@ function AskBar({ def, onClose }: { def: DashDef; onClose: () => void }) {
     <div data-guide="dash-ask" className="sticky top-0 z-10 grid gap-2 border-b border-[#C7CBF5] bg-[#F7F8FF] px-3 py-2.5 text-[13.5px] leading-snug text-[#111827] @md:px-4 print:hidden">
       {last && !miss && <p role="status" className="flex items-start gap-2 text-[13px] text-[#3F4757]"><Icon name="checkCircle" size={16} className="mt-px shrink-0 text-[#16A34A]" /><span><strong className="font-semibold text-[#14532D]">Found.</strong> {last.why}</span></p>}
       {ask ? (
-        <p className="font-semibold"><span className="font-normal text-[#5B6474]">Step {here.n}, question {asks.indexOf(ask) + 1} of {asks.length}{ask.dash === def.id ? "" : `, on the ${dashById(ask.dash)!.name}`}: </span>{ask.ask}</p>
+        <p className="font-semibold"><span className="font-normal text-[#5B6474]">Step {here.n}, question {asks.indexOf(ask) + 1} of {asks.length}{ask.dash === def.id ? "" : `, on the ${dashById(ask.dash)!.name}`}: </span>{ask.ask}<span aria-hidden data-guide="dash-ask-end" className="ml-1 inline-block h-3 w-6" /></p>
       ) : (
         <button type="button" data-guide="dash-back" onClick={onClose} className={`justify-self-start rounded-[10px] bg-[#4338CA] px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-[#3730A3] ${press}`}>Back to step {here.n}</button>
       )}
@@ -122,12 +122,12 @@ export function DashReadWork({ task, n, readOnly }: { task: string; n: number; r
   if (!asks.length || (over && !found.length)) return null;
   const next = over ? undefined : asks.find((a) => !found.includes(a));
   const text = progress.answers[lineKey(task, n)] ?? "";
-  const ok = !!read.line && lineOk(text, read.line);
+  const checks = read.line ? lineChecks(text, read.line) : [], ok = checks.length > 0 && checks.every((c) => c.ok);
   return (
     <section data-guide="dash-read" aria-label="Read the dashboard first" className="mt-3 grid gap-2">
       <h4 className="text-[14.5px] font-semibold text-[#111827]">Read the dashboard first</h4>
       <p className="text-[13.5px] leading-snug text-[#3F4757]">{read.lead}{next ? " Open Dashboards from the toolbar, where the orange dot marks it, and answer there." : ""}</p>
-      <ol className="grid gap-2">
+      <ol data-guide="dash-found" className="grid gap-2">
         {asks.map((a, i) => {
           const done = found.includes(a), on = a === next;
           return (
@@ -145,7 +145,19 @@ export function DashReadWork({ task, n, readOnly }: { task: string; n: number; r
         <div data-guide="dash-line" data-ok={ok || undefined} className={`grid gap-1.5 rounded-[10px] border px-3 py-2.5 ${ok ? "border-[#BBF7D0] bg-[#F0FDF4]" : "border-[#C7CBF5] bg-[#F7F8FF]"}`}>
           <label htmlFor="dash-line" className="text-[13.5px] font-semibold leading-snug text-[#111827]">{read.line.ask}</label>
           <textarea id="dash-line" rows={3} readOnly={over} value={text} aria-describedby="dash-line-help" onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [lineKey(task, n)]: e.target.value } }))} className="focus-ring w-full resize-y rounded-[8px] border border-[#C9CED8] bg-white px-2.5 py-2 text-[14px] leading-snug text-[#111827] pointer-coarse:text-[16px]" />
-          <p id="dash-line-help" className="text-[12.5px] leading-snug text-[#5B6474]">{ok ? "Kept with this step, in My Submissions. It is not scored." : <>{read.line.hint}<span className="mt-1 block">{read.line.example}</span></>}</p>
+          <div id="dash-line-help" className="grid gap-1.5 text-[12.5px] leading-snug text-[#5B6474]">
+            <p className="font-semibold text-[#3F4757]">{ok ? "Your line has all it needs" : "Your line is checked for"}</p>
+            <ul className="grid gap-1">
+              {checks.map((c) => (
+                <li key={c.say} data-met={c.ok || undefined} className={`flex items-start gap-1.5 ${c.ok ? "text-[#14532D]" : "text-[#3F4757]"}`}>
+                  <span className={`mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full ${c.ok ? "bg-[#16A34A] text-white" : "border-[1.5px] border-[#9CA3AF] bg-white"}`}>{c.ok && <Icon name="check" size={9} strokeWidth={3.5} />}</span>
+                  <span><span className="sr-only">{c.ok ? "Done: " : "Still to write: "}</span>{c.say} <span className="text-[#5B6474]">· {c.from} above</span></span>
+                </li>
+              ))}
+            </ul>
+            {ok ? <p className="border-t border-[#BBF7D0] pt-1.5"><span className="font-semibold text-[#14532D]">Compare it with this one: </span><span className="text-[#3F4757]">{read.line.model}</span></p> : <p>{read.line.example}</p>}
+            <p>{ok ? "Your line is kept with this step, in My Submissions. " : ""}It is not scored.</p>
+          </div>
         </div>
       )}
     </section>

@@ -1788,7 +1788,7 @@ def release_fixes(d: dict) -> None:
     for k, v in d["tp"].items():
         if k.startswith("alerts|"):
             v["pl"]["i"] = [["Automated review returned", "When you submit", "Now"], ["Task message", "Waits at its step; no time limit", "Open"],
-                            ["Deadline", "A plan date; late work loses no marks", "Due"]]
+                            ["Deadline", "A plan date that keeps you on pace", "Due"]]
     cal = d["tp"]["home|Calendar"]["pl"]  # the pack's Checkpoint column (index 4) is dropped
     if len(cal["h"]) == 5:
         del cal["h"][4]

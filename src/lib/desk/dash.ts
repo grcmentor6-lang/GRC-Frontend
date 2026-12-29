@@ -165,8 +165,8 @@ export interface DashRead {
   /** Why the step starts here. */
   lead: string;
   asks: DashAsk[];
-  /** What the learner writes from it, where the step's document needs a line of it. `needs`: what the line must name, each any of its spellings. */
-  line?: { ask: string; example: string; hint: string; needs: string[][] };
+  /** What the learner writes from it, where the step's document needs a line of it. `needs`: what it is checked for, each with where the learner found it and what counts as naming it (every group, by any of its spellings); `why`: what the rest of the words are for; `model`: one good line, shown once theirs is in. */
+  line?: { ask: string; example: string; needs: { say: string; from: string; any: string[][] }[]; why: { say: string; from: string }; model: string };
 }
 /** A mark: "<bar>|<part>", or "<before|after>|<likelihood>,<impact>" on the heatmap, or "measure|<control>". */
 export const markOf = (a: string, b: string) => `${a}|${b}`;
@@ -184,7 +184,7 @@ export const DASH_READS: Record<string, DashRead> = {
       { id: "top", dash: "risk", at: "before|5,4", ask: "Before treatment, which of your three risks scores highest? Select its square.", hint: "Your risks are in the squares marked yours. The score is likelihood times impact.", why: "R-16-HQ-16, the VPN gateway, scores 5 × 4 = 20 Critical: the highest in the whole register, not only of yours. It goes first in your plan.", right: mineAt("before", topRisk) },
       { id: "still", dash: "risk", at: "after|5,4", ask: "Switch to After treatment. Where is that same risk now? Select its square.", hint: "Select a square marked yours and read the risk IDs in the list.", why: "It has not moved: 20 before, 20 after. Every other risk in the register drops. The control already in place does not bring it down. Step 2 asks what you do about that.", right: mineAt("after", topRisk) },
     ],
-    line: { ask: "Write the line your plan opens with: which risk you treat first, its score, and why.", example: "For example: We treat R-36-AMS-07 first. It scores 16 after its existing control, above the appetite, because administrators still sign in with a password alone.", hint: "Name the risk by its ID and give its score, in twelve words or more.", needs: [["R-16-HQ-16"], ["20"]] },
+    line: { ask: "Write the line your plan opens with: which risk you treat first, its score, and why.", example: "For example: We treat R-36-AMS-07 first. It scores 16 after its existing control, above the appetite, because administrators still sign in with a password alone.", needs: [{ say: "The risk, by its ID", from: "answer 1", any: [["R-16-HQ-16"]] }, { say: "Its score", from: "answers 1 and 2", any: [["20"]] }], why: { say: "Why it comes first", from: "answer 2" }, model: "We treat R-16-HQ-16, the VPN gateway, first. It scores 20, Critical, before and after treatment, above the appetite of 11: the control in place is not working, so nothing brings it down." },
   },
   "T5.1-2": {
     lead: "Rule L12 asks first whether the risk is within the appetite. The heatmap answers that for all three at once.",
@@ -217,7 +217,7 @@ export const DASH_READS: Record<string, DashRead> = {
       { id: "worst", dash: "summary", at: "Performance evaluation|Not met", ask: "Under Clauses 4 to 10, which clause has the most requirements Not met? Select that part of its bar.", hint: "Look at the Not met part of each clause's bar.", why: "Clause 9: 9.2 internal audit and 9.3 management review. The certification body looks for both, so they come first in what the office must have ready.", right: notMet },
       { id: "late", dash: "summary", at: "All actions|Overdue", ask: "Under Actions, select the ones that are overdue.", hint: "Actions is under the charts. Leave Owner at Everyone.", why: "ACT-03, a holder for every ISMS role, and ACT-07, new dates for eight treatment actions. Both need a decision from management before the auditors come.", right: (desk, p) => actions(desk, p).filter((x) => x.name === "Overdue").map((x) => markOf("All actions", x.name)) },
     ],
-    line: { ask: "Write the line your briefing opens with: what the office must have ready first, and which actions are overdue.", example: "For example: Before the auditors come, Amsterdam must test its restore procedure and train its reception team. Action ACT-21 is late and needs a new date from the Office Manager.", hint: "Name the internal audit, the management review and the two overdue actions by their IDs, in twelve words or more.", needs: [["internal audit", "9.2"], ["management review", "9.3"], ["ACT-03"], ["ACT-07"]] },
+    line: { ask: "Write the line your briefing opens with: what the office must have ready first, and which actions are overdue.", example: "For example: Before the auditors come, Amsterdam must test its restore procedure and train its reception team. Action ACT-21 is late and needs a new date from the Office Manager.", needs: [{ say: "The two parts of Clause 9 that are missing", from: "answer 1", any: [["internal audit", "9.2"], ["management review", "9.3"]] }, { say: "The two overdue actions, by their IDs", from: "answer 2", any: [["ACT-03"], ["ACT-07"]] }], why: { say: "What each action needs", from: "answer 2" }, model: "Before the certification body comes, the office must complete its internal audit (9.2) and its management review (9.3). Two actions are overdue and need your decision: ACT-03, a holder for every ISMS role, and ACT-07, new dates for eight treatment actions." },
   },
 };
 localizable(DASH_READS);
@@ -236,10 +236,17 @@ export function activeAsk(desk: Desk, p: Progress, here: { task: string; n: numb
   if (desk.tasks[here.task].steps[here.n - 1]?.kind === "pick" && !(p.acks?.[stepKey(here.task, here.n)] ?? []).includes("checked")) return undefined;
   return nextAsk(desk, p, here.task, here.n);
 }
-export function lineOk(text: string, line: NonNullable<DashRead["line"]>): boolean {
+export const LINE_WORDS = 12;
+/** What a written line is checked for, each point met or not. The reason itself is not judged, only that there are words for one. */
+export function lineChecks(text: string, line: NonNullable<DashRead["line"]>): { say: string; from: string; ok: boolean }[] {
   const t = text.toLowerCase();
-  return (text.match(/[\p{L}\p{N}.-]+/gu) ?? []).length >= 12 && line.needs.every((xs) => xs.some((x) => t.includes(x.toLowerCase())));
+  // A number stands by itself: "2026" does not name the score 20, nor "ACT-031" the action ACT-03.
+  const names = (x: string) => new RegExp(`(?<!\\d)${x.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`).test(t);
+  const met = line.needs.map((n) => ({ say: n.say, from: n.from, ok: n.any.every((xs) => xs.some(names)) }));
+  const words = (text.match(/[\p{L}\p{N}.-]+/gu) ?? []).length;
+  return [...met, { say: `${line.why.say}, in your own words (${LINE_WORDS} words or more in all)`, from: line.why.from, ok: words >= LINE_WORDS }];
 }
+export const lineOk = (text: string, line: NonNullable<DashRead["line"]>) => lineChecks(text, line).every((c) => c.ok);
 /** Null once the step's reading is done, or it has none; else what is left, for the disabled button. */
 export function readLeft(desk: Desk, p: Progress, task: string, n: number): string | null {
   const next = nextAsk(desk, p, task, n);

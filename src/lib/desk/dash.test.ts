@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DASHES, DASH_READS, activeAsk, lineKey, lineOk, readKey, RATINGS, WAITING, actions, clauseBars, controls, controlBars, dashById, dashOpen, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
+import { DASHES, DASH_READS, activeAsk, lineChecks, lineKey, lineOk, readKey, RATINGS, WAITING, actions, clauseBars, controls, controlBars, dashById, dashOpen, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
 import type { Desk } from "./model";
 import type { Progress } from "./progress";
 import { REGISTERS, regKey } from "./registers";
@@ -62,6 +62,13 @@ for (const [at, read] of Object.entries(DASH_READS)) {
   for (let i = 1; i < Number(n); i++) by.done[`${t}-${i}`] = "2026-12-01T00:00:00Z" as never;
   for (const a of read.asks) assert.ok(dashOpen(by, dashById(a.dash)!), `${at}: ${a.dash} is open by then`);
   if (read.line) assert.equal(lineOk(read.line.example, read.line), false, `${at}: the example copied out does not pass`);
+  if (read.line) assert.equal(lineOk(read.line.model, read.line), true, `${at}: the model line passes its own checks`);
+}
+{
+  const line = DASH_READS["T5.1-1"].line!, id = line.needs[0].any[0][0], met = (t: string) => lineChecks(t, line).map((c) => c.ok);
+  assert.deepEqual(met(""), [false, false, false]);
+  assert.deepEqual(met(`We treat ${id} first in 2026`), [true, false, false], "a year does not name the score");
+  assert.deepEqual(met(`${id.toLowerCase()} scores 20.`), [true, true, false]);
 }
 for (const k of ["T11.1-4", "T12.1-1", "T12.1-3", "T12.1-4"]) assert.equal(DASH_READS[k], undefined, `${k}: a dashboard would answer it`);
 // The reading holds its step until it is found and its line written, and never a step already done.

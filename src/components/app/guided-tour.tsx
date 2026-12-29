@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { cubicBezier } from "framer-motion";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { appZoom } from "@/lib/zoom";
@@ -303,13 +303,21 @@ export function clearOfWindow<T extends Rect>(t: T | null, w: { top: number; lef
   return t;
 }
 
-/** A target taller than the screen (the undertaking's letter) scrolls to the cell pointed at when that sits off screen,
- *  or the Sign button at the letter's foot is never shown. Targets that fit are left to the tour's own scroll. */
+/** Whether the learner can see enough of `pt` to click it: not cut away by a pane that scrolls, nor under something of
+ *  the target's own (a bar that sticks to the top of its window). */
+function reachable(pt: HTMLElement, target: HTMLElement): boolean {
+  const part = shownPart(pt);
+  if (!part || part.height < Math.min(44, pt.getBoundingClientRect().height - 2)) return false;
+  const hit = document.elementsFromPoint(part.left + part.width / 2, part.top + part.height / 2).find((n) => !n.closest("[data-guide-tour]"));
+  return !hit || pt.contains(hit) || hit.contains(pt) || !target.contains(hit);
+}
+
+/** Inside the target, scrolls to the thing pointed at when it does not show there: the Sign button at the foot of a
+ *  letter taller than the screen, or a button scrolled away in a window's own pane (owner, 29 Dec 2026: the dashboard's
+ *  After treatment was cut off on a laptop, so the cursor was nowhere). */
 export function revealY(pt: HTMLElement | null, target: HTMLElement | null, smooth = true) {
   if (!pt || !target || pt === target || !target.contains(pt)) return;
-  if (target.getBoundingClientRect().height <= window.innerHeight * 0.7) return;
-  const r = pt.getBoundingClientRect();
-  if (r.top >= 8 && r.bottom <= window.innerHeight - 8) return;
+  if (reachable(pt, target)) return;
   pt.scrollIntoView({ block: "center", behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
 }
 
@@ -1286,7 +1294,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
       if (!hidden(n)) { revealY(stepRef.current?.pointAt?.() ?? null, n, false); return; }
       const tall = b.height > window.innerHeight * 0.7;
       n.scrollIntoView({ behavior: "instant", block: tall ? "start" : inView(b) ? "nearest" : "center" });
-      if (tall) revealY(stepRef.current?.pointAt?.() ?? null, n, false);
+      revealY(stepRef.current?.pointAt?.() ?? null, n, false);
     };
 
     let raf = 0;
@@ -1559,7 +1567,8 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
     let raf = 0;
     const onMove = () => {
       if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; reposition(); });
+      // Drawn in this same frame: a frame late, the cursor trailed what it points at up and down the scroll.
+      raf = requestAnimationFrame(() => { raf = 0; flushSync(() => reposition()); });
     };
     window.addEventListener("scroll", onMove, true);
     window.addEventListener("resize", onMove);

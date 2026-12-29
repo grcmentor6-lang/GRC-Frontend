@@ -10,7 +10,7 @@ import { HowTo } from "./how-to";
 import { press } from "./ui";
 import { ConfirmBar } from "./confirm-lock";
 import { dueDate, fmtDay, krActivities, splitKr, type Task } from "@/lib/desk/model";
-import { dueText, LATE_RULE, planOf, urgency } from "@/lib/desk-plan";
+import { dueText, planOf, urgency } from "@/lib/desk-plan";
 import { stepKey, taskStatus } from "@/lib/desk/progress";
 import { badgeOfTask, standing as badgeStanding } from "@/lib/desk/badges";
 import { lockedWhy } from "@/lib/desk/work";
@@ -126,10 +126,7 @@ export function TaskFile({ task, focus, onFocus, tab }: { task: Task; focus: num
             </>
           }
           object={<CaseFile sheets={fileSheets(task, isDone)} stamp={st === "submitted" ? "SUBMITTED" : undefined} />}
-        >
-          {/* What late costs, said where the word appears (the Guide's "Deadlines and late work" says the same). */}
-          {due.level === "late" && !locked && st !== "submitted" && <p><a data-late-rule href="/app/guide#deadlines" title={LATE_RULE}>Late work loses no marks</a></p>}
-        </PageBand>
+        />
       </div>
 
       {/* The sheet under the band: the objective row, then the steps as a table, all cells of one object divided by

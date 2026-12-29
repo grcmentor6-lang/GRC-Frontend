@@ -193,12 +193,20 @@ const DASH_WIN = '.float-win[aria-label="Dashboards"]';
 const dashMark = (m: string) => $(`${DASH_WIN} [data-mark="${m}"]`);
 /** The heatmap's switch, while it still shows the scores before treatment. */
 const afterBtn = () => [...document.querySelectorAll<HTMLElement>(`${DASH_WIN} button[aria-pressed="false"]`)].find((b) => b.textContent === "After treatment") ?? null;
-const showAfter = () => afterBtn()?.closest("section")?.scrollIntoView({ block: "center" });
+const dashAsk = () => $(`${DASH_WIN} [data-guide="dash-ask"]`);
+/** Brings a question's chart up to just under the question, which sticks to the window's top: all of it that fits is in view, with nothing to scroll for. */
+const chartUp = (el: HTMLElement | null) => {
+  const panel = el?.closest("section"), bar = dashAsk();
+  if (!panel || !bar) return;
+  let pane = panel.parentElement;
+  while (pane && !(pane.scrollHeight > pane.clientHeight && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement;
+  if (pane) pane.scrollTop += (panel.getBoundingClientRect().top - bar.getBoundingClientRect().bottom) * (pane.offsetHeight / pane.getBoundingClientRect().height) - 8;
+};
 /** Nothing left to read here: every question is answered, or this step asks none. */
 const dashDone = () => !$('[data-guide="dash-read"] li:not([data-dash-found])');
 const DASH_DO = "Select it on the dashboard", LINE_DO = "Write the opening line";
-type DashCard = { id: string; title: string; body: string; steps?: TourStep["steps"]; tips?: TourStep["tips"]; /** The mark to select, on the worked question alone. */ at?: string; pointAt?: TourStep["pointAt"]; onEnter?: () => void; /** Chosen in the list first: the dashboard it is on, and a mark that shows it is open. */ on?: [name: string, mark: string] };
-const readDash = (n: number, why: string, cards: DashCard[], line?: string): TourStep[] => [
+type DashCard = { id: string; title: string; body: string; steps?: TourStep["steps"]; tips?: TourStep["tips"]; /** The mark to select, on the worked question alone. */ at?: string; /** A mark on the chart a question left to the learner is about. */ chart?: string; pointAt?: TourStep["pointAt"]; /** Chosen in the list first: the dashboard it is on, and a mark that shows it is open. */ on?: [name: string, mark: string] };
+const readDash = (n: number, why: string, cards: DashCard[], facts?: TourStep["steps"]): TourStep[] => [
   { title: "Read the dashboard first", icon: "chart", body: why, getEl: () => $('[data-guide="dash-read"]'), skip: dashDone },
   {
     title: "Open Dashboards",
@@ -209,7 +217,7 @@ const readDash = (n: number, why: string, cards: DashCard[], line?: string): Tou
     skip: () => !!$(DASH_WIN) || dashDone(),
     doIt: "Click Dashboards",
   },
-  ...cards.flatMap(({ id, on, at, ...c }): TourStep[] => {
+  ...cards.flatMap(({ id, on, at, chart, ...c }): TourStep[] => {
     const found = () => !!$(`[data-guide="dash-read"] [data-dash-found="${id}"]`);
     return [
       ...(on ? [{
@@ -225,8 +233,8 @@ const readDash = (n: number, why: string, cards: DashCard[], line?: string): Tou
         icon: "search",
         ...c,
         // On a question left to the learner the cursor rests on the question: in the window's middle it lay on a chart, as if on the answer.
-        pointAt: at ? () => dashMark(at) : c.pointAt ?? (() => $(`${DASH_WIN} [data-guide="dash-ask"]`)),
-        ...(at ? { onEnter: () => dashMark(at)?.scrollIntoView({ block: "center" }) } : {}),
+        pointAt: at ? () => dashMark(at) : () => c.pointAt?.() ?? $(`${DASH_WIN} [data-guide="dash-ask-end"]`), // after the words, not on them
+        onEnter: () => chartUp(chart || at ? dashMark(chart ?? at!) : c.pointAt?.() ?? null),
         getEl: () => $(DASH_WIN),
         nextWhen: found,
         skip: found,
@@ -244,10 +252,17 @@ const readDash = (n: number, why: string, cards: DashCard[], line?: string): Tou
     skip: () => dashDone() && !$(`${DASH_WIN} [data-guide="dash-back"]`), // counted while questions are left, so the total does not grow
     doIt: `Click Back to step ${n}`,
   },
-  ...(line ? [{
+  ...(facts ? [{
+    title: "Where your line comes from",
+    icon: "search" as const,
+    body: "Your answers stay here in the panel. The line you write next is made from them:",
+    steps: facts,
+    getEl: () => $('[data-guide="dash-found"]'),
+    skip: () => dashDone() && (!$('[data-guide="dash-line"]') || !!$('[data-guide="dash-line"][data-ok]')),
+  }, {
     title: "Write what you read",
     icon: "edit" as const,
-    body: line,
+    body: "Click in the box and write one or two sentences in your own words. The list under the box is what is checked: each point ticks as you write it. The example shows the shape of a good line, for another office.",
     onEnter: () => $('[data-guide="dash-line"]')?.scrollIntoView({ block: "center" }),
     getEl: () => $('[data-guide="dash-line"]'),
     pointAt: () => $("#dash-line"),
@@ -6373,9 +6388,12 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
         body: "Click **After treatment** above the heatmap. The squares are drawn again with the scores left once each risk's treatment is in place. Find the same risk and select its square.",
         tips: [{ kind: "unsure", text: "Select a square marked yours: the list shows which risk is in it." }],
         pointAt: afterBtn,
-        onEnter: showAfter,
       },
-    ], "Write one or two sentences in your own words: the risk you treat first, its score before and after, and why it comes first. This is how a treatment plan opens when management reads it."),
+    ], [
+      { lead: "Which risk", text: "Its ID is in answer 1." },
+      { lead: "Its score", text: "Before treatment in answer 1, after treatment in answer 2." },
+      { lead: "Why it comes first", text: "Answer 2 says it: what is in place today does not bring the score down." },
+    ]),
     {
       title: "Now the table: two questions",
       icon: "help",
@@ -6426,7 +6444,6 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
           { lead: "Find the square marked yours below the heavy line", text: "Likelihood 3, impact 3: 3 × 3 = 9, within 11. Click it." },
         ],
         pointAt: () => dashMark("after|3,3") ?? afterBtn(),
-        onEnter: showAfter,
       },
     ]),
     ...openDoc("SITL-POL-002", "It opens beside the plan."),
@@ -6942,6 +6959,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       {
         id: "met",
         title: "Find the one on target",
+        chart: "measure|A.5.3",
         body: "One bar already reaches its solid line. Click **Select** beside it, then read what the answer says about dating it.",
       },
     ]),
@@ -7054,9 +7072,13 @@ function t122Guides(): Record<string, TourStep[]> {
         {
           id: "late",
           title: "Find what is overdue",
-          body: "Go down to **Actions**. Its bar splits the corrective actions by where each one stands. Select the overdue ones: the list gives each ID and its owner.",
+          chart: "All actions|Overdue",
+          body: "Look at **Actions**. Its bar splits the corrective actions by where each one stands. Select the overdue ones: the list gives each ID and its owner.",
         },
-      ], "Write the line your briefing opens with, in your own words: the two things from Clause 9 the office must have ready, and the two overdue actions by their IDs."),
+      ], [
+        { lead: "What must be ready first", text: "The two parts of Clause 9 in answer 1." },
+        { lead: "What is late", text: "The two action IDs in answer 2, and what each one needs." },
+      ]),
       ...openPage(CARD, "It opens beside the sheet."),
       {
         title: "One row, worked",
@@ -7283,6 +7305,7 @@ function t112Guides(): Record<string, TourStep[]> {
           id: "found",
           on: ["Findings dashboard", "Physical walkthrough|Gap"],
           title: "Find the worst test result",
+          chart: "Physical walkthrough|Gap",
           body: "Each bar is one test or review you ran in weeks 9 and 10. Compare the red parts, not the length of the whole bar, and select the largest.",
         },
       ]),
@@ -7834,7 +7857,8 @@ function t52Guides(): Record<string, TourStep[]> {
         {
           id: "worst",
           title: "Find the weakest clause",
-          body: "Go up to **Requirements by clause**. Each bar is one clause, and the legend shows which colour is Not met. Select the largest Not met part.",
+          chart: "Performance evaluation|Not met",
+          body: "Look at **Requirements by clause**. Each bar is one clause, and the legend shows which colour is Not met. Select the largest Not met part.",
           tips: [{ kind: "note", text: "The number on each part is how many requirements it holds." }],
         },
       ]),
