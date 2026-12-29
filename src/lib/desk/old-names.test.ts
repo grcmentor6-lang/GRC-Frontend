@@ -31,6 +31,11 @@ assert.ok(!JSON.stringify({ ...read, answers: {} }).includes("BKB"));
 assert.deepEqual(readOldNames(read), read, "reading twice changes nothing");
 assert.equal(readOldNames("ABKBA"), "ABKBA", "only the whole word");
 
+// The three learner organisations renamed on 8 Dec 2026, in each spelling they were shown in.
+assert.equal(readOldNames("Mindrift Education and Scholaro; SCHOLARO"), "Thessary Education and Ilmera; ILMERA");
+assert.equal(readOldNames("dpo@brightquill.example, TSA-16_Mindrift_Education.xlsx"), "dpo@lumavik.example, TSA-16_Thessary_Education.xlsx");
+assert.equal(readOldNames("Mindrifting"), "Mindrifting", "only the whole word");
+
 // Every saved document passes through it: the server's copy, and a browser's old copy on its way up.
 const sync = readFileSync(new URL("./progress-sync.ts", import.meta.url), "utf8");
 assert.equal(sync.match(/readOldNames\(JSON\.parse\(/g)?.length, 2, "progress-sync.ts reads both copies through readOldNames");
