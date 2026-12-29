@@ -1,6 +1,5 @@
 "use client";
 
-import { DASHES, dashOpen } from "@/lib/desk/dash";
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
@@ -16,7 +15,7 @@ const SEC_ICON: Record<string, IconName> = {
 };
 const UT_ICON: Record<string, IconName> = { inbox: "inbox", systems: "grid", help: "help" };
 /** Utilities that open straight into their screen, as in the pack's desk; the rest open a menu. */
-const DIRECT = new Set(["inbox", "help"]);
+const DIRECT = new Set(["inbox", "help", "dash"]);
 const MENU_W = 400;
 
 /**
@@ -133,8 +132,8 @@ export function Toolbar() {
           } else toggle(k, e.currentTarget);
         }}
         title={unlocked ? (due ? `${l} · ${k === "inbox" ? "a message about this task is waiting" : k === target.split("|")[0] && (step?.kind !== "pick" || /\bThen:/.test(step.w)) ? "your current step is done here" : "your current step reads from here"}` : l) : `${l} opens as you reach the tasks that use it`}
-        className={`relative flex h-[50px] min-w-[52px] shrink-0 max-sm:min-w-0 max-sm:shrink max-sm:grow max-sm:basis-[14.28%] max-sm:px-0 max-sm:text-[10px] flex-col items-center justify-center gap-[3px] px-1.5 text-[10.5px] focus-ring lg:h-[54px] lg:min-w-[60px] lg:px-2 lg:text-[11px] ${
-          opts.end ? "border-r border-[#2A2E3B]" : ""
+        className={`relative flex h-[50px] max-sm:h-[44px] min-w-[52px] shrink-0 max-sm:min-w-0 max-sm:shrink max-sm:grow max-sm:basis-[20%] max-sm:px-0 max-sm:text-[10px] flex-col items-center justify-center gap-[3px] px-1.5 text-[10.5px] focus-ring lg:h-[54px] lg:min-w-[60px] lg:px-2 lg:text-[11px] ${
+          opts.end ? "border-r border-[#2A2E3B] max-sm:border-r-0" : ""
         } ${on ? "bg-white text-[#111827]" : unlocked ? "text-[#F1F2F6] hover:bg-[#1F2330]" : "cursor-not-allowed text-[#7C8399]"}`}
       >
         <span className="relative">
@@ -155,7 +154,7 @@ export function Toolbar() {
 
   return (
     <div ref={ref} className="@container pointer-events-none absolute bottom-3 left-3 right-3 z-[70] flex justify-center sm:left-4 sm:right-[72px]" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-      <div className="pointer-events-auto relative min-w-0 max-w-full">
+      <div className="pointer-events-auto relative min-w-0 max-w-full max-sm:w-full">
         {pop && sec && (
           <div
             data-guide-menu={pop}
@@ -195,8 +194,6 @@ export function Toolbar() {
                         <span className="shrink-0 rounded-[3px] bg-[#FDE7B8] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]">Step {here?.n}</span>
                       ) : !unlocked ? (
                         <span className="shrink-0 rounded-[3px] border border-[#E3E6EC] px-1.5 py-0.5 text-[11px] text-[#6B7280]">{unlockHint(desk, isOpen, key)}</span>
-                      ) : DASHES[key] && dashOpen(progress, DASHES[key]) ? (
-                        <span className="flex shrink-0 items-center gap-1 text-[12px] text-[#5B6474]"><Icon name="chart" size={13} />Dashboard</span>
                       ) : null}
                     </button>
                   </li>
@@ -211,9 +208,13 @@ export function Toolbar() {
           aria-label="Platform tools"
           onScroll={edges}
           style={{ maskImage: fadeMask, WebkitMaskImage: fadeMask }}
-          className="flex max-w-full items-stretch overflow-x-auto max-sm:w-full max-sm:flex-wrap max-sm:overflow-visible @max-[880px]:grid @max-[880px]:grid-cols-7 @max-[880px]:overflow-visible rounded-lg border border-[#12141C] bg-[#12141C] shadow-[0_10px_28px_rgba(17,24,39,0.25)] [scrollbar-width:none]"
+          className="flex max-w-full items-stretch overflow-x-auto max-sm:w-full max-sm:flex-wrap max-sm:overflow-visible @max-[970px]:grid @max-[970px]:grid-cols-8 @max-[600px]:grid-cols-5 @max-[970px]:overflow-visible rounded-lg border border-[#12141C] bg-[#12141C] shadow-[0_10px_28px_rgba(17,24,39,0.25)] [scrollbar-width:none]"
         >
-          {desk.secs.map((s) => (s === null ? null : cell(s.k, s.l, SEC_ICON[s.k] ?? "grid", sectionOpen(desk, isOpen, s.k, progress, here), { end: ends.has(s.k) })))}
+          {desk.secs.flatMap((s) => (s === null ? [] : [
+            cell(s.k, s.l, SEC_ICON[s.k] ?? "grid", sectionOpen(desk, isOpen, s.k, progress, here), { end: ends.has(s.k) && s.k !== "home" }),
+            // Dashboards sits with Home (owner, 29 Dec 2026). The tool is always open; each dashboard in it has its own lock.
+            ...(s.k === "home" ? [cell("dash", "Dashboards", "chart", true, { end: true })] : []),
+          ]))}
           {desk.ut.filter((u) => UTILITIES.has(u.k)).map((u) => cell(u.k, u.l, UT_ICON[u.k] ?? "grid", true, { badge: u.k === "inbox" ? unread : undefined }))}
         </nav>
       </div>

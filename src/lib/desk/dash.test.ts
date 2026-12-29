@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DASHES, RATINGS, WAITING, actions, clauseBars, controls, controlBars, dashOpen, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
+import { DASHES, DASH_FOR, RATINGS, WAITING, actions, clauseBars, controls, controlBars, dashById, dashOpen, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
 import type { Desk } from "./model";
 import type { Progress } from "./progress";
 import { REGISTERS, regKey } from "./registers";
@@ -29,6 +29,7 @@ const all = (submitted: string[]): Progress => {
   }
   return p;
 };
+const cs0 = () => controls(desk, all(desk.order));
 const sum = (bs: Bar[]) => bs.reduce((n, b) => n + total(b.parts), 0);
 
 // Nothing handed in: every dashboard is closed, and no register the learner has filled is counted.
@@ -51,6 +52,18 @@ assert.equal(DASHES["risk|Score Risk"].after, "T4.1");
 const before = desk.order.slice(0, desk.order.indexOf("T12.1"));
 assert.equal(dashOpen(all(before), DASHES["risk|Mitigation Tracker"]), false, "the summary waits for T12.1");
 assert.equal(total(actions(desk, all(before))), 0);
+
+// A step offers a dashboard only once it is open by then, and never the step that asks what it would show.
+for (const [at, id] of Object.entries(DASH_FOR)) {
+  const [t, n] = at.split("-"), d = dashById(id);
+  assert.ok(d && desk.tasks[t]?.steps[Number(n) - 1], `${at}: a real step and dashboard`);
+  const by = all(desk.order.slice(0, desk.order.indexOf(t)));
+  for (let i = 1; i < Number(n); i++) by.done[`${t}-${i}`] = "2026-12-01T00:00:00Z" as never;
+  assert.ok(dashOpen(by, d!), `${at}: ${d!.name} is open by then`);
+}
+assert.equal(DASH_FOR["T11.1-4"], undefined);
+for (const d of Object.values(DASHES)) assert.ok(d.from.length && d.from.every((t) => desk.tasks[t]), `${d.id}: its tasks`);
+assert.equal(new Set(dashById("controls")!.from).size, new Set(cs0().map((c) => c.task)).size, "every sprint fills the controls dashboard");
 
 // Everything handed in: nothing is lost.
 const p = all(desk.order), cs = controls(desk, p);

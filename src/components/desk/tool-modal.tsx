@@ -17,8 +17,8 @@ import { Inbox, MessageNotice } from "./chat";
 import { LISTS_STANDARDS, ToolScreen } from "./viewer";
 import { Marked, NoteList, PathChip, StepInstruction } from "./step-text";
 import { FloatWindow } from "./float-window";
-import { Dashboard } from "./dashboards";
-import { DASHES, dashOpen } from "@/lib/desk/dash";
+import { DashWindow } from "./dashboards";
+import { DASHES, DASH_FOR, dashById, dashOpen } from "@/lib/desk/dash";
 import { PreparedFor } from "./prepared-for";
 import { TableView } from "./ui";
 import { DocCitation } from "./doc-text";
@@ -135,6 +135,7 @@ export function ToolWindow(props: ToolWindowProps) {
   const lab = labOf(props.toolKey);
   if (lab) return <LabWindow lab={lab} index={props.index} onClose={props.onClose} />;
   if (props.toolKey.startsWith("page|")) return <PageWindow id={props.toolKey.slice(5)} index={props.index} onClose={props.onClose} beside={props.beside} />;
+  if (props.toolKey.startsWith("dash|")) return <DashWindow id={props.toolKey.slice(5)} index={props.index} onClose={props.onClose} beside={props.beside} />;
   return props.toolKey.startsWith("doc|") ? <DocWindow id={props.toolKey.slice(4)} index={props.index} onClose={props.onClose} beside={props.beside} /> : <ScreenWindow {...props} />;
 }
 
@@ -167,7 +168,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
   /** The modal's own tool, opened as its source screen: show the screen, not the step's work. */
   plain?: boolean;
 }) {
-  const { desk, progress, here } = useDesk();
+  const { desk, progress, here, openTool } = useDesk();
   // A register this task has started is shown with the mentee's entries, read-only.
   const mine = here && progress.grids?.[gridKey(here.task, toolKey)] ? here.task : null;
   // The step in hand works on the task's register or brief: the window shows that, as filled.
@@ -184,10 +185,9 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
   const own = !!step && (step.kind !== "pick" || !!thenOf(step) || ownView(desk.tasks[here!.task], mock?.tool));
   const deliverable = here && step?.key === toolKey && !plain && own && !desk.tp[`${toolKey}#${here.task}`] && regOf(here.task, here.n)?.handIn?.step !== here.n && (step.kind !== "pick" || decisionChecked(progress, here.task, here.n)) ? deliverableFor(desk.tasks[here.task], here.n) : null;
   const place = useBeside(index);
-  // The tool's dashboard, on its own tab: the table stays the first thing shown (lib/desk/dash.ts says when it opens).
-  const dash = DASHES[toolKey];
-  const [tab, setTab] = useState<"table" | "dash">("table");
-  const wide = ((mock?.pl as { h?: unknown[] } | undefined)?.h?.length ?? 0) > 6 || !!deliverable || !!dash;
+  // The way to the dashboard drawn from this tool's tables, once it is open; it lives in the Dashboards tool.
+  const dash = DASHES[toolKey] && dashOpen(progress, DASHES[toolKey]) ? DASHES[toolKey] : undefined;
+  const wide = ((mock?.pl as { h?: unknown[] } | undefined)?.h?.length ?? 0) > 6 || !!deliverable;
   return (
     <FloatWindow
       title={deliverable && here && ownView(desk.tasks[here.task], mock?.tool) ? desk.tasks[here.task].panel.tool : (mock?.tool ?? toolKey.replace("|", " › "))}
@@ -198,16 +198,14 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
       width={beside ? place.width : wide ? 980 : 720}
       left={beside ? place.left : undefined}
       bar={dash && (
-        <div role="group" aria-label="View" className="flex shrink-0 gap-1 border-b border-[#E9ECF1] bg-white px-3 py-1.5 print:hidden">
-          {(["table", "dash"] as const).map((t) => (
-            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`focus-ring flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97] ${tab === t ? "bg-[#EEF0FF] text-[#4338CA]" : "text-[#5B6474] hover:bg-[#F3F4F7] hover:text-[#111827]"}`}>
-              <Icon name={t === "table" ? "table" : dashOpen(progress, dash) ? "chart" : "lock"} size={14} />{t === "table" ? (Array.isArray((mock?.pl as { h?: unknown[] } | undefined)?.h) || deliverable || mine ? "Table" : "Overview") : dash.name}
-            </button>
-          ))}
+        <div className="flex shrink-0 justify-end border-b border-[#E9ECF1] bg-white px-3 py-1.5">
+          <button type="button" onClick={() => openTool(`dash|${dash.id}`)} className="focus-ring flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-semibold text-[#4338CA] transition-transform duration-150 ease-out hover:bg-[#EEF0FF] active:scale-[0.97]">
+            <Icon name="chart" size={14} />{dash.id === "summary" ? "See the management summary" : `See the ${dash.name}`}
+          </button>
         </div>
       )}
     >
-      {tab === "dash" && dash ? <div data-dash-print className="min-h-full bg-[#F7F8FA]"><Dashboard def={dash} /></div> : <div className="flex min-h-full flex-col bg-[#F7F8FA]">
+      <div className="flex min-h-full flex-col bg-[#F7F8FA]">
         {(() => {
           // The step's own tool, opened beside its own work (tester, 23 Nov 2026: "we do not know why it opened"): where
           // the step is worked in a table and does not read this screen, the window says so and names what it does read.
@@ -225,7 +223,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
         })()}
         {toolKey === "home|My Organisation" ? <BothOrgs /> : plain ? <Screen toolKey={toolKey} /> : deliverable === "register" ? <RegisterWork task={desk.tasks[here!.task]} readOnly /> : deliverable === "brief" ? <BriefWork task={desk.tasks[here!.task]} readOnly /> : mine ? <GridWork taskId={mine} toolKey={toolKey} readOnly /> : <Screen toolKey={toolKey} />}
         {desk.guard[sec] && <Guard text={desk.guard[sec]} />}
-      </div>}
+      </div>
     </FloatWindow>
   );
 }
@@ -261,7 +259,7 @@ function Guard({ text }: { text: string }) {
 }
 
 function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) {
-  const { desk, here, progress } = useDesk();
+  const { desk, here, progress, openTool } = useDesk();
   const viewOnly = useContext(ViewOnly);
   const sec = toolKey.split("|")[0];
   const mock = screenOf(desk, toolKey, here?.task);
@@ -276,6 +274,9 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
   // A document that only answers the step's decision (answered in its row) is not read for this part.
   const sources = (task && s ? stepSources(task, s.n, s.refs.docs) : []).filter(([id]) => DOC_TEXT.has(id) && !(task && s && DECIDE_FROM[task.id]?.[s.n]?.some(([x]) => x === id)));
   const deliverable = task && s ? deliverableFor(task, s.n) : null;
+  // The dashboard worth a look on this step, once it is open (lib/desk/dash.ts DASH_FOR).
+  const offered = task && s && !viewOnly ? dashById(DASH_FOR[`${task.id}-${s.n}`] ?? "") : undefined;
+  const useful = offered && dashOpen(progress, offered) ? offered : undefined;
   // While the modal fades out, completing a step has already moved on: opening that step's sources
   // then would leave windows behind and hold the exit open.
   const present = useIsPresent();
@@ -328,7 +329,7 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
   }, [away]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-3 pb-[88px] max-sm:pb-[132px] sm:p-6 sm:pb-[92px] lg:right-[var(--ask-w,0px)]" role="dialog" aria-modal="true" aria-label={heading}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center p-3 pb-[88px] max-sm:pb-[164px] sm:p-6 sm:pb-[92px] lg:right-[var(--ask-w,0px)]" role="dialog" aria-modal="true" aria-label={heading}>
       <motion.button
         type="button"
         aria-label="Close"
@@ -417,6 +418,13 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
                   .
                   {task && s && regOf(task.id, s.n)?.readHow?.[s.n] && <span data-guide="read-how" className="mt-1 block text-[#78350F]">{regOf(task.id, s.n)!.readHow![s.n]}</span>}
                 </span>
+              </p>
+            )}
+            {useful && (
+              <p data-guide="dash-useful" className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#E9ECF1] bg-white px-4 py-2 text-[13px] text-[#5B6474] sm:px-5">
+                <span>Useful here:</span>
+                <button type="button" onClick={() => openTool(`dash|${useful.id}`)} className="focus-ring inline-flex items-center gap-1.5 rounded-[10px] border border-[#C7CBF5] bg-[#F7F8FF] px-2.5 py-1 font-semibold text-[#4338CA] transition-transform duration-150 ease-out hover:bg-[#EEF0FF] active:scale-[0.97]"><Icon name="chart" size={13} />{useful.name}</button>
+                <span>Optional, and not scored.</span>
               </p>
             )}
             {task && s && briefHandIn ? (

@@ -17,17 +17,30 @@ export interface Part { name: string; tone: Tone; rows: Row[] }
 /** One stacked bar. `waits`: the task that fills it, while that task is not handed in. */
 export interface Bar { label: string; sub?: string; parts: Part[]; waits?: string }
 
-export interface DashDef { id: "risk" | "controls" | "clauses" | "suppliers" | "findings" | "measures" | "summary"; name: string; /** The task handed in, or the step ("T12.1-3") checked, that opens it. */ after: string; shows: string }
-/** Tool key → its dashboard. */
+export interface DashDef { id: "risk" | "controls" | "clauses" | "suppliers" | "findings" | "measures" | "summary"; name: string; /** The task handed in, or the step ("T12.1-3") checked, that opens it. */ after: string; shows: string; /** The tasks whose tables it counts. */ from: string[] }
+/** Tool key → its dashboard, in the order the Dashboards tool lists them: the page for management first (owner, 29 Dec 2026). */
 export const DASHES: Record<string, DashDef> = {
-  "risk|Score Risk": { id: "risk", name: "Risk dashboard", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them" },
-  "frameworks|Map Control": { id: "controls", name: "Controls dashboard", after: "T3.2", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence" },
-  "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", after: "F2.2", shows: "clauses 4 to 10 by status and maturity level" },
-  "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", after: "T7.2", shows: "which contract clauses each supplier covers, falls short on or is missing" },
-  "testing|Test Plan": { id: "findings", name: "Findings dashboard", after: "T9.1", shows: "what your tests and reviews found, and where each action stands" },
-  "policies|New from Template": { id: "measures", name: "Measures dashboard", after: "T11.1", shows: "each of your five measures against its target" },
-  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", after: "T12.1-3", shows: "your whole programme on one page, ready to print" },
+  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", after: "T12.1-3", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
+  "risk|Score Risk": { id: "risk", name: "Risk dashboard", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
+  "frameworks|Map Control": { id: "controls", name: "Controls dashboard", after: "T3.2", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence", from: [...SPRINTS].sort((a, b) => a.n - b.n).map((s) => s.task) },
+  "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", after: "F2.2", shows: "clauses 4 to 10 by status and maturity level", from: ["F2.2"] },
+  "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", after: "T7.2", shows: "which contract clauses each supplier covers, falls short on or is missing", from: ["T7.2"] },
+  "testing|Test Plan": { id: "findings", name: "Findings dashboard", after: "T9.1", shows: "what your tests and reviews found, and where each action stands", from: ["T9.1", "T9.2", "T10.1", "T10.2", "T11.2", "T12.1"] },
+  "policies|New from Template": { id: "measures", name: "Measures dashboard", after: "T11.1", shows: "each of your five measures against its target", from: ["T11.1"] },
 };
+/**
+ * Step → the dashboard worth a look while doing it: offered in the step's window, never required, never scored. Only
+ * steps whose answer the dashboard does not state (T11.1 step 4 asks for the lowest controls, so it gets none).
+ */
+export const DASH_FOR: Record<string, DashDef["id"]> = {
+  "T5.1-1": "risk", // which risks sit above the appetite, before the plan is written
+  "T5.2-11": "clauses", // the gaps the objectives answer
+  "T11.2-1": "controls", // audits are planned by how each area is doing (Clause 9.2.2)
+  "T12.1-4": "summary", // ready for Stage 1, and why
+  "T12.1-5": "measures", // the roadmap's measures against their targets
+  "T12.2-2": "summary", // the briefing for management
+};
+export const dashById = (id: string) => Object.values(DASHES).find((d) => d.id === id);
 export const dashOpen = (p: Progress, d: DashDef) => (d.after.includes("-") ? !!p.done[d.after] || !!p.submitted[d.after.split("-")[0]] : !!p.submitted[d.after]);
 /** "after you submit T4.1", in words. */
 export const dashWhen = (d: DashDef) => { const [t, n] = d.after.split("-"); return n ? `after you complete ${t} step ${n}` : `after you submit ${t}`; };

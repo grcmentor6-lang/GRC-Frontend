@@ -5,15 +5,89 @@ import { Icon } from "@/components/ui/icon";
 import { band } from "@/lib/desk/registers";
 import { fmtDay } from "@/lib/desk/model";
 import {
-  APPETITE, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
+  APPETITE, DASHES, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
   type Bar, type DashDef, type Part, type Row,
 } from "@/lib/desk/dash";
 import { Heatmap, Panel, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
 import { useDesk } from "./desk-context";
+import { FloatWindow } from "./float-window";
 import { press } from "./ui";
 
-/** A tool's dashboard, or, until it is safe to show one, what it will show and when it opens (lib/desk/dash.ts). */
-export function Dashboard({ def }: { def: DashDef }) {
+const LIST = Object.values(DASHES);
+
+/**
+ * The Dashboards tool: every dashboard in one window, listed beside the one being read (owner, 29 Dec 2026: one place,
+ * not a second tab in seven tools). A closed one stays in the list with a lock, so the learner sees what is coming.
+ * `id` "*": the management summary once it is open, else the first dashboard that is, else the first to open.
+ */
+export function DashWindow({ id, index, onClose, beside }: { id: string; index: number; onClose: () => void; /** A step's window is up: narrower, and it offers no way out of the step. */ beside?: boolean }) {
+  const { progress, openTool } = useDesk();
+  const def = dashById(id) ?? LIST.find((d) => dashOpen(progress, d)) ?? dashById("clauses")!;
+  // Beside whatever is already open (a register, a step), at the right edge; by itself, the usual place and width.
+  const [shared] = useState(() => !!beside || !!document.querySelector(".float-win"));
+  const [phone] = useState(() => window.innerWidth < 768);
+  const width = beside ? 460 : shared ? 780 : 1040;
+  return (
+    <FloatWindow
+      title="Dashboards"
+      eyebrow="Counted from the tables you submit"
+      leading={<span className="grid h-7 w-7 place-items-center rounded bg-[#111827] text-white"><Icon name="chart" size={14} /></span>}
+      onClose={onClose}
+      index={shared && !phone ? 0 : index} // at the right edge it needs no cascade, and a lower start put it under the toolbar
+      width={width}
+      left={shared && !phone ? `calc(100vw / var(--app-zoom, 1) - var(--test-dock, 0px) - ${width + 24}px)` : undefined}
+      tall={!phone && !beside}
+    >
+      <div className="@container flex min-h-full flex-col bg-[#F7F8FA]">
+        <div className="flex-1 @2xl:grid @2xl:grid-cols-[208px_minmax(0,1fr)] print:!block">
+          <nav aria-label="Dashboards" className="hidden border-r border-[#E9ECF1] bg-white p-2 @2xl:block print:hidden">
+            <ul className="sticky top-2 grid gap-0.5">
+              {LIST.map((d) => {
+                const open = dashOpen(progress, d), on = d.id === def.id;
+                return (
+                  <li key={d.id}>
+                    <button type="button" aria-current={on || undefined} onClick={() => openTool(`dash|${d.id}`)} className={`flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13.5px] ${press} ${on ? "bg-[#EEF0FF] font-semibold text-[#4338CA]" : "text-[#3F4757] hover:bg-[#F3F4F7] hover:text-[#111827]"}`}>
+                      <Icon name={open ? "chart" : "lock"} size={14} className="mt-[3px] shrink-0" />
+                      <span className="min-w-0">
+                        {d.name}
+                        {!open && <span className="block text-[12px] font-normal leading-snug text-[#5B6474]">Opens {dashWhen(d)}</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <label className="flex items-center gap-2 border-b border-[#E9ECF1] bg-white px-3 py-2 text-[13px] text-[#3F4757] @2xl:hidden print:hidden">
+            Show
+            <select value={def.id} onChange={(e) => openTool(`dash|${e.target.value}`)} className="focus-ring h-9 min-w-0 flex-1 rounded-[10px] border border-[#DDE1E8] bg-white px-2 text-[14px] font-semibold text-[#111827]">
+              {LIST.map((d) => <option key={d.id} value={d.id}>{d.name}{dashOpen(progress, d) ? "" : " (locked)"}</option>)}
+            </select>
+          </label>
+          <div data-dash-print className="min-w-0"><Dashboard key={def.id} def={def} beside={beside} /></div>
+        </div>
+      </div>
+    </FloatWindow>
+  );
+}
+
+/** The tasks a dashboard is counted from, each a way back to the work behind it. Beside a step, names only: opening another task would close the step. */
+function FilledFrom({ def, beside }: { def: DashDef; beside?: boolean }) {
+  const { desk, progress, openTask } = useDesk();
+  const done = def.from.filter((t) => progress.submitted[t]);
+  if (def.id === "summary" || !done.length) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#5B6474] print:hidden">
+      <span className="mr-0.5">Your work behind it:</span>
+      {done.map((t) => beside
+        ? <span key={t} className="font-semibold text-[#3F4757]">{t}</span>
+        : <button key={t} type="button" title={desk.tasks[t].title} aria-label={`Open ${t}, ${desk.tasks[t].title}`} onClick={() => openTask(t, 0)} className={`rounded-[8px] border border-[#C7CBF5] bg-[#F7F8FF] px-2 py-0.5 font-semibold text-[#4338CA] hover:bg-[#EEF0FF] ${press}`}>{t}</button>)}
+    </p>
+  );
+}
+
+/** A dashboard, or, until it is safe to show one, what it will show and when it opens (lib/desk/dash.ts). */
+function Dashboard({ def, beside }: { def: DashDef; beside?: boolean }) {
   const { progress } = useDesk();
   if (!dashOpen(progress, def))
     return (
@@ -28,7 +102,9 @@ export function Dashboard({ def }: { def: DashDef }) {
   const View = VIEWS[def.id];
   return (
     <div className="@container grid gap-3 p-3 text-[13.5px] @md:p-4 print:p-0">
+      {def.id !== "summary" && <h2 className="text-[17px] font-semibold leading-tight text-[#111827]">{def.name}</h2>}
       <View />
+      <FilledFrom def={def} beside={beside} />
       <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from the tables you have submitted. Where a check corrected a row, the corrected value counts. Looking at a dashboard is not scored.</p>
     </div>
   );
@@ -234,7 +310,7 @@ function Summary() {
         <Tile n={out(after)} label="Risks still above the appetite" sub={`of ${after.length}, after treatment`} />
         <Tile n={n("Implemented")} label="Controls implemented" sub={`of ${cs.length}`} />
         <Tile n={count(all, "Fully met")} label="Clause requirements fully met" sub={`of ${total(all)}`} />
-        <Tile n={overdue?.rows.length ?? 0} label="Actions overdue" sub={acts.length ? `of ${total(acts)}` : "Counted after you submit T12.1"} />
+        <Tile n={acts.length ? (overdue?.rows.length ?? 0) : "Not yet"} label="Actions overdue" sub={acts.length ? `of ${total(acts)}` : "Counted after you submit T12.1"} />
       </Tiles>
       <div className="gap-3 @3xl:columns-2 print:columns-2 [&>*:not(:last-child)]:mb-3">
         <Panel title="Risks" note={`After treatment: ${line(riskBars[1].parts)}`}><Stack title="Risks by rating" bars={riskBars} unit={["risk", "risks"]} /></Panel>

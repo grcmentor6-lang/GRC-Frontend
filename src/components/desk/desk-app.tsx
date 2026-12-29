@@ -34,7 +34,7 @@ import { decisionChecked, stepKey, taskStatus, useDroppedSaves, useProgress, use
 /** Midnight of the mentee's start date. They may start any day; until they choose, today. */
 
 /** Windows that read the same from any task, kept open when the learner moves to another task. */
-const isReference = (key: string) => /^(home|learn|doc|page)\|/.test(key) || key === "policies|Policy Library";
+const isReference = (key: string) => /^(home|learn|doc|page|dash)\|/.test(key) || key === "policies|Policy Library";
 
 /**
  * A task opened before its turn: the locked slip (docs/FORM_LANGUAGE.md form 13: dashed edge, mute, and its release
@@ -294,6 +294,9 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
       setViewOnly(false);
       return setToolKey(key);
     }
+    // One Dashboards window: a dashboard asked for while it is open changes what it shows, where it stands.
+    if (key.startsWith("dash|"))
+      return setWindows((w) => (w.some((x) => x.startsWith("dash|")) ? w.map((x) => (x.startsWith("dash|") && key !== "dash|*" ? key : x)) : [...w, key]));
     // A document opened from Policies › Policy Library takes the library's place: the list has done
     // its job, and left open it covered the step's own panel. It is one click away on the toolbar.
     setWindows((w) => [...w.filter((x) => x !== key && !(key.startsWith("doc|") && x === "policies|Policy Library") && !(key.startsWith("page|") && x === "learn|Reference pages")), key]);
@@ -391,7 +394,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
             {!locked && !testView && !orient && resume && !weekView && (
               <ResumeCard onGo={() => { const a = firstAction(desk, progress); if (a) openTask(a.task.id, a.n); }} onClose={() => setResume(false)} />
             )}
-            <main className="desk-panel min-h-0 min-w-0 flex-1 overflow-y-auto bg-white pb-28 max-sm:pb-44">
+            <main className="desk-panel min-h-0 min-w-0 flex-1 overflow-y-auto bg-white pb-28 max-sm:pb-52">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   // @container: the task file's step bar bleeds to the column's width (see StepBar).
@@ -446,7 +449,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
       />
       <AnimatePresence>
         {windows.map((k, i) => (
-          <ToolWindow key={k} toolKey={k} index={i} beside={!!toolKey} plain={k === toolKey} onClose={() => setWindows((w) => w.filter((x) => x !== k))} />
+          <ToolWindow key={k.startsWith("dash|") ? "dash" : k} toolKey={k} index={i} beside={!!toolKey} plain={k === toolKey} onClose={() => setWindows((w) => w.filter((x) => x !== k))} />
         ))}
       </AnimatePresence>
       </div>
