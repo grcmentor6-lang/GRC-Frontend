@@ -1,5 +1,6 @@
 "use client";
 
+import { DASHES, dashOpen } from "@/lib/desk/dash";
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
@@ -194,6 +195,8 @@ export function Toolbar() {
                         <span className="shrink-0 rounded-[3px] bg-[#FDE7B8] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]">Step {here?.n}</span>
                       ) : !unlocked ? (
                         <span className="shrink-0 rounded-[3px] border border-[#E3E6EC] px-1.5 py-0.5 text-[11px] text-[#6B7280]">{unlockHint(desk, isOpen, key)}</span>
+                      ) : DASHES[key] && dashOpen(progress, DASHES[key]) ? (
+                        <span className="flex shrink-0 items-center gap-1 text-[12px] text-[#5B6474]"><Icon name="chart" size={13} />Dashboard</span>
                       ) : null}
                     </button>
                   </li>

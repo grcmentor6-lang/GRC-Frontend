@@ -99,7 +99,7 @@ export function controls(desk: Desk, p: Progress): Control[] {
   });
 }
 const controlRow = (c: Control): Row => ({ id: c.id, title: c.title, status: c.status, tone: toneOf(c.status), meta: `${c.sprint} · ${c.task}` });
-export const controlBars = (cs: Control[]): Bar[] => THEMES.map(([k, name]) => { const xs = cs.filter((c) => c.id.startsWith(`${k}.`)); return { label: name, sub: `${k} · ${xs.length}`, parts: group(xs.map(controlRow), STATUSES) }; });
+export const controlBars = (cs: Control[]): Bar[] => THEMES.map(([k, name]) => { const xs = cs.filter((c) => c.id.startsWith(`${k}.`)); return { label: name, sub: `${k}, ${xs.length} controls`, parts: group(xs.map(controlRow), STATUSES) }; });
 export const maturityBars = (cs: Control[]): Bar[] =>
   [...new Set(cs.map((c) => c.sprint))].map((s) => {
     const xs = cs.filter((c) => c.sprint === s);

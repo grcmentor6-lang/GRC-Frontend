@@ -17,6 +17,8 @@ import { Inbox, MessageNotice } from "./chat";
 import { LISTS_STANDARDS, ToolScreen } from "./viewer";
 import { Marked, NoteList, PathChip, StepInstruction } from "./step-text";
 import { FloatWindow } from "./float-window";
+import { Dashboard } from "./dashboards";
+import { DASHES, dashOpen } from "@/lib/desk/dash";
 import { PreparedFor } from "./prepared-for";
 import { TableView } from "./ui";
 import { DocCitation } from "./doc-text";
@@ -182,6 +184,10 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
   const own = !!step && (step.kind !== "pick" || !!thenOf(step) || ownView(desk.tasks[here!.task], mock?.tool));
   const deliverable = here && step?.key === toolKey && !plain && own && !desk.tp[`${toolKey}#${here.task}`] && regOf(here.task, here.n)?.handIn?.step !== here.n && (step.kind !== "pick" || decisionChecked(progress, here.task, here.n)) ? deliverableFor(desk.tasks[here.task], here.n) : null;
   const place = useBeside(index);
+  // The tool's dashboard, on its own tab: the table stays the first thing shown (lib/desk/dash.ts says when it opens).
+  const dash = DASHES[toolKey];
+  const [tab, setTab] = useState<"table" | "dash">("table");
+  const wide = ((mock?.pl as { h?: unknown[] } | undefined)?.h?.length ?? 0) > 6 || !!deliverable || !!dash;
   return (
     <FloatWindow
       title={deliverable && here && ownView(desk.tasks[here.task], mock?.tool) ? desk.tasks[here.task].panel.tool : (mock?.tool ?? toolKey.replace("|", " › "))}
@@ -189,10 +195,19 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
       leading={<span className="grid h-7 w-7 place-items-center rounded bg-[#111827] text-white"><Icon name="grid" size={14} /></span>}
       onClose={onClose}
       index={index}
-      width={beside ? place.width : 720}
+      width={beside ? place.width : wide ? 980 : 720}
       left={beside ? place.left : undefined}
+      bar={dash && (
+        <div role="group" aria-label="View" className="flex shrink-0 gap-1 border-b border-[#E9ECF1] bg-white px-3 py-1.5 print:hidden">
+          {(["table", "dash"] as const).map((t) => (
+            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`focus-ring flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97] ${tab === t ? "bg-[#EEF0FF] text-[#4338CA]" : "text-[#5B6474] hover:bg-[#F3F4F7] hover:text-[#111827]"}`}>
+              <Icon name={t === "table" ? "table" : dashOpen(progress, dash) ? "chart" : "lock"} size={14} />{t === "table" ? (Array.isArray((mock?.pl as { h?: unknown[] } | undefined)?.h) || deliverable || mine ? "Table" : "Overview") : dash.name}
+            </button>
+          ))}
+        </div>
+      )}
     >
-      <div className="flex min-h-full flex-col bg-[#F7F8FA]">
+      {tab === "dash" && dash ? <div data-dash-print className="min-h-full bg-[#F7F8FA]"><Dashboard def={dash} /></div> : <div className="flex min-h-full flex-col bg-[#F7F8FA]">
         {(() => {
           // The step's own tool, opened beside its own work (tester, 23 Nov 2026: "we do not know why it opened"): where
           // the step is worked in a table and does not read this screen, the window says so and names what it does read.
@@ -210,7 +225,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
         })()}
         {toolKey === "home|My Organisation" ? <BothOrgs /> : plain ? <Screen toolKey={toolKey} /> : deliverable === "register" ? <RegisterWork task={desk.tasks[here!.task]} readOnly /> : deliverable === "brief" ? <BriefWork task={desk.tasks[here!.task]} readOnly /> : mine ? <GridWork taskId={mine} toolKey={toolKey} readOnly /> : <Screen toolKey={toolKey} />}
         {desk.guard[sec] && <Guard text={desk.guard[sec]} />}
-      </div>
+      </div>}
     </FloatWindow>
   );
 }

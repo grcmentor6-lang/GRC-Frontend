@@ -80,6 +80,21 @@ html[data-theme-switching] * {
     --org-b-text: #fdba74;
     --org-b-tint: #37221f;
     --org-b-ring: #9a5f36;
+
+    --dv-good: #2fbf87;
+    --dv-warn: #f2b632;
+    --dv-bad: #f4727b;
+    --dv-crit: #b3264f;
+    --dv-none: #33407a;
+    --dv-l1: #4a5596;
+    --dv-l2: #7f7be0;
+    --dv-l3: #bdb4ff;
+    --dv-l4: #ece9ff;
+    --dv-none-ink: #eaf0ff;
+    --dv-l1-ink: #fff;
+    --dv-l3-ink: #0b1130;
+    --dv-l4-ink: #0b1130;
+    --dv-line: #eaf0ff;
   }
   /* The keyboard ring: the accent on light grounds, amber on dark ones. */
   html[data-theme="light"] .focus-ring:focus-visible { outline-color: #5449b4; }
