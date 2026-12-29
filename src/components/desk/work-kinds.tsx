@@ -12,9 +12,9 @@ import { api } from "@/lib/api";
 import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
 import { rowPicks } from "@/lib/desk/row-picks";
 import { gridKey, gridStatus, submitWhy } from "@/lib/desk/work";
-import { Toned } from "./ui";
-import { tierTone } from "@/lib/desk/cell-tone";
-import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, pinsWorked, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, exampleFor, cellCopied, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
+import { CountChip, Toned, press } from "./ui";
+import { cellOrder, tierTone, toneColumn } from "@/lib/desk/cell-tone";
+import { BRIEFS, LADDER, REGISTERS, STUDY, briefOf, checkedAnswer, handedIn, regOf, pinsWorked, standing, compareOffices, joints, splitRow, splitRows, derivedAt, exposedRows, exampleFor, cellCopied, reportDone, reportKey, briefFlags, briefSrcOk, srcKind, givenLines, ladderSteps, addRow, isSeeded, seedRows, type Brief, type Register, addedBy, briefKey, briefStatus, cellOk, cellValue, liveRow, regEmpty, regKey, regRows, regStatus, removeRow, treeQuestions, withCols, type Ladder, type RowCheckSpec, type StudyPrompt, type ChecklistSpec } from "@/lib/desk/registers";
 import { useDoc, useDocs } from "./doc-text";
 import { WalkCard, WalkStep } from "./walk-card";
 import { NoteList } from "./step-text";
@@ -646,6 +646,21 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       : withMiss(p, sk, active.id, cell));
   };
   const mineCount = rows.filter((r) => reg.mine(r, desk)).length;
+  // A long table (over 20 rows of the learner's) says how its rows stand, and can show one kind at a time: by the column
+  // the step decides, else by the last column of statuses. The rows are taken when the button is pressed, so a row being
+  // changed does not leave the screen under the learner's hands; the rows keep their order, which the guides name.
+  const [picked, setPicked] = useState<{ v: string; rows: number[]; step?: number } | null>(null);
+  const subset = picked?.step === s?.n ? picked : null; // a filter ends with its step
+  const stepRow = (ri: number) => reg.mine(rows[ri], desk) && !(s && !readOnly && reg.only?.[s.n] && !reg.only[s.n](rows[ri].map(String), progress));
+  const countable = !study && !adding && !cons && mineCount > 20 ? rows.map((_, ri) => ri).filter(stepRow) : [];
+  const countCol = (() => {
+    if (countable.length <= 20) return -1;
+    const rc = s && !readOnly ? reg.checkRows?.[s.n]?.col : undefined;
+    if (rc !== undefined && shown(rc)) return rc;
+    return toneColumn(reg.cols.map((c, ci) => (shown(ci) ? c.h : "")), countable.map((ri) => reg.cols.map((_, ci) => (shown(ci) ? standing(reg, progress, task.id, ri, ci) : ""))));
+  })();
+  const countOf = (ri: number) => (readOnly ? standing : cellValue)(reg, progress, task.id, ri, countCol).trim();
+  const tally = countCol < 0 ? [] : [...new Set(countable.map(countOf))].sort((x, y) => (x ? (y ? cellOrder(x, y) : -1) : 1)).map((v) => ({ v, rows: countable.filter((ri) => countOf(ri) === v) }));
   // A tree step (F2.1 step 2): its path and tier are written by the walk beside the table, never typed.
   // A row's path cell picks that row for the walk; the row being walked is lit.
   const tree = s && working ? reg.tree?.[s.n] : undefined;
@@ -785,6 +800,13 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
           <a href="/app/guide#marking" target="_blank" rel="noreferrer" className="font-medium text-[#4338CA] underline">How cells are marked</a>
         </p>
       )}
+      {tally.length > 1 && tally.length <= 7 && (
+        <div role="group" data-reg-filter aria-label={`Show rows by ${reg.cols[countCol].h}`} className="sticky left-0 flex flex-wrap items-center gap-1.5 border-b border-[#E9ECF1] bg-white px-3 py-2 text-[12.5px] text-[#3F4757]">
+          <span className="mr-0.5">{reg.cols[countCol].h}</span>
+          {tally.map((t) => <CountChip key={t.v} v={t.v} label={t.v || "Empty"} h={reg.cols[countCol].h} n={t.rows.length} on={subset?.v === t.v} onClick={() => setPicked(subset?.v === t.v ? null : { ...t, step: s?.n })} />)}
+          {subset && <><span role="status" className="ml-1 tabular-nums text-[#5B6474]">Showing {subset.rows.length} of {countable.length} rows</span><button type="button" onClick={() => setPicked(null)} className={`rounded px-1.5 py-0.5 font-semibold text-[#4338CA] hover:bg-[#EEF0FF] ${press}`}>Show all</button></>}
+        </div>
+      )}
       <table className="w-full border-collapse text-[13.5px] leading-[1.5] text-[#4B5563]">
         <thead className="bg-[#F8F9FB] font-sans text-[10.5px] uppercase tracking-[0.08em] text-[#6B7280]">
           <tr>
@@ -797,6 +819,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
           {rows.map((r, ri) => {
             const mine = reg.mine(r, desk);
             const by = reg.grow ? addedBy(reg, progress, task.id, ri) : 0;
+            if (subset && tally.length > 1 && !subset.rows.includes(ri)) return null;
             if (study && mine && !studyAll) return null;
             if (study && tracker && !showAll && !mine && ri !== 0) return null;
             // A step that works on some rows only (T3.2 steps 10–11: the deep-dive controls).

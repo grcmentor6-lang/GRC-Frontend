@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { Table } from "@/lib/desk/model";
-import { cellTone } from "@/lib/desk/cell-tone";
+import { cellOrder, cellTone, toneColumn } from "@/lib/desk/cell-tone";
 import { ladderCell } from "@/lib/desk/tree-text";
 import { TreeCard } from "./walk-card";
 import { GlossText } from "./gloss-tip";
@@ -14,16 +14,53 @@ export const press = "transition-transform duration-150 ease-out active:scale-[0
 
 /** A data table in the desk's grid language. `flush` drops the outer frame for a full-bleed table. */
 export function TableView({ t, max, flush, grey }: { t: Partial<Table>; max?: number; flush?: boolean; /** Rows to grey, by their first cell (a list of standards: lib/focus.ts). */ grey?: (first: string) => boolean }) {
-  const rows = (t.r ?? []).slice(0, max);
+  // A tool's own table (flush) with rows enough to look through can be searched, sorted and narrowed to one status. It
+  // opens in its own order: the steps and guides speak of its rows as given. A numbered ladder's row is two rows, so a
+  // table of rules is searched only.
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<{ j: number; down: boolean } | null>(null);
+  const [only, setOnly] = useState<string | null>(null);
+  const given = (t.r ?? []).slice(0, max) as string[][];
+  const tools = !!flush && given.length >= 8;
+  const ladders = tools && given.some((r) => r.some((c) => typeof c === "string" && ladderCell(c)));
+  const sc = tools && !ladders ? toneColumn(t.h ?? [], given) : -1;
+  const kinds = sc < 0 ? [] : [...new Set(given.map((r) => String(r[sc] ?? "")).filter(Boolean))].sort(cellOrder);
+  const find = q.trim().toLowerCase();
+  let rows = given.filter((r) => (!find || r.some((c) => String(c ?? "").toLowerCase().includes(find))) && (only === null || r[sc] === only));
+  if (sort) rows = [...rows].sort((a, b) => cellOrder(String(a[sort.j] ?? ""), String(b[sort.j] ?? "")) * (sort.down ? -1 : 1));
   if (!t.h?.length) return null;
+  const pin = tools && t.h.length > 5 && !grey ? "@xl:sticky @xl:left-0 @xl:z-[1]" : "";
+  // Long text gets a column it can be read in: a plan of 200 letters in a 90px column made each row half a window tall.
+  const long = (j: number) => { const n = tools ? Math.max(0, ...given.map((r) => String(r[j] ?? "").length)) : 0; return n > 90 ? 300 : n > 50 ? 180 : undefined; };
   return (
     <div className={`@container overflow-x-auto bg-white ${flush ? "border-b border-[#DDE1E8]" : "rounded border border-[#DDE1E8]"}`}>
+      {tools && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#E9ECF1] bg-white px-3.5 py-2.5 text-[12.5px] text-[#3F4757]">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search this table" aria-label="Search this table" className="focus-ring w-[210px] max-w-full rounded-[10px] border border-[#DDE1E8] bg-white px-2.5 py-1.5 text-[13px] text-[#111827] placeholder:text-[#6B7280]" />
+          {kinds.length > 0 && (
+            <div role="group" aria-label={`Show by ${t.h[sc]}`} className="flex flex-wrap items-center gap-1.5">
+              <span>{t.h[sc]}</span>
+              {kinds.map((k) => <CountChip key={k} v={k} h={t.h![sc]} n={given.filter((r) => r[sc] === k).length} on={only === k} onClick={() => setOnly(only === k ? null : k)} />)}
+            </div>
+          )}
+          <span role="status" className="tabular-nums text-[#5B6474]">{rows.length === given.length ? `${given.length} rows` : `${rows.length} of ${given.length} rows`}</span>
+          {(q || only !== null || sort) && <button type="button" onClick={() => { setQ(""); setOnly(null); setSort(null); }} className={`rounded px-1.5 py-0.5 font-semibold text-[#4338CA] hover:bg-[#EEF0FF] ${press}`}>Show all, in order</button>}
+        </div>
+      )}
       {/* The register look (register.html): no column rules, a quiet header, the register's vocabulary as chips. */}
       <table className="w-full border-collapse text-[13.5px] leading-[1.5] tabular-nums text-[#4B5563]">
         <thead className="bg-[#F8F9FB] font-sans text-left text-[10.5px] uppercase tracking-[0.08em] text-[#6B7280]">
           <tr>
-            {t.h.map((h) => (
-              <th key={h} className="min-w-[84px] border-y border-b-[#E3E5EA] border-t-[#E8EAEF] px-3.5 py-3 align-bottom font-semibold leading-[1.4]"><GlossText text={h} /></th>
+            {t.h.map((h, j) => (
+              <th key={h} aria-sort={sort?.j === j ? (sort.down ? "descending" : "ascending") : undefined} style={{ minWidth: long(j) }} className={`min-w-[84px] border-y border-b-[#E3E5EA] border-t-[#E8EAEF] px-3.5 py-3 align-bottom font-semibold leading-[1.4] ${j || !pin ? "" : `${pin} bg-[#F8F9FB]`}`}>
+                <span className="flex items-end gap-1"><span><GlossText text={h} /></span>
+                {/* Beside the heading, not around it: a heading's terms are buttons of their own. */}
+                {tools && !ladders && h && (
+                  <button type="button" onClick={() => setSort(sort?.j !== j ? { j, down: false } : sort.down ? null : { j, down: true })} aria-label={`Sort by ${h}`} className={`focus-ring grid h-5 w-5 shrink-0 translate-y-[2px] place-items-center rounded ${sort?.j === j ? "bg-[#EEF0FF] text-[#4338CA]" : "text-[#6B7280] hover:bg-[#E9ECF1] hover:text-[#111827]"}`}>
+                    <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden fill="currentColor"><path d="M6 1.5 9 5H3z" opacity={sort?.j === j && sort.down ? 0.3 : 1} /><path d="M6 10.5 3 7h6z" opacity={sort?.j === j && !sort.down ? 0.3 : 1} /></svg>
+                  </button>
+                )}</span>
+              </th>
             ))}
           </tr>
         </thead>
@@ -38,7 +75,7 @@ export function TableView({ t, max, flush, grey }: { t: Partial<Table>; max?: nu
               <Fragment key={i}>
                 <tr data-later={grey?.(String(r[0])) || undefined} className={`hover:[&>td]:bg-[#FAFAFC] ${grey?.(String(r[0])) ? `${LATER_BOX} ${LATER_INK}` : ""}`}>
                   {r.map((c, j) => (
-                    <td key={j} className={`border-b border-[#EEF0F3] px-3.5 py-3 align-top first:font-semibold first:text-[#111827] ${lad ? "@max-xl:border-b-0" : ""}`}>
+                    <td key={j} className={`border-b border-[#EEF0F3] px-3.5 py-3 align-top first:font-semibold first:text-[#111827] ${j || !pin ? "" : `${pin} bg-white`} ${lad ? "@max-xl:border-b-0" : ""}`}>
                       {j === lj && lad ? (
                         <div className="grid gap-2 @xl:min-w-[260px]">
                           {lad.lead && <p>{lad.lead}</p>}
@@ -66,10 +103,21 @@ export function TableView({ t, max, flush, grey }: { t: Partial<Table>; max?: nu
           })}
         </tbody>
       </table>
+      {tools && rows.length === 0 && <p className="px-3.5 py-5 text-[13.5px] text-[#3F4757]">No row matches{q.trim() ? ` “${q.trim()}”` : ""}. Clear the search, or show every row.</p>}
       {max && (t.r?.length ?? 0) > max && (
         <p className="border-t border-[#E9ECF1] px-3.5 py-2 text-[12px] text-[#5B6474]">{(t.r?.length ?? 0) - max} more rows</p>
       )}
     </div>
+  );
+}
+
+/** A status with how many rows have it; pressed, the table shows those rows only. */
+export function CountChip({ v, h, n, on, onClick, label }: { v: string; h?: string; n: number; on: boolean; onClick: () => void; label?: string }) {
+  const t = cellTone(v, h);
+  return (
+    <button type="button" aria-pressed={on} aria-label={`${label ?? v}: ${n} ${n === 1 ? "row" : "rows"}`} onClick={onClick} className={`rounded-md border px-2 py-[2px] text-[12px] font-semibold leading-[1.4] tabular-nums ${press} ${t?.kind === "chip" ? t.cls : "bg-[#F1F2F5] text-[#4B5563]"} ${on ? "border-[#111827]" : "border-transparent"}`}>
+      {label ?? v} {n}
+    </button>
   );
 }
 

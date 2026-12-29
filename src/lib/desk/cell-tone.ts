@@ -23,7 +23,29 @@ const WORDS: Record<string, string> = {
   met: GREEN, "not met": RED, "partially met": AMBER, partial: AMBER,
   mandatory: BLUE, optional: GREY, covered: GREEN, gap: RED,
   "not applicable": GREY, "n/a": GREY,
+  // what a control, a clause, a contract, a setting or a finding was judged to be
+  implemented: GREEN, "partially implemented": AMBER, "not implemented": RED,
+  "fully met": GREEN, "falls short": AMBER, missing: RED, "not required": GREY, "not required for this supplier": GREY,
+  compliant: GREEN, drift: RED, "good practice": GREEN, deviation: RED, breach: RED, "within sla": GREEN,
+  conforming: GREEN, ofi: BLUE, "minor nc": AMBER, "major nc": RED,
+  green: GREEN, amber: AMBER, red: RED,
 };
+/** Values that rank, lowest first: a column of them sorts by rank, not by letter. */
+const RANK = ["low", "medium", "moderate", "high", "very high", "critical", "standard / operational", "business critical", "mission critical", "implemented", "partially implemented", "not implemented", "fully met", "partially met", "not met"];
+/** Orders two cells of one column: ratings by rank, numbers and codes by number ("A.5.2" before "A.5.18"). */
+export const cellOrder = (a: string, b: string) => {
+  const [x, y] = [a, b].map((v) => RANK.indexOf(v.trim().replace(/\s*\/\s*/g, " / ").toLowerCase()));
+  return x >= 0 && y >= 0 ? x - y : a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+};
+/** The column that says how each row stands, for counting and filtering: the last one nearly all chips, 2 to 6 of them. */
+export function toneColumn(h: string[], rows: string[][]): number {
+  for (let j = h.length - 1; j >= 0; j--) {
+    const vs = rows.map((r) => String(r[j] ?? "")).filter(Boolean);
+    const n = new Set(vs).size;
+    if (vs.length > rows.length / 2 && n >= 2 && n <= 6 && vs.filter((v) => cellTone(v, h[j])?.kind === "chip").length >= vs.length * 0.9) return j;
+  }
+  return -1;
+}
 // Ratings only where the column is a rating: "High" in a notes column is a word, not a level.
 const LEVELS: Record<string, string> = { low: GREEN, medium: AMBER, moderate: AMBER, high: RED, "very high": DEEP, critical: DEEP };
 const RATING = /sever|likel|impact|rating|priority|level|risk|score|rank|exposure|critical|class/i;
