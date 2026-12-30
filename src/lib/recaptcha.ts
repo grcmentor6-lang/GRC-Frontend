@@ -4,7 +4,13 @@
  *
  * If the configured site key turns out to be v2, only this file changes (swap to a rendered
  * widget). See ../../docs/ARCHITECTURE.md locked decision #5.
+ *
+ * Testing builds (NEXT_PUBLIC_APP_ENV=development) never ask Google: the backend's CAPTCHA_ENABLED is off there too, so
+ * a tester signs in with an email and password alone. The API still wants the field filled, hence the placeholder.
  */
+import { IS_PRODUCTION } from "./flags";
+
+const OFF = "off";
 const SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 
 interface Grecaptcha {
@@ -63,9 +69,9 @@ async function waitForGrecaptcha(ms = 8000): Promise<Grecaptcha | null> {
   return null;
 }
 
-/** Returns a captcha token for the given action; "" if no site key is configured (dev fallback). */
+/** Returns a captcha token for the given action, or a placeholder in testing and where no site key is configured. */
 export async function getCaptchaToken(action: string): Promise<string> {
-  if (!SITE_KEY) return "";
+  if (!IS_PRODUCTION || !SITE_KEY) return OFF;
   await loadScript();
 
   const grecaptcha = await waitForGrecaptcha();
