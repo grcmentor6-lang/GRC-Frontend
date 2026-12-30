@@ -19,9 +19,9 @@ const LEVELS = [
  * no score (the hint penalty, if any, is the owner's decision).
  */
 export function StepHints({ task, s }: { task: Task; s: Step }) {
-  const { desk, progress, update } = useDesk();
+  const { desk, progress, update, frozen } = useDesk();
   const h = stepHelp(task.id, s.n);
-  const open = hintsOpened(progress, task.id, s.n);
+  const open = frozen ? LEVELS.length : hintsOpened(progress, task.id, s.n); // a mentor reads all three
   if (!h) return <p className="text-[14px] text-[#5B6474]">No hints for this step.</p>;
   const next = LEVELS[open];
   return (

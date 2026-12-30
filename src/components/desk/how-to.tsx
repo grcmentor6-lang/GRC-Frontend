@@ -12,7 +12,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
 import { StepChange } from "./step-change";
 import { Label, press } from "./ui";
-import { QUESTIONS, qTitle, krActivities, krFor, rmfTable, splitKr, stepRefs, workKind, type QuestionKey, type Step, type Task } from "@/lib/desk/model";
+import { QUESTIONS, qTitle, krActivities, krFor, rmfTable, splitKr, stepRefs, workKind, type Desk, type QuestionKey, type Step, type Task } from "@/lib/desk/model";
 import { SubmitWork } from "./work-kinds";
 import { decisionChecked, stepKey, type DecisionFeedback, type Progress } from "@/lib/desk/progress";
 import { api } from "@/lib/api";
@@ -27,7 +27,7 @@ import { FloatWindow } from "./float-window";
 import { UndertakingCard } from "./undertaking";
 import { lockedWhy, stepAnswered } from "@/lib/desk/work";
 import { MessageNotice } from "./chat";
-import { LABS, labDone, labOpen } from "@/lib/desk/labs";
+import { LABS, allCaptures, labDone, labFindings, labOpen } from "@/lib/desk/labs";
 import { useDeskIdentity } from "@/lib/desk/identity";
 import { canonAt, optionOrder, relabel, reorderStep, shown } from "@/lib/desk/option-order";
 import { Marked, StepInstruction, Where } from "./step-text";
@@ -44,8 +44,8 @@ export function isStepComplete(p: Progress, task: Task, s: Step): boolean {
  * The How-to tab: every activity as a numbered step, the current one open, the others a click
  * away. One step is open at a time: opening another closes it, and the key results follow.
  */
-export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: number; onFocus: (n: number) => void; locked: boolean }) {
-  const { desk, progress, stepLock } = useDesk();
+export function HowTo({ task, focus, onFocus, locked, renderStep, mark }: { task: Task; focus: number; onFocus: (n: number) => void; locked: boolean; /** The open step's body, in place of the learner's own (the mentor portal). */ renderStep?: (s: Step) => ReactNode; /** What a step's row also says, at the end of its title. */ mark?: (s: Step) => ReactNode }) {
+  const { desk, progress, stepLock, frozen } = useDesk();
   const doneCount = task.steps.filter((x) => isStepComplete(progress, task, x)).length;
   // The first step not yet done is the one to do next; it carries the UP NEXT tag.
   const next = locked ? 0 : (task.steps.find((x) => !isStepComplete(progress, task, x))?.n ?? 0);
@@ -81,7 +81,7 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-baseline gap-x-2.5 border-b border-[#DDE1E8] px-4 py-2.5">
-        <h2 className="text-[14px] font-bold text-[#111827]">Step by step</h2>
+        <h2 aria-level={frozen ? 4 : undefined} className="text-[14px] font-bold text-[#111827]">Step by step</h2>
         <span className="text-[13px] text-[#5B6474] tabular-nums">
           {task.steps.length} steps · {task.ndec} decisions · {doneCount}/{task.steps.length} complete
         </span>
@@ -93,7 +93,7 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
         <span className={`${cell} py-2 text-center`}>#</span>
         <span className={`${cell} px-3.5 py-2 @[760px]:border-r`}>Step</span>
         <span className={`${cell} hidden px-3 py-2 @[760px]:block`}>Type</span>
-        <span className={`${cell} hidden px-3 py-2 @[760px]:block`}>Key result</span>
+        <span className={`${cell} hidden px-3 py-2 @[760px]:block`}>{mark ? "Result" : "Key result"}</span>
         <span className={`${cell} hidden px-3 py-2 @[760px]:block`}>Where</span>
         <span className={`${cell} py-2 text-center`}>Help</span>
         <span className="py-2" />
@@ -123,10 +123,10 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
                 {/* The pack lists the extension's key result among the task's own (T3.1: "LI-01 KR — …"), and
                     the task's time includes it: it is part of the task, handed in as its own file. */}
                 {task.krs.some((k) => k.startsWith(`${ext.id} KR`)) && <span data-li-part className="w-full text-[12.5px] text-[#3F4757]">Part of this task: its key result {ext.id} is one of {task.id}&apos;s, and its own file is handed in at the end of these steps.</span>}
-                <Link href="/app/certification" className="text-[12px] font-semibold text-[#3730A3] no-underline hover:underline focus-ring">Certification path</Link>
+                {!frozen && <Link href="/app/certification" className="text-[12px] font-semibold text-[#3730A3] no-underline hover:underline focus-ring">Certification path</Link>}
               </li>
             )}
-            <li id={`act-${s.n}`} className="min-w-0 scroll-mt-16 border-b border-[#E9ECF1] last:border-b-[#DDE1E8]">
+            <li id={frozen ? `${task.id}-act-${s.n}` : `act-${s.n}`} className="min-w-0 scroll-mt-16 border-b border-[#E9ECF1] last:border-b-[#DDE1E8]">
               <div className="relative">
               <button
                 type="button"
@@ -160,8 +160,8 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
                   <span className={`min-w-0 text-[14px] leading-snug ${open ? "" : "@[760px]:truncate"}`} title={open ? undefined : copy.title === copy.short ? (copy.detail ? `${copy.short}. ${copy.detail}` : copy.short) : copy.title}>
                     <Marked text={open ? copy.title : copy.short} />
                   </span>
-                  {isNext && <span className="shrink-0 rounded-[3px] bg-[#4338CA] px-1.5 py-0.5 text-[11px] font-semibold text-white">UP NEXT</span>}
-                  {!done && !locked && <span data-step-minutes className="shrink-0 text-[12px] tabular-nums text-[#5B6474]">{aboutMin(stepMinutes(task))}</span>}
+                  {isNext && !frozen && <span className="shrink-0 rounded-[3px] bg-[#4338CA] px-1.5 py-0.5 text-[11px] font-semibold text-white">UP NEXT</span>}
+                  {!done && !locked && !frozen && <span data-step-minutes className="shrink-0 text-[12px] tabular-nums text-[#5B6474]">{aboutMin(stepMinutes(task))}</span>}
                   {s.li && <span title={`Lead Implementer extension: ${desk.li[s.li]?.title ?? s.li}`} className="shrink-0 rounded-[3px] border border-[#C7CBF5] bg-[#EEF0FF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#3730A3]">{s.li}</span>}
                   {open && copy.detail && s.kind === "pick" && <span className="block w-full text-[14px] leading-[1.5] text-[#5B6474]">{copy.detail}</span>}
                   {/* Narrow sheet: the folded columns ride along under the step. */}
@@ -169,11 +169,12 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
                     {decision ? <TypeChip each={s.kind === "each"} /> : <ActivityChip />}
                     {tag && <span className="font-mono font-semibold text-[#3730A3]">{tag}</span>}
                     <Where tool={s.tool} />
+                    {mark?.(s)}
                   </span>
                 </span>
                 <span className={`${cell} hidden items-center px-3 text-[13px] text-[#3F4757] @[760px]:flex`}>{decision ? <TypeChip each={s.kind === "each"} /> : <ActivityChip />}</span>
-                <span className={`${cell} hidden min-w-0 items-center gap-2 px-3 @[760px]:flex`} title={kr ? `${splitKr(kr.kr).tag}: ${splitKr(kr.kr).text}` : undefined}>
-                  {kr ? (
+                <span className={`${cell} hidden min-w-0 items-center gap-2 px-3 @[760px]:flex`} title={kr && !mark ? `${splitKr(kr.kr).tag}: ${splitKr(kr.kr).text}` : undefined}>
+                  {mark ? mark(s) : kr ? (
                     <>
                       <span className="shrink-0 font-mono text-[12px] font-semibold text-[#3730A3]">{tag}</span>
                       <span className="truncate text-[13px] text-[#3F4757]">{splitKr(kr.kr).text}</span>
@@ -207,17 +208,17 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
                 </span>
               </button>
               </div>
-              {open && (
+              {open && (renderStep ? renderStep(s) : (
                 <Activity
                   task={task}
                   s={s}
                   locked={locked}
                   onNext={() => onFocus(s.n < task.steps.length ? s.n + 1 : 0)}
                 />
-              )}
+              ))}
             </li>
             {/* A natural stopping point (UX101 W10): the step before it is done and the task is not over. */}
-            {done && !locked && pauseAfter(task, s.n) && task.steps[i + 1] && (
+            {done && !locked && !frozen && pauseAfter(task, s.n) && task.steps[i + 1] && (
               <li data-pause className="flex items-center gap-2 border-b border-[#E9ECF1] bg-[#F7F8FA] px-4 py-2 text-[12.5px] text-[#3F4757]">
                 <Icon name="clock" size={13} className="shrink-0 text-[#5B6474]" />
                 Good place to pause. Your next session starts with step {task.steps[i + 1].n}.
@@ -232,8 +233,8 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
                   <Icon name={ok ? "check" : "bolt"} size={15} className={`shrink-0 ${ok ? "text-[#15803D]" : "text-[#B45309]"}`} />
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#78350F]">Tech Lab · required</span>
                   <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[#111827]">{name}: {desk.sections.systems?.tools.find((t) => `systems|${t.n}` === l.tool)?.d.split(" · ")[0] ?? "a check of the system"}</span>
-                  <span className="text-[12px] text-[#78350F]">{ok ? "Complete" : "Not complete: Submit task waits for it"}</span>
-                  <span className="text-[12px] text-[#78350F]">Open it from the toolbar: {desk.sections.systems?.t ?? "Systems"} › {name}</span>
+                  <span className="text-[12px] text-[#78350F]">{ok ? "Complete" : frozen ? "Not complete" : "Not complete: Submit task waits for it"}</span>
+                  {frozen ? <LabRecord id={l.id} /> : <span className="text-[12px] text-[#78350F]">Open it from the toolbar: {desk.sections.systems?.t ?? "Systems"} › {name}</span>}
                 </li>
               );
             })}
@@ -244,6 +245,21 @@ export function HowTo({ task, focus, onFocus, locked }: { task: Task; focus: num
       {help && helpStep && (
         <StepHelp key={help.n} task={task} s={helpStep} q={help.q} setQ={(q) => setHelp({ n: help.n, q })} onClose={() => setHelp(null)} />
       )}
+    </div>
+  );
+}
+
+/** What a mentee did in a Tech Lab, for their mentor: the evidence they captured, then the findings it recorded. */
+function LabRecord({ id }: { id: string }) {
+  const { progress } = useDesk();
+  const caps = allCaptures(progress).filter((c) => c.lab === id);
+  const found = labFindings(progress, id);
+  return (
+    <div className="mentee-view w-full space-y-1.5 pl-7 text-[13px] leading-snug text-[#3F4757]">
+      {caps.length ? caps.map((c) => <p key={c.ref} data-mine className="w-fit rounded px-2 py-1"><strong className="font-semibold">Captured {c.ref}:</strong> {c.viewTitle}, {c.filter}, {c.ids.length} {c.ids.length === 1 ? "row" : "rows"}, {c.utc}</p>) : <p>No evidence captured yet.</p>}
+      {found.length > 0 && <p className="font-semibold text-[#111827]">What it found</p>}
+      {found.map((f) => <p key={f}>{f}</p>)}
+      <p>Tech Labs add no points and take none away.</p>
     </div>
   );
 }
@@ -289,7 +305,7 @@ export function thenLabel(task: Task, s: Step): string {
 }
 
 export const LI_TAG = /^\[LI-\d+ — [^\]]+\]\s*/;
-function stepCopy(s: Step): { short: string; title: string; detail: string } {
+export function stepCopy(s: Step): { short: string; title: string; detail: string } {
   // "Decide:" / "Decide for each row:" is what the Type column already says, so the table drops it.
   // The pack writes a per-row decision "DECIDE (for each item): …"; neither form is shown twice.
   const lead = /^decide( for each row| \(for each (item|row)\))?:\s*/i;
@@ -326,6 +342,48 @@ function TypeChip({ each }: { each: boolean }) {
   );
 }
 
+/** A step worked in its own row: the decision or the work, then a decision's second part. */
+export function RowWork({ task, s, readOnly, beside, aside }: { task: Task; s: Step; readOnly: boolean; /** On the heading's line ("Show me how"). */ beside?: ReactNode; aside?: ReactNode }) {
+  const { progress } = useDesk();
+  // The second part waits for the pick to be checked: the feedback comes first, and the forms of part 2 restate the rules the question tests.
+  const checked = s.kind !== "pick" || decisionChecked(progress, task.id, s.n);
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        {s.kind === "pick" ? <PartHead n={1} label="Decide" /> : <Label>{s.kind === "each" ? "Your decision for each row" : "Your work"}</Label>}
+        {beside}
+      </div>
+      <Work task={task} s={s} readOnly={readOnly} bare aside={aside} />
+      {thenOf(s) && (
+        <div data-guide="part-two">
+          <PartHead n={2} label={thenLabel(task, s)} />
+          {checked ? (
+            <>
+              <StepInstruction text={thenOf(s)} />
+              {/* The undertaking is a document, signed as a new joiner signs one; the rules are ticked here. */}
+              {/* In order: a form opens once the one before it is saved (the rules before the undertaking). */}
+              {(ATTEST[task.id]?.[s.n] ?? []).map((a, i, all) => {
+                const waiting = i > 0 && !attestDone(progress, task.id, all[i - 1].code);
+                return a.sign ? (
+                  <UndertakingCard key={a.code} task={task} a={a} readOnly={readOnly} waiting={waiting ? `Opens once you save the ${all[i - 1].title} above.` : undefined} />
+                ) : (
+                  <Attestation key={a.code} task={task} a={a} readOnly={readOnly || waiting} />
+                );
+              })}
+            </>
+          ) : (
+            <p className="rounded border border-dashed border-[#C9CED8] bg-[#F7F8FA] px-3 py-2.5 text-[13px] text-[#5B6474]">Opens once you check your answer above.</p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Whether a step is worked in the platform tool it names, or here in its row. A decision with no second part (its
+ *  question is the whole activity, e.g. F1.2 step 5) is answered and completed in the row. */
+export const stepInTool = (desk: Desk, task: Task, s: Step) => !!s.key && !!desk.tp[s.key] && !(s.kind === "pick" && !thenOf(s) && !ATTEST[task.id]?.[s.n]);
+
 function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: boolean; onNext: () => void }) {
   const { desk, progress, complete, openTool, start } = useDesk();
   const key = stepKey(task.id, s.n);
@@ -334,9 +392,7 @@ function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: bo
   const sealed = !!progress.submitted[task.id];
   const readOnly = locked || sealed;
   // Steps naming a tool with a screen are worked in that tool's modal; the two that name none stay here.
-  // A decision with no second part (its question is the whole activity, e.g. F1.2 step 5) is answered
-  // and completed here: there is nothing to do in the tool.
-  const inTool = !!s.key && !!desk.tp[s.key] && !(s.kind === "pick" && !thenOf(s) && !ATTEST[task.id]?.[s.n]);
+  const inTool = stepInTool(desk, task, s);
   // A decision's second part waits for its pick to be checked: the feedback comes first, and the
   // forms of part 2 restate the rules the question tests.
   const checked = s.kind !== "pick" || decisionChecked(progress, task.id, s.n);
@@ -453,9 +509,12 @@ function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: bo
         </>
       ) : (
         <>
-          <div className="flex items-start justify-between gap-3">
-            {s.kind === "pick" ? <PartHead n={1} label="Decide" /> : <Label>{s.kind === "each" ? "Your decision for each row" : "Your work"}</Label>}
-            {guide && (
+          <RowWork
+            task={task}
+            s={s}
+            readOnly={readOnly}
+            aside={besideRule ? action : undefined}
+            beside={guide && (
               <button
                 data-guide="show-me-how"
                 type="button"
@@ -465,30 +524,7 @@ function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: bo
                 <Icon name="play" size={12} /> Show me how
               </button>
             )}
-          </div>
-          <Work task={task} s={s} readOnly={readOnly} bare aside={besideRule ? action : undefined} />
-          {thenOf(s) && (
-            <div data-guide="part-two">
-              <PartHead n={2} label={thenLabel(task, s)} />
-              {checked ? (
-                <>
-                  <StepInstruction text={thenOf(s)} />
-                  {/* The undertaking is a document, signed as a new joiner signs one; the rules are ticked here. */}
-                  {/* In order: a form opens once the one before it is saved (the rules before the undertaking). */}
-                  {(ATTEST[task.id]?.[s.n] ?? []).map((a, i, all) => {
-                    const waiting = i > 0 && !attestDone(progress, task.id, all[i - 1].code);
-                    return a.sign ? (
-                      <UndertakingCard key={a.code} task={task} a={a} readOnly={readOnly} waiting={waiting ? `Opens once you save the ${all[i - 1].title} above.` : undefined} />
-                    ) : (
-                      <Attestation key={a.code} task={task} a={a} readOnly={readOnly || waiting} />
-                    );
-                  })}
-                </>
-              ) : (
-                <p className="rounded border border-dashed border-[#C9CED8] bg-[#F7F8FA] px-3 py-2.5 text-[13px] text-[#5B6474]">Opens once you check your answer above.</p>
-              )}
-            </div>
-          )}
+          />
           {!readOnly && !done && <div className="mt-4"><MessageNotice task={task} n={s.n} /></div>}
           {!besideRule && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -548,7 +584,7 @@ export function DecisionSummary({ task, s }: { task: Task; s: Step }) {
  * dragged wherever it does not cover the work, and left open while the mentee works in the step.
  */
 function StepHelp({ task, s, q, setQ, onClose }: { task: Task; s: Step; q: QuestionKey; setQ: (q: QuestionKey) => void; onClose: () => void }) {
-  const { desk, view } = useDesk();
+  const { desk, view, frozen } = useDesk();
   const { menteeId } = useDeskIdentity();
   useEffect(() => {
     if (!q) return;
@@ -606,13 +642,13 @@ function StepHelp({ task, s, q, setQ, onClose }: { task: Task; s: Step; q: Quest
       <ul className="grid gap-px overflow-hidden rounded border border-[#DDE1E8] bg-[#E9ECF1]">
         {refs.map((r) => (
           <li key={r.kind + r.id}>
-            <button type="button" onClick={() => view(r)} className="group flex w-full items-center gap-3 bg-white px-3 py-2.5 text-left hover:bg-[#FAFAFC] focus-ring">
+            <button type="button" disabled={frozen} onClick={() => view(r)} className="group flex w-full items-center gap-3 bg-white px-3 py-2.5 text-left hover:bg-[#FAFAFC] focus-ring">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-[#E3E6EC] text-[#3F4757]"><Icon name={REF_ICON[r.kind]} size={14} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-mono text-[12px] font-semibold text-[#111827]">{r.id.split("#")[0]}</span>
                 <span className="block truncate text-[12.5px] text-[#5B6474]">{refName(r.kind, r.id)}</span>
               </span>
-              <Icon name="chevronRight" size={14} className="text-[#6B7280] group-hover:text-[#3F4757]" />
+              {!frozen && <Icon name="chevronRight" size={14} className="text-[#6B7280] group-hover:text-[#3F4757]" />}
             </button>
           </li>
         ))}
@@ -784,7 +820,7 @@ export function Work({ task, s, readOnly, bare, aside }: { task: Task; s: Step; 
  * The key is fetched from the backend only then, so it is never in the browser before the choice.
  */
 function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; readOnly: boolean; bare?: boolean; aside?: ReactNode }) {
-  const { progress, update } = useDesk();
+  const { progress, update, frozen } = useDesk();
   const key = stepKey(task.id, s.n);
   const raw = progress.picks[key];
   const pick = typeof raw === "string" ? raw : undefined;
@@ -806,14 +842,14 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
 
   // Fetched once the pick is checked, from whichever surface checked it; kept with the progress.
   useEffect(() => {
-    if (!checked || fb || !pick || !did) return;
+    if (frozen || !checked || fb || !pick || !did) return;
     let live = true;
     api
       .post<DecisionFeedback>("/me/desk/decision", { id: did, pick })
       .then((r) => { if (live) update((p) => ({ ...p, decisions: { ...p.decisions, [did]: r } })); })
       .catch((e) => { if (live) setFailed(checkFailure(e)); reportCheckFailure(e, `The decision ${did}`); });
     return () => { live = false; };
-  }, [checked, fb, pick, did, update, tries]);
+  }, [checked, fb, pick, did, update, tries, frozen]);
   const [sure, setSure] = useState(false);
   const lock = () => (setSure(false), update((p) => ({ ...p, acks: { ...p.acks, [key]: [...(p.acks[key] ?? []).filter((x) => x !== "checked"), "checked"] } })));
   const check = () => (asksBeforeLock(task.week) ? setSure(true) : lock());
@@ -837,7 +873,7 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
       {fb && (
         <p data-guide="decision-result" data-correct={fb.correct === true} className={`flex items-center gap-2.5 rounded-[10px] border px-4 py-3 text-[14px] font-semibold ${fb.correct === false ? "border-[#FCD34D] bg-[#FFFBEB] text-[#78350F]" : "border-[#86EFAC] bg-[#F0FDF4] text-[#14532D]"}`}>
           <Icon name={fb.correct === false ? "info" : "checkCircle"} size={18} className="shrink-0" />
-          {fb.correct === true ? "You chose the best option." : fb.correct === false ? `Not the best option. The best is ${shown(order, best ?? "")}.` : "Your choice is recorded. The reviewer checks it against your material."}
+          {fb.correct === true ? `${frozen ? "They" : "You"} chose the best option.` : fb.correct === false ? `Not the best option. The best is ${shown(order, best ?? "")}.` : "Your choice is recorded. The reviewer checks it against your material."}
         </p>
       )}
       {order.map((i, d) => {
@@ -851,7 +887,7 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
           : on ? "border-[#4338CA] bg-[#F5F6FF] shadow-[0_0_0_1px_#4338CA]" : "border-[#E3E5EA] bg-white hover:border-[#C9CCD4] hover:bg-[#FAFAFC]";
         const chip = fb ? (isBest ? "bg-[#DCFCE7] text-[#15803D]" : on ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F1F2F5] text-[#4B5563]") : on ? "bg-[#4338CA] text-white" : "bg-[#F1F2F5] text-[#4B5563]";
         return (
-          <label key={o} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3.5 transition-colors sm:gap-3.5 sm:px-5 sm:py-4 ${done ? "" : "cursor-pointer"} ${tone}`}>
+          <label key={o} data-mine={on || undefined} data-best={isBest || undefined} className={`flex items-start gap-3 rounded-[10px] border px-4 py-3.5 transition-colors sm:gap-3.5 sm:px-5 sm:py-4 ${done ? "" : "cursor-pointer"} ${tone}`}>
             <input
               type="radio"
               name={group}
@@ -866,7 +902,7 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
               <span className="text-[15px] font-medium leading-6 tracking-[-0.005em] text-[#111827] sm:text-[15.5px]">{emphasise(o)}</span>
               {fb && (isBest || on) && (
                 <span className={`ml-2 inline-block whitespace-nowrap rounded-[4px] px-1.5 py-0.5 align-[2px] text-[11.5px] font-semibold ${isBest ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#FEF3C7] text-[#92400E]"}`}>
-                  {isBest && on ? "Your choice · best" : isBest ? "Best" : "Your choice"}
+                  {on ? `${frozen ? "Their" : "Your"} choice${isBest ? " · best" : ""}` : "Best"}
                 </span>
               )}
               {why && (
@@ -879,8 +915,9 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
           </label>
         );
       })}
+      {frozen && !fb && <p data-unchecked className="text-[13px] text-[#5B6474]">{pick ? "Not checked yet." : "Not answered yet."}</p>}
       {!checked && sure && <ConfirmBar message="Check my answer locks your pick, and you see the best option and why. Continue?" yes="Yes, lock my pick" onYes={lock} onNo={() => setSure(false)} />}
-      {!checked && !sure && (
+      {!checked && !sure && !frozen && (
         <div className="mt-1.5 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -894,7 +931,7 @@ function Decision({ task, s, readOnly, bare, aside }: { task: Task; s: Step; rea
           <span className="text-[12px] text-slate-500">You see the best option and why straight away. Your choice is locked then.</span>
         </div>
       )}
-      {checked && !fb && pick && (failed ? (
+      {checked && !fb && pick && !frozen && (failed ? (
         <p className="flex items-center gap-2 text-[12.5px] text-[#92400E]">
           Could not load the explanation. {failed}
           <button type="button" onClick={() => { setFailed(""); setTries((t) => t + 1); }} className="font-semibold underline underline-offset-2 focus-ring">Try again</button>

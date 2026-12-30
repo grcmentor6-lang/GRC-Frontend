@@ -1,12 +1,8 @@
 // Run: npx tsx src/lib/mentor.test.ts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { inOrder, nextSession, weekNow, type Mentee } from "./mentor";
-import { stepTable } from "./desk/work-table";
-import { EMPTY } from "./desk/progress-sync";
-import { regKey, regOf } from "./desk/registers";
-import type { Desk } from "./desk/model";
-import type { Progress } from "./desk/progress";
+import { inOrder, menteeWork, nextSession, weekNow, type Mentee } from "./mentor";
+import { CANONICAL } from "./desk/names";
 
 const now = Date.parse("2027-01-04T10:00:00Z");
 const s = (n: number, startsAt: string) => ({ n, startsAt, joinUrl: null });
@@ -17,22 +13,29 @@ assert.deepEqual(inOrder([m("a"), m("b", s(1, "2027-01-09T09:00:00Z")), m("c"), 
 const day = new Date(2027, 0, 4, 12).getTime();
 assert.deepEqual([weekNow(null, day), weekNow("2027-01-05", day), weekNow("2027-01-04", day), weekNow("2026-12-28", day), weekNow("2026-10-12", day)], [null, null, 1, 2, null]);
 
-// Every table step shows the cells its learner typed, and nothing at all before they have typed any.
-const desk = JSON.parse(readFileSync(new URL("../../public/desk/sample.json", import.meta.url), "utf8")) as Desk;
-let tables = 0;
-for (const id of desk.order) {
-  const task = desk.tasks[id];
-  for (const st of task.steps) {
-    const reg = regOf(id, st.n);
-    if (!reg || reg.grow || reg.derived || !reg.steps[st.n]?.length) continue;
-    assert.equal(stepTable(desk, EMPTY, task, st), null, `${id}-${st.n}: nothing typed, nothing shown`);
-    const cells: Record<string, string> = {};
-    reg.rows.forEach((_, ri) => reg.steps[st.n].forEach((ci) => (cells[`${ri},${ci}`] = `typed ${ri} ${ci}`)));
-    const t = stepTable(desk, { ...EMPTY, grids: { [regKey(id, reg.code)]: cells } } as Progress, task, st);
-    if (!t) continue; // its rows wait on an earlier step's answers
-    assert.ok(t.r.some((r) => r.some((c) => c.startsWith("typed "))) && t.r.every((r) => r.length === t.h.length), `${id}-${st.n}`);
-    tables++;
-  }
-}
-assert.ok(tables > 10, `${tables} table steps read`);
-console.log(`mentor: ok (${tables} tables)`);
+// A mentee's work is read in the mentee's own names, with the option letters left as the server keeps them (the desk
+// turns those into the order that mentee saw), and as the mentor, never as a learner signed in to the same browser.
+const file = (p: string) => readFileSync(new URL(`../../public${p}`, import.meta.url), "utf8");
+const orgs = CANONICAL.orgs.map((o) => ({ ...o, name: `Renamed ${o.key} Ltd`, short: `Ren${o.key}` }));
+const said = `${CANONICAL.orgs[0].name} keeps it.`;
+const item = { id: "F1.1-D1", title: said, kind: "decision", fraction: 0, why: said, wrong: [{ label: "", pick: `A: ${said}`, best: "C: x", why: "" }], worth: 100, earned: 0, lost: 100 };
+const reply = {
+  minutes: 30, mentee: { id: "m", name: "M", start_date: "2026-11-26", sessions: [] }, identity: { mentee_id: "M2606-00042", orgs },
+  data: JSON.stringify({ answers: { "GRC101#v": "li1:reset" }, picks: { "F1.1-2": "A" } }),
+  record: { steps_completed: ["F1.1-2"], tasks: [{ task_id: "F1.1", submitted_at: "2026-12-01T10:00:00Z", released_score: 0, score_breakdown: { score: 0, note: "", items: [item] } }] },
+};
+const asked: string[] = [];
+globalThis.localStorage = { getItem: (k: string) => (k === "grc_mentor_token" ? "mentor-token" : "learner-token"), setItem() {}, removeItem() {} } as unknown as Storage;
+globalThis.fetch = (async (u: string, init?: RequestInit) => {
+  asked.push(`${String(u).replace(/^https?:\/\/[^/]+/, "")} ${new Headers(init?.headers).get("authorization") ?? "-"}`);
+  return new Response(String(u).includes("/mentor/") ? JSON.stringify(reply) : file(String(u)), { status: 200, headers: { "content-type": "application/json" } });
+}) as typeof fetch;
+menteeWork("m").then((w) => {
+  assert.equal(w.identity.menteeId, "M2606-00042");
+  assert.equal(w.desk.orgs.A.name, "Renamed A Ltd");
+  const got = w.breakdowns["F1.1"].items[0];
+  assert.deepEqual([got.title, got.wrong[0].pick, got.wrong[0].best], ["Renamed A Ltd keeps it.", "A: Renamed A Ltd keeps it.", "C: x"]);
+  assert.deepEqual([w.scores["F1.1"], !!w.progress.submitted["F1.1"], w.progress.done["F1.1-2"]], [0, true, true]);
+  assert.ok(asked.length > 1 && asked.every((a) => !a.includes("learner-token")), asked.join("\n"));
+  console.log("mentor: ok");
+}, (e) => { console.error(e); process.exit(1); });

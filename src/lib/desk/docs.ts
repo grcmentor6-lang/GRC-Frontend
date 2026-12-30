@@ -15,9 +15,13 @@ export interface DocSection {
 /** Documents with text on file. */
 export const DOC_TEXT = new Set(["SITL-TECH-000", "SITL-ADD-16", "SITL-ADD-36", "SITL-STD-001", "SITL-ERM-001", "SITL-POL-000", "SITL-POL-001", "SITL-POL-002", "SITL-POL-006", "SITL-POL-009", "SITL-POL-010", "SITL-POL-014", "SITL-POL-016", "SITL-POL-013", "SITL-POL-017", "SITL-POL-020", "SITL-POL-021", "SITL-POL-022", "SITL-POL-024", "Charter", "Organization_Profiles"]);
 
+/** Whose session reads the documents: the learner's, unless a mentor is reading a mentee's work (lib/mentor.ts). */
+let own: string | undefined;
+export const readDocsAs = (token: string | undefined) => { own = token; };
+
 const cache = new Map<string, Promise<DocSection[]>>();
 const ready = new Map<string, DocSection[]>();
-onIdentityChange(() => (cache.clear(), ready.clear()));
+onIdentityChange(() => (cache.clear(), ready.clear(), (own = undefined))); // a learner signing in after a mentor
 
 /** A document already loaded, for checks that compare a copy with its source (null until then). */
 export const docNow = (id: string): DocSection[] | null => ready.get(id) ?? null;
@@ -28,7 +32,7 @@ export function loadDoc(id: string): Promise<DocSection[]> {
   if (!p) {
     // In the learner's names (lib/desk/names.ts); rebuilt below if the identity changes.
     // A refused or failed read is not kept: the next opening asks again (src/proxy.ts serves signed-in learners only).
-    p = api.content(`/desk/docs/${id}.md`).then((r) => (r.ok ? r.text() : (cache.delete(id), ""))).then((t) => parseDoc(toLearner(t))).then((d) => (ready.set(id, d), d));
+    p = api.content(`/desk/docs/${id}.md`, own).then((r) => (r.ok ? r.text() : (cache.delete(id), ""))).then((t) => parseDoc(toLearner(t))).then((d) => (ready.set(id, d), d));
     cache.set(id, p);
   }
   return p;

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { BandFact, PageBand } from "@/components/app/page-band";
-import { SubmissionWeeks } from "@/components/app/submission-weeks";
+import { MenteeWeeks } from "@/components/mentor/mentee-work";
 import { JoinLink, LoadFailed, Loading, sessionLine } from "@/components/mentor/parts";
 import { averageScore, recordCounts } from "@/lib/desk-record";
 import { isoDmy } from "@/lib/dates";
@@ -35,7 +35,7 @@ export default function MenteePage() {
   if (error) return <LoadFailed what="This mentee's work" />;
   if (!work) return <Loading />;
 
-  const { mentee, minutes, desk, progress, start, scores, breakdowns, menteeId } = work;
+  const { mentee, minutes, desk, progress, scores } = work;
   const c = recordCounts(desk, progress);
   const average = averageScore(scores);
   const week = weekNow(mentee.startDate, now);
@@ -63,7 +63,7 @@ export default function MenteePage() {
       {c.stepsDone === 0 && Object.keys(progress.submitted).length === 0 ? (
         <p className="rounded-xl border border-dashed border-[#C9CFD9] bg-white px-5 py-6 text-[15px] text-[#3F4757]">{mentee.name} has not handed anything in yet. Each step appears here once they complete it.</p>
       ) : (
-        <SubmissionWeeks mentor desk={desk} progress={progress} start={start} weeks={weeks} scores={scores} breakdowns={breakdowns} menteeId={menteeId} />
+        <MenteeWeeks work={work} weeks={weeks} />
       )}
     </div>
   );

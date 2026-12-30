@@ -28,7 +28,7 @@ import { OrgDetails, type OrgFull } from "./org-drawer";
 import { ORG_TONE, orgCss, OrgMark, OrgName } from "@/lib/desk/org-tone";
 import { dmy, dueDate, fmtDay, rmfTable, screenOf, testDue, workKind, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { RMF, folders, submitCodes } from "@/lib/desk/forms";
-import { decisionChecked, stepKey } from "@/lib/desk/progress";
+import { decisionChecked, stepKey, type Progress } from "@/lib/desk/progress";
 import { appZoom } from "@/lib/zoom";
 import { useAuth } from "@/components/auth/auth-provider";
 import { GuidedTour, markTourSeen, useTourOnce } from "@/components/app/guided-tour";
@@ -260,7 +260,7 @@ function Guard({ text }: { text: string }) {
 }
 
 function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) {
-  const { desk, here, progress } = useDesk();
+  const { desk, here } = useDesk();
   const viewOnly = useContext(ViewOnly);
   const sec = toolKey.split("|")[0];
   const mock = screenOf(desk, toolKey, here?.task);
@@ -270,26 +270,11 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
   const s0 = task && here ? task.steps[here.n - 1] : undefined;
   // A task's own view of the tool is titled as the task's panel names it (F2.2: "… (EVQ-6)").
   const title = s0 && deliverableFor(task!, s0.n) && ownView(task, mock?.tool) ? task!.panel.tool : (mock?.tool ?? toolKey.replace("|", " › "));
-  // The documents the step says to copy from, when their text is on the platform. The step opens on
-  // its source, beside the work, so the mentee reads the value where it is written.
-  // A document that only answers the step's decision (answered in its row) is not read for this part.
-  const sources = (task && s ? stepSources(task, s.n, s.refs.docs) : []).filter(([id]) => DOC_TEXT.has(id) && !(task && s && DECIDE_FROM[task.id]?.[s.n]?.some(([x]) => x === id)));
   const deliverable = task && s ? deliverableFor(task, s.n) : null;
   // While the modal fades out, completing a step has already moved on: opening that step's sources
   // then would leave windows behind and hold the exit open.
   const present = useIsPresent();
-  // A step that fills Onboarding record works in the file; the screen it copies from (My Organisation,
-  // My Tasks, My plan) is the source, open in its own window beside it.
-  const rmf = s ? rmfTable(s) : null;
-  // The step that hands Onboarding record in (F1.1 step 6): the file is what the modal shows, as on the
-  // steps that fill it; My Tasks, where the folders are, opens from the toolbar like any screen.
-  const handIn = !!task && !!s && submitCodes(task, s).includes("ONB-RMF");
-  // A register handed in (F1.2 step 6, FAM-MAP): the file is what the modal shows, as above.
-  const regHandIn = !!task && !!s && regOf(task.id, s.n)?.handIn?.step === s.n;
-  // A brief handed in (F1.3 step 6, CTX-BRIEF with CTX-IP): both files, the brief at A4.
-  const briefHandIn = !!task && !!s && briefOf(task.id, s.n)?.handIn === s.n;
-  // Several registers handed in at once (T4.1 step 6: POL-CUR and POL-GAP): each, one under the other.
-  const regsIn = task && s ? handedIn(task.id, s.n) : [];
+  const { rmf, handIn, regHandIn, briefHandIn, regsIn } = stepFiles(task, s);
   const heading = rmf !== null || handIn ? RMF.file : briefHandIn && task && s ? briefOf(task.id, s.n)!.title : regsIn.length > 1 ? [...new Set(regsIn.map((r) => r.title.split(" · ")[0]))].map((c) => `${c} · ${task!.subs.find((x) => x.code === c)?.name ?? ""}`).join(" and ") : regHandIn && task && s ? regOf(task.id, s.n)!.title : title;
   // The task's own view of this tool, where it has one (F2.1: "Risk Register › Asset Register (CLS-6)",
   // "2 worked + 6"): its stamp describes what the modal shows, the tool's generic one does not.
@@ -372,102 +357,7 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
         <div className="flex min-h-0 flex-1 flex-col max-[980px]:overflow-y-auto">
         <div className="flex flex-1 flex-wrap min-[981px]:min-h-0 min-[981px]:flex-nowrap min-[981px]:overflow-hidden">
           <div className={`flex min-w-0 flex-[999_1_560px] flex-col ${deliverable === "register" ? "bg-white" : "bg-[#F7F8FA]"} min-[981px]:max-h-full min-[981px]:overflow-y-auto`}>
-            {rmf !== null && (
-              // The file is open; the values are on a platform screen the mentee opens from the toolbar.
-              <p className={READ_BAR}>
-                <Icon name="chevronDown" size={16} className="mt-[3px] shrink-0 text-[#B45309]" />
-                <span>
-                  {/* Named exactly as the toolbar names them, as the toolbar's chip: the section, then the tool. */}
-                  <strong className="font-semibold">Next:</strong> open <PathChip path={`${section?.t ?? sec} › ${toolKey.split("|")[1]}`} />. It opens beside this file.
-                </span>
-              </p>
-            )}
-            {task && s && !viewOnly && regOf(task.id, s.n)?.screen?.[s.n] && (
-              // The step reads its own tool's screen, which the register stands in for here (T9.2: Lumen's report). Named
-              // with how it opens, never opened for the learner.
-              <p data-guide="read-screen" className={READ_BAR}>
-                <Icon name="book" size={16} className="mt-[3px] shrink-0 text-[#B45309]" />
-                <span>
-                  <span className="font-semibold">Read from </span>
-                  {regOf(task.id, s.n)!.screen![s.n]}: pick <PathChip path={`${section?.t ?? sec} › ${toolKey.split("|")[1]}`} /> on the toolbar and it opens in a window beside this table.
-                </span>
-              </p>
-            )}
-            {sources.length > 0 && (
-              // Where to read: named, not opened. The mentee opens it from the toolbar (Policies ›
-              // Policy Library, which carries the step's dot), the way the work is done.
-              <p data-guide="read-from" className={READ_BAR}>
-                <Icon name="book" size={16} className="mt-[3px] shrink-0 text-[#B45309]" />
-                <span>
-                  <span className="font-semibold">Read from </span>
-                  {sources.map(([id, secs], i) => (
-                    <Fragment key={id}>
-                      {i > 0 && " and "}
-                      <DocTag>{`${id}${secs.length ? ` ${[...secs].sort(bySec).map(secName).join(", ")}` : ""}`}</DocTag>
-                    </Fragment>
-                  ))}
-                  {task && s && regOf(task.id, s.n)?.readFor?.[s.n] ? ` ${regOf(task.id, s.n)!.readFor![s.n]}` : ""}
-                  : open {sources.length > 1 ? "them" : "it"} from <PathChip path="Policies › Policy Library" />
-                  {/* The document's "This step reads" bar jumps to each cited section: said in the same sentence, by name. */}
-                  {(() => {
-                    const secs = [...new Set(sources.filter(([id]) => DOC_TEXT.has(id)).flatMap(([, x]) => x))].sort(bySec);
-                    return secs.length > 0 ? (
-                      <span data-guide="jump-hint">
-                        , then click {secs.map(secName).join(secs.length > 2 ? ", " : " or ").replace(/, (?=[^,]*$)/, " or ")} at the top to jump to {secs.length > 1 ? "each" : "it"}
-                      </span>
-                    ) : null;
-                  })()}
-                  .
-                  {task && s && regOf(task.id, s.n)?.readHow?.[s.n] && <span data-guide="read-how" className="mt-1 block text-[#78350F]">{regOf(task.id, s.n)!.readHow![s.n]}</span>}
-                </span>
-              </p>
-            )}
-            {task && s && briefHandIn ? (
-              <>
-                <BriefWork task={task} s={s} readOnly handIn />
-                {regOf(task.id, s.n) && <RegisterWork task={task} s={s} readOnly />}
-              </>
-            ) : task && s && handIn ? (
-              <RmfFile task={task} t={0} readOnly handIn={{ name: (progress.answers[`${stepKey(task.id, s.n)}#ONB-RMF`] ?? "").trim() }} />
-            ) : task && rmf !== null ? (
-              <RmfFile task={task} t={rmf} readOnly={viewOnly || !!progress.submitted[task.id]} />
-            ) : task && deliverable === "register" ? (
-              <>
-                {/* A compare step's calls sit over the table, so a document window opened beside the modal
-                    (at the right edge on a laptop) covers the instructions, never the calls. */}
-                {s && regOf(task.id, s.n)?.compare?.step === s.n && (
-                  <div className="shrink-0 border-b border-[#DDE1E8] bg-white px-4 pb-3">
-                    <CompareWork task={task} s={s} />
-                  </div>
-                )}
-                {/* A drawing the step reads above its table (T9.1: dataset PHY's floor plan). */}
-                {s && regOf(task.id, s.n)?.figure?.[s.n] === "phy" && <PhyPlan />}
-                {regHandIn && regsIn.length > 1 ? (
-                  // T6.1's Sheet 4 first: the work, then the files it is handed in with. T3.2's and T5.1's Sheet 2 stay below.
-                  [...regsIn].sort((a, b) => +!!b.first - +!!a.first).map((r) => (
-                    <div key={r.code} className="shrink-0">
-                      <RegisterWork task={task} s={s} of={r} readOnly={viewOnly || !!progress.submitted[task.id]} />
-                    </div>
-                  ))
-                ) : (
-                  <div className="shrink-0">
-                    <RegisterWork task={task} s={s} readOnly={viewOnly || !!progress.submitted[task.id]} />
-                  </div>
-                )}
-                {/* A register handed in with its file's other tables (F2.1 CLS-RES: tier labels, transmission). */}
-                {regHandIn && s && briefOf(task.id, s.n) && <BriefWork task={task} s={s} readOnly />}
-              </>
-            ) : task && deliverable === "brief" ? (
-              <BriefWork task={task} s={s} readOnly={viewOnly || !!progress.submitted[task.id]} />
-            ) : toolKey === "home|My Organisation" ? (
-              <BothOrgs />
-            ) : task && s && (workKind(s, desk) === "grid" || progress.grids?.[gridKey(task.id, toolKey)]) ? (
-              // The task's register as filled so far; only a fill-in step may edit it.
-              <GridWork taskId={task.id} toolKey={toolKey} readOnly={viewOnly || !!progress.submitted[task.id] || workKind(s, desk) !== "grid"} />
-            ) : (
-              <Screen toolKey={toolKey} />
-            )}
-            {desk.guard[sec] && !deliverable && <Guard text={desk.guard[sec]} />}
+            <StepMain task={task} s={s} toolKey={toolKey} />
           </div>
           {task && s && <WorkPanel task={task} s={s} toolKey={toolKey} onClose={onClose} onGuide={guide ? startGuide : undefined} />}
           {guide && present && (
@@ -487,6 +377,140 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
         <PreparedFor />
       </motion.div>
     </div>
+  );
+}
+
+/** What a step's window holds: which file is filled or handed in there. */
+function stepFiles(task: Task | null, s: Step | undefined) {
+  return {
+    // A step that fills Onboarding record works in the file; the screen it copies from (My Organisation,
+    // My Tasks, My plan) is the source, open in its own window beside it.
+    rmf: s ? rmfTable(s) : null,
+    // The step that hands Onboarding record in (F1.1 step 6): the file is what the modal shows, as on the
+    // steps that fill it; My Tasks, where the folders are, opens from the toolbar like any screen.
+    handIn: !!task && !!s && submitCodes(task, s).includes("ONB-RMF"),
+    // A register handed in (F1.2 step 6, FAM-MAP): the file is what the modal shows, as above.
+    regHandIn: !!task && !!s && regOf(task.id, s.n)?.handIn?.step === s.n,
+    // A brief handed in (F1.3 step 6, CTX-BRIEF with CTX-IP): both files, the brief at A4.
+    briefHandIn: !!task && !!s && briefOf(task.id, s.n)?.handIn === s.n,
+    // Several registers handed in at once (T4.1 step 6: POL-CUR and POL-GAP): each, one under the other.
+    regsIn: task && s ? handedIn(task.id, s.n) : [],
+  };
+}
+
+/** The left of a step's window: where its values are read, then its file, register, brief or the tool's own screen. */
+export function StepMain({ task, s, toolKey }: { task: Task | null; s: Step | undefined; toolKey: string }) {
+  const { desk, progress, frozen } = useDesk();
+  const viewOnly = useContext(ViewOnly);
+  // A mentor reads the step as it was asked, with its own columns and marks, not the file's plain View; nothing saves there.
+  const sealed = !frozen && (viewOnly || (!!task && !!progress.submitted[task.id]));
+  const sec = toolKey.split("|")[0];
+  const section = desk.sections[sec];
+  // The documents the step says to copy from, when their text is on the platform. The step opens on
+  // its source, beside the work, so the mentee reads the value where it is written.
+  // A document that only answers the step's decision (answered in its row) is not read for this part.
+  const sources = (task && s ? stepSources(task, s.n, s.refs.docs) : []).filter(([id]) => DOC_TEXT.has(id) && !(task && s && DECIDE_FROM[task.id]?.[s.n]?.some(([x]) => x === id)));
+  const deliverable = task && s ? deliverableFor(task, s.n) : null;
+  const { rmf, handIn, regHandIn, briefHandIn, regsIn } = stepFiles(task, s);
+  return (
+    <>
+      {rmf !== null && !frozen && (
+        // The file is open; the values are on a platform screen the mentee opens from the toolbar.
+        <p className={READ_BAR}>
+          <Icon name="chevronDown" size={16} className="mt-[3px] shrink-0 text-[#B45309]" />
+          <span>
+            {/* Named exactly as the toolbar names them, as the toolbar's chip: the section, then the tool. */}
+            <strong className="font-semibold">Next:</strong> open <PathChip path={`${section?.t ?? sec} › ${toolKey.split("|")[1]}`} />. It opens beside this file.
+          </span>
+        </p>
+      )}
+      {task && s && !viewOnly && regOf(task.id, s.n)?.screen?.[s.n] && (
+        // The step reads its own tool's screen, which the register stands in for here (T9.2: Lumen's report). Named
+        // with how it opens, never opened for the learner.
+        <p data-guide="read-screen" className={READ_BAR}>
+          <Icon name="book" size={16} className="mt-[3px] shrink-0 text-[#B45309]" />
+          <span>
+            <span className="font-semibold">Read from </span>
+            {regOf(task.id, s.n)!.screen![s.n]}: pick <PathChip path={`${section?.t ?? sec} › ${toolKey.split("|")[1]}`} /> on the toolbar and it opens in a window beside this table.
+          </span>
+        </p>
+      )}
+      {sources.length > 0 && !frozen && (
+        // Where to read: named, not opened. The mentee opens it from the toolbar (Policies ›
+        // Policy Library, which carries the step's dot), the way the work is done.
+        <p data-guide="read-from" className={READ_BAR}>
+          <Icon name="book" size={16} className="mt-[3px] shrink-0 text-[#B45309]" />
+          <span>
+            <span className="font-semibold">Read from </span>
+            {sources.map(([id, secs], i) => (
+              <Fragment key={id}>
+                {i > 0 && " and "}
+                <DocTag>{`${id}${secs.length ? ` ${[...secs].sort(bySec).map(secName).join(", ")}` : ""}`}</DocTag>
+              </Fragment>
+            ))}
+            {task && s && regOf(task.id, s.n)?.readFor?.[s.n] ? ` ${regOf(task.id, s.n)!.readFor![s.n]}` : ""}
+            : open {sources.length > 1 ? "them" : "it"} from <PathChip path="Policies › Policy Library" />
+            {/* The document's "This step reads" bar jumps to each cited section: said in the same sentence, by name. */}
+            {(() => {
+              const secs = [...new Set(sources.filter(([id]) => DOC_TEXT.has(id)).flatMap(([, x]) => x))].sort(bySec);
+              return secs.length > 0 ? (
+                <span data-guide="jump-hint">
+                  , then click {secs.map(secName).join(secs.length > 2 ? ", " : " or ").replace(/, (?=[^,]*$)/, " or ")} at the top to jump to {secs.length > 1 ? "each" : "it"}
+                </span>
+              ) : null;
+            })()}
+            .
+            {task && s && regOf(task.id, s.n)?.readHow?.[s.n] && <span data-guide="read-how" className="mt-1 block text-[#78350F]">{regOf(task.id, s.n)!.readHow![s.n]}</span>}
+          </span>
+        </p>
+      )}
+      {task && s && briefHandIn ? (
+        <>
+          <BriefWork task={task} s={s} readOnly handIn />
+          {regOf(task.id, s.n) && <RegisterWork task={task} s={s} readOnly />}
+        </>
+      ) : task && s && handIn ? (
+        <RmfFile task={task} t={0} readOnly handIn={{ name: (progress.answers[`${stepKey(task.id, s.n)}#ONB-RMF`] ?? "").trim() }} />
+      ) : task && rmf !== null ? (
+        <RmfFile task={task} t={rmf} readOnly={sealed} />
+      ) : task && deliverable === "register" ? (
+        <>
+          {/* A compare step's calls sit over the table, so a document window opened beside the modal
+              (at the right edge on a laptop) covers the instructions, never the calls. */}
+          {s && regOf(task.id, s.n)?.compare?.step === s.n && (
+            <div className="shrink-0 border-b border-[#DDE1E8] bg-white px-4 pb-3">
+              <CompareWork task={task} s={s} />
+            </div>
+          )}
+          {/* A drawing the step reads above its table (T9.1: dataset PHY's floor plan). */}
+          {s && regOf(task.id, s.n)?.figure?.[s.n] === "phy" && <PhyPlan />}
+          {regHandIn && regsIn.length > 1 ? (
+            // T6.1's Sheet 4 first: the work, then the files it is handed in with. T3.2's and T5.1's Sheet 2 stay below.
+            [...regsIn].sort((a, b) => +!!b.first - +!!a.first).map((r) => (
+              <div key={r.code} className="shrink-0">
+                <RegisterWork task={task} s={s} of={r} readOnly={sealed} />
+              </div>
+            ))
+          ) : (
+            <div className="shrink-0">
+              <RegisterWork task={task} s={s} readOnly={sealed} />
+            </div>
+          )}
+          {/* A register handed in with its file's other tables (F2.1 CLS-RES: tier labels, transmission). */}
+          {regHandIn && s && briefOf(task.id, s.n) && <BriefWork task={task} s={s} readOnly />}
+        </>
+      ) : task && deliverable === "brief" ? (
+        <BriefWork task={task} s={s} readOnly={sealed} />
+      ) : toolKey === "home|My Organisation" ? (
+        <BothOrgs />
+      ) : task && s && (workKind(s, desk) === "grid" || progress.grids?.[gridKey(task.id, toolKey)]) ? (
+        // The task's register as filled so far; only a fill-in step may edit it.
+        <GridWork taskId={task.id} toolKey={toolKey} readOnly={sealed || workKind(s, desk) !== "grid"} />
+      ) : (
+        <Screen toolKey={toolKey} />
+      )}
+      {desk.guard[sec] && !deliverable && <Guard text={desk.guard[sec]} />}
+    </>
   );
 }
 
@@ -629,6 +653,121 @@ function ReadConfirm({ task, s, readOnly }: { task: Task; s: Step; readOnly: boo
   );
 }
 
+/** One statement of the step: the full instruction when the title is only its start. */
+export function StepText({ s }: { s: Step }) {
+  const stem = s.t.replace(/(…|\.\.\.)$/, "").trim();
+  // A Lead Implementer step's text opens with its extension's name, which the header's step line carries.
+  const w = s.w.replace(LI_TAG, "");
+  const repeats = !w || w === s.t || w.startsWith(stem);
+  // A per-row decision: the question and its guidance; the options are the drop-downs themselves.
+  if (s.kind === "each") {
+    // GRC 101's rebuild (docs/li101) takes the options out: the question then runs straight into its Guidance.
+    const w = s.w.replace(LI_TAG, "").replace(/^decide \(for each item\):\s*/i, "");
+    const head = w.split(/\s*(?:Options:|Guidance:|Scored\b)/)[0];
+    const guidance = w.match(/Guidance:[^]*?(?=\s*Scored\b|$)/)?.[0] ?? "";
+    return (
+      <>
+        <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]">{head}</h3>
+        {guidance && <p className="mt-2 text-[14px] leading-[1.55] text-[#3F4757]">{guidance.replace(/^Guidance:\s*(\w)/, (_, c: string) => c.toUpperCase())}</p>}
+      </>
+    );
+  }
+  if (s.kind === "pick") {
+    // Ends at its options, or at "Then:" where the rebuild took the options out (docs/li101): part 2 is said below.
+    const question = s.w.split(/\s*(?:Options|Then):/)[0].replace(LI_TAG, "").replace(/^decide:\s*/i, "").trim();
+    return <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]">{question}</h3>;
+  }
+  return repeats ? (
+    <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]"><Marked text={w || s.t} /></h3>
+  ) : (
+    <>
+      <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]"><Marked text={s.t} /></h3>
+      {/* What to do, as numbered actions; the title above already says the first words. */}
+      <StepInstruction opened text={w.startsWith(s.t) ? w.slice(s.t.length).replace(/^[\s.?:]+/, "") : w} className="mt-2.5" />
+    </>
+  );
+}
+
+/** The step's own work: what it reads, then the form, list or walk its kind takes. On a mentor's page the question was
+ *  just above, in full (step-view.tsx), so its one-line summary is left out. */
+export function StepWork({ task, s, readOnly }: { task: Task; s: Step; readOnly: boolean }) {
+  const { desk, progress, frozen } = useDesk();
+  const n = s.n;
+  const kind = workKind(s, desk);
+  return (
+    <>
+      {/* A per-row decision reads first; any other step lists its sources (UX101 W4, C-05). */}
+      {!(frozen && s.kind === "pick") && <StepReadFirst s={s} className="mb-3" sources={s.kind !== "each"} />}
+      {/* A decision first; then the work the pack puts after it, in the shape that work takes. */}
+      {s.kind === "pick" ? (
+        <>
+          {/* The question was answered and checked in the step's row (the modal opens only then):
+              here it is one line, and the step's own work is part 2. */}
+          {!frozen && <PartHead n={1} label="Decided" />}
+          {!frozen && <DecisionSummary task={task} s={s} />}
+          {!frozen && <PartHead n={2} label={thenLabel(task, s)} />}
+          {rmfTable(s) === null && !regOf(task.id, n)?.steps[n] && briefOf(task.id, n)?.steps[n] === undefined && !frozen && (
+            <StepInstruction text={thenOf(s)} />
+          )}
+        </>
+      ) : (
+        // A per-row decision made in its register is made there, once: no second list here.
+        s.kind !== "do" && !regOf(task.id, n)?.steps[n] && <Work task={task} s={s} readOnly={readOnly} />
+      )}
+      <DashReadWork task={task.id} n={n} readOnly={readOnly} />
+      {LADDER[task.id]?.[n] ? (
+        <LadderWork task={task} s={s} ladder={LADDER[task.id][n]} />
+      ) : STUDY[task.id]?.[n] ? (
+        <StudyWork task={task} s={s} prompts={STUDY[task.id][n]} />
+      ) : regOf(task.id, n)?.helper?.[n] ? (
+        <RuleHelper task={task} s={s} helper={regOf(task.id, n)!.helper![n]} />
+      ) : regOf(task.id, n)?.tree?.[n] ? (
+        <TreeWork task={task} s={s} tree={regOf(task.id, n)!.tree![n]} />
+      ) : regOf(task.id, n)?.checklist?.[n] ? (
+        <ChecklistWork task={task} s={s} chk={regOf(task.id, n)!.checklist![n]} />
+      ) : regOf(task.id, n)?.consistency?.step === n ? (
+        <ConsistencyWork task={task} s={s} />
+      ) : regOf(task.id, n)?.split?.[n] ? (
+        <SplitWork task={task} s={s} />
+      ) : regOf(task.id, n)?.compare?.step === n ? (
+        <p className="mt-3 text-[13.5px] leading-snug text-[#111827]">Compare each office on the left, above the register.</p>
+      ) : regOf(task.id, n)?.report?.step === n ? (
+        <ReportWork task={task} s={s} />
+      ) : regOf(task.id, n)?.steps[n] ? (
+        <>
+          <RegisterProgress task={task} s={s} />
+          {/* A step that fills a register and hands the files in (T6.2 step 6: the KPI, then LVR-REC and LVR-KPI):
+              the files are named and submitted once its answers are checked. */}
+          {kind === "submit" && (!regOf(task.id, n)?.checkRows?.[n] || progress.rowChecks?.[`${task.id}-${n}`]) && <SubmitWork task={task} s={s} readOnly={readOnly} />}
+        </>
+      ) : briefOf(task.id, n)?.steps[n] !== undefined ? (
+        <BriefProgress task={task} s={s} />
+      ) : rmfTable(s) !== null ? (
+        <RmfProgress task={task} t={rmfTable(s)!} />
+      ) : kind === "submit" ? (
+        <SubmitWork task={task} s={s} readOnly={readOnly} />
+      ) : s.kind !== "do" ? null : kind === "read" ? (
+        <ReadConfirm task={task} s={s} readOnly={readOnly} />
+      ) : kind === "grid" ? (
+        <GridProgress task={task} s={s} />
+      ) : kind === "copy" ? (
+        <CopyWork task={task} s={s} readOnly={readOnly} />
+      ) : kind === "log" ? (
+        <LogWork task={task} s={s} readOnly={readOnly} />
+      ) : (
+        <Work task={task} s={s} readOnly={readOnly} />
+      )}
+    </>
+  );
+}
+
+/** The end of "Done when …": what finishes this step. */
+export function doneWhen(desk: Desk, progress: Progress, task: Task, s: Step): string {
+  const n = s.n;
+  const asks = asksOf(desk, progress, task.id, n).length;
+  return `${LADDER[task.id]?.[n] ? `you reach rule ${LADDER[task.id][n].rule}'s first yes for the lit row` : STUDY[task.id]?.[n] ? `you have found all ${STUDY[task.id][n].length} in ${STUDY[task.id][n][0]?.col === -1 ? "the worked section" : regOf(task.id, n)?.studyAll?.includes(n) || regOf(task.id, n)?.rows.every((r) => !regOf(task.id, n)!.mine(r, desk)) ? regOf(task.id, n)!.code : regOf(task.id, n)?.rows.some((r) => !regOf(task.id, n)!.mine(r, desk)) ? "the worked rows" : "the template"}` : workKind(s, desk) === "read" ? "you have read the screen and confirmed it" : s.o}${asks ? `, with the dashboard question${asks > 1 ? "s" : ""} above answered` : ""}`;
+}
+
 /** The step in hand, worked inside its tool. Editable until the task is submitted. */
 function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step; toolKey: string; onClose: () => void; /** Replays the step's walk-through. */ onGuide?: () => void }) {
   const [folded, setFolded] = useState(false);
@@ -639,8 +778,6 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
   // A View of finished work reads like a sealed task: nothing to change, nothing to mark.
   const sealed = useContext(ViewOnly) || !!progress.submitted[task.id];
   const next = task.steps[n];
-  const kind = workKind(s, desk);
-  const reading = kind === "read";
 
   const goNext = () => {
     if (!next) {
@@ -703,108 +840,15 @@ function WorkPanel({ task, s, toolKey, onClose, onGuide }: { task: Task; s: Step
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
           <div data-guide="step-text" className="border-b border-[#E3E5EA] px-4 py-4 sm:px-5 sm:pb-5 sm:pt-[22px]">
-            {/* One statement of the step: the full instruction when the title is only its start. */}
-            {(() => {
-              const stem = s.t.replace(/(…|\.\.\.)$/, "").trim();
-              // A Lead Implementer step's text opens with its extension's name, which the header's step line carries.
-              const w = s.w.replace(LI_TAG, "");
-              const repeats = !w || w === s.t || w.startsWith(stem);
-              // A per-row decision: the question and its guidance; the options are the drop-downs themselves.
-              if (s.kind === "each") {
-                // GRC 101's rebuild (docs/li101) takes the options out: the question then runs straight into its Guidance.
-                const w = s.w.replace(LI_TAG, "").replace(/^decide \(for each item\):\s*/i, "");
-                const head = w.split(/\s*(?:Options:|Guidance:|Scored\b)/)[0];
-                const guidance = w.match(/Guidance:[^]*?(?=\s*Scored\b|$)/)?.[0] ?? "";
-                return (
-                  <>
-                    <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]">{head}</h3>
-                    {guidance && <p className="mt-2 text-[14px] leading-[1.55] text-[#3F4757]">{guidance.replace(/^Guidance:\s*(\w)/, (_, c: string) => c.toUpperCase())}</p>}
-                  </>
-                );
-              }
-              if (s.kind === "pick") {
-                // Ends at its options, or at "Then:" where the rebuild took the options out (docs/li101): part 2 is said below.
-                const question = s.w.split(/\s*(?:Options|Then):/)[0].replace(LI_TAG, "").replace(/^decide:\s*/i, "").trim();
-                return <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]">{question}</h3>;
-              }
-              return repeats ? (
-                <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]"><Marked text={w || s.t} /></h3>
-              ) : (
-                <>
-                  <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-[#111827] [text-wrap:balance]"><Marked text={s.t} /></h3>
-                  {/* What to do, as numbered actions; the title above already says the first words. */}
-                  <StepInstruction opened text={w.startsWith(s.t) ? w.slice(s.t.length).replace(/^[\s.?:]+/, "") : w} className="mt-2.5" />
-                </>
-              );
-            })()}
+            <StepText s={s} />
           </div>
           <div className="flex-1 border-b border-[#E3E5EA] px-4 pb-4 sm:px-5 [&>*:first-child]:mt-4">
-            {/* A per-row decision reads first; any other step lists its sources (UX101 W4, C-05). */}
-            <StepReadFirst s={s} className="mb-3" sources={s.kind !== "each"} />
-            {/* A decision first; then the work the pack puts after it, in the shape that work takes. */}
-            {s.kind === "pick" ? (
-              <>
-                {/* The question was answered and checked in the step's row (the modal opens only then):
-                    here it is one line, and the step's own work is part 2. */}
-                <PartHead n={1} label="Decided" />
-                <DecisionSummary task={task} s={s} />
-                <PartHead n={2} label={thenLabel(task, s)} />
-                {rmfTable(s) === null && !regOf(task.id, n)?.steps[n] && briefOf(task.id, n)?.steps[n] === undefined && (
-                  <StepInstruction text={thenOf(s)} />
-                )}
-              </>
-            ) : (
-              // A per-row decision made in its register is made there, once: no second list here.
-              s.kind !== "do" && !regOf(task.id, n)?.steps[n] && <Work task={task} s={s} readOnly={sealed} />
-            )}
-            <DashReadWork task={task.id} n={n} readOnly={sealed} />
-            {LADDER[task.id]?.[n] ? (
-              <LadderWork task={task} s={s} ladder={LADDER[task.id][n]} />
-            ) : STUDY[task.id]?.[n] ? (
-              <StudyWork task={task} s={s} prompts={STUDY[task.id][n]} />
-            ) : regOf(task.id, n)?.helper?.[n] ? (
-              <RuleHelper task={task} s={s} helper={regOf(task.id, n)!.helper![n]} />
-            ) : regOf(task.id, n)?.tree?.[n] ? (
-              <TreeWork task={task} s={s} tree={regOf(task.id, n)!.tree![n]} />
-            ) : regOf(task.id, n)?.checklist?.[n] ? (
-              <ChecklistWork task={task} s={s} chk={regOf(task.id, n)!.checklist![n]} />
-            ) : regOf(task.id, n)?.consistency?.step === n ? (
-              <ConsistencyWork task={task} s={s} />
-            ) : regOf(task.id, n)?.split?.[n] ? (
-              <SplitWork task={task} s={s} />
-            ) : regOf(task.id, n)?.compare?.step === n ? (
-              <p className="mt-3 text-[13.5px] leading-snug text-[#111827]">Compare each office on the left, above the register.</p>
-            ) : regOf(task.id, n)?.report?.step === n ? (
-              <ReportWork task={task} s={s} />
-            ) : regOf(task.id, n)?.steps[n] ? (
-              <>
-                <RegisterProgress task={task} s={s} />
-                {/* A step that fills a register and hands the files in (T6.2 step 6: the KPI, then LVR-REC and LVR-KPI):
-                    the files are named and submitted once its answers are checked. */}
-                {kind === "submit" && (!regOf(task.id, n)?.checkRows?.[n] || progress.rowChecks?.[`${task.id}-${n}`]) && <SubmitWork task={task} s={s} readOnly={sealed} />}
-              </>
-            ) : briefOf(task.id, n)?.steps[n] !== undefined ? (
-              <BriefProgress task={task} s={s} />
-            ) : rmfTable(s) !== null ? (
-              <RmfProgress task={task} t={rmfTable(s)!} />
-            ) : kind === "submit" ? (
-              <SubmitWork task={task} s={s} readOnly={sealed} />
-            ) : s.kind !== "do" ? null : kind === "read" ? (
-              <ReadConfirm task={task} s={s} readOnly={sealed} />
-            ) : kind === "grid" ? (
-              <GridProgress task={task} s={s} />
-            ) : kind === "copy" ? (
-              <CopyWork task={task} s={s} readOnly={sealed} />
-            ) : kind === "log" ? (
-              <LogWork task={task} s={s} readOnly={sealed} />
-            ) : (
-              <Work task={task} s={s} readOnly={sealed} />
-            )}
+            <StepWork task={task} s={s} readOnly={sealed} />
           </div>
           <p className="flex items-center gap-2 border-b border-[#C8ECD5] bg-[#EFFBF3] px-4 py-3.5 text-[13.5px] text-[#166534] sm:px-5">
             <Icon name="checkCircle" size={16} className="shrink-0 text-[#16A34A]" />
             <span>
-              <strong className="font-semibold">Done when</strong> {LADDER[task.id]?.[n] ? `you reach rule ${LADDER[task.id][n].rule}'s first yes for the lit row` : STUDY[task.id]?.[n] ? `you have found all ${STUDY[task.id][n].length} in ${STUDY[task.id][n][0]?.col === -1 ? "the worked section" : regOf(task.id, n)?.studyAll?.includes(n) || regOf(task.id, n)?.rows.every((r) => !regOf(task.id, n)!.mine(r, desk)) ? regOf(task.id, n)!.code : regOf(task.id, n)?.rows.some((r) => !regOf(task.id, n)!.mine(r, desk)) ? "the worked rows" : "the template"}` : reading ? "you have read the screen and confirmed it" : s.o}{asksOf(desk, progress, task.id, n).length ? `, with the dashboard question${asksOf(desk, progress, task.id, n).length > 1 ? "s" : ""} above answered` : ""}
+              <strong className="font-semibold">Done when</strong> {doneWhen(desk, progress, task, s)}
             </span>
           </p>
         </motion.div>

@@ -40,6 +40,7 @@ function Bubble({ who, label, text }: { who: "you" | "them"; label: string; text
     <div className={`flex items-start gap-2.5 ${mine ? "justify-end" : ""}`}>
       {!mine && <Avatar who="them" label={label} />}
       <div
+        data-mine={mine || undefined}
         className={`max-w-[82%] whitespace-pre-line rounded-2xl border border-[#d3dbe6] px-3.5 py-2 text-[14px] leading-[1.5] tracking-tight text-slate-800 ${
           mine ? "bg-indigo-50" : "bg-white"
         }`}
@@ -97,12 +98,12 @@ const KIND: Record<string, { label: string; hint: string; chip: string; icon: "a
   },
 };
 
-function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean }) {
-  const { desk, progress, update, here, closeTool } = useDesk();
+export function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean }) {
+  const { desk, progress, update, here, closeTool, frozen } = useDesk();
   const m = desk.inj[id];
   const picked = progress.msgs[id];
   // Played from the start only if it has not been answered; a settled thread just shows itself.
-  const [arrived, setArrived] = useState(!!picked);
+  const [arrived, setArrived] = useState(!!picked || !!frozen);
   const notice = !m?.options?.length;
   // Once answered, the reply is checked against the message's key (POST /me/desk/message), as a decision is.
   // A message with no key yet (404) stays answered without feedback, and says when its learning point comes.
@@ -114,7 +115,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
   // Each learner sees the replies in their own order (option-order.ts); the reply stored and sent stays canonical.
   const order = optionOrder(useDeskIdentity().menteeId, id, m?.options?.length ?? 0);
   useEffect(() => {
-    if (!m || !picked || notice || fb || nokey || failed) return;
+    if (frozen || !m || !picked || notice || fb || nokey || failed) return;
     let live = true;
     api
       .post<DecisionFeedback>("/me/desk/message", { id, pick: picked })
@@ -126,7 +127,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
         reportCheckFailure(e, `The Inbox reply to ${id}`);
       });
     return () => { live = false; };
-  }, [m, picked, notice, fb, nokey, failed, id, update, tries]);
+  }, [m, picked, notice, fb, nokey, failed, id, update, tries, frozen]);
   if (!m) return null;
   // A drill is not named until it is answered: "Security drill" beside the message says what to do with it (U-01).
   const kind = !picked && m.type === "DRILL" ? { ...KIND.DRILL, label: "New message", hint: "Someone has written to you. Read it, then decide how to reply.", chip: "bg-slate-100 text-slate-700 ring-slate-200", icon: "inbox" as const } : (KIND[m.type] ?? KIND.DECISION);
@@ -157,7 +158,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
       </header>
 
       <div className="grid gap-3 rounded-xl bg-[#f6f7fb] p-3.5 ring-1 ring-inset ring-slate-200 sm:p-4">
-        {picked ? <Bubble who="them" label={m.sender} text={m.notice} /> : <TypingBubble label={m.sender} text={m.notice} onDone={() => setArrived(true)} />}
+        {picked || frozen ? <Bubble who="them" label={m.sender} text={m.notice} /> : <TypingBubble label={m.sender} text={m.notice} onDone={() => setArrived(true)} />}
 
         {notice && m.steps?.length > 0 && (
           <ol className="ml-[38px] grid list-decimal gap-1 rounded-xl bg-white/70 py-2.5 pl-8 pr-3.5 text-[14px] leading-[1.5] text-slate-700 ring-1 ring-inset ring-slate-200">
@@ -167,9 +168,18 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
           </ol>
         )}
 
-        {answer && <Bubble who="you" label="You" text={answer} />}
+        {frozen && arrived && !notice && <ReadFirst items={messageSourceItems(desk, m.ref)} />}
+        {/* A mentor also reads the replies the mentee chose from: once answered, the learner's own thread shows only theirs. */}
+        {frozen && picked && !notice && (
+          <ol aria-label="The replies they chose from" className="ml-[38px] grid list-none gap-1.5 text-[14px] leading-[1.5] text-slate-800">
+            {order.map((ci, i) => <li key={ci} data-mine={canonAt(order, i) === picked || undefined} data-best={canonAt(order, i) === fb?.best || undefined} className="flex gap-2.5 rounded-xl bg-white px-3.5 py-2 ring-1 ring-slate-200"><span className="font-semibold text-slate-500">{"ABCDEF"[i]}</span>{m.options[ci]}</li>)}
+            {m.type === "DRILL" && <li data-mine={picked === "report" || undefined} data-best={fb?.best === "report" || undefined} className="rounded-xl bg-white px-3.5 py-2 ring-1 ring-slate-200">Report this message</li>}
+          </ol>
+        )}
 
-        {!picked && arrived && !notice && <ReadFirst items={messageSourceItems(desk, m.ref)} />}
+        {answer && <Bubble who="you" label={frozen ? "The mentee" : "You"} text={answer} />}
+
+        {!picked && !frozen && arrived && !notice && <ReadFirst items={messageSourceItems(desk, m.ref)} />}
         {!picked && arrived && !notice && (
           <div className="pt-1">
             <p className="mb-2 text-center text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Choose your reply</p>
@@ -222,7 +232,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
             <p className="font-semibold">{fb.correct ? "That was the best reply." : `Not the best reply. The best is: ${bestText}`}</p>
             {fb.why && <p>{relabel(fb.why, order)}</p>}
             {/* Testers read "Not the best reply" as "not recorded" and tried again (3 Dec). */}
-            <p data-guide="message-saved" className="text-[12.5px] opacity-80">Your reply is saved. A reply is given once and cannot be changed.</p>
+            {!frozen && <p data-guide="message-saved" className="text-[12.5px] opacity-80">Your reply is saved. A reply is given once and cannot be changed.</p>}
           </div>
         )}
         {picked && here?.task === m.task && holdStep(desk, id) === here.n && (
@@ -232,7 +242,7 @@ function Thread({ id, task, locked }: { id: string; task: Task; locked: boolean 
             </button>
           </div>
         )}
-        {picked && !fb && !notice && (failed ? (
+        {picked && !fb && !notice && !frozen && (failed ? (
           <p className="text-center text-[11.5px] text-[#92400E]">
             Could not load the explanation. {failed}{" "}
             <button type="button" onClick={() => { setFailed(""); setTries((t) => t + 1); }} className="font-semibold underline underline-offset-2 focus-ring">Try again</button>

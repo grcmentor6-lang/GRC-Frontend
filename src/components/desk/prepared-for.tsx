@@ -1,6 +1,7 @@
 "use client";
 
-import { useAuth } from "@/components/auth/auth-provider";
+import { useContext } from "react";
+import { AuthContext } from "@/components/auth/auth-provider";
 import { useDeskIdentity } from "@/lib/desk/identity";
 
 /**
@@ -11,7 +12,7 @@ import { useDeskIdentity } from "@/lib/desk/identity";
  * Mute ink on white, no new hue or border style: it carries no authority and no status, only provenance.
  */
 export function PreparedFor({ className = "pl-3" }: { className?: string }) {
-  const { user } = useAuth();
+  const user = useContext(AuthContext)?.user; // none when a mentor reads it: the ID alone says whose copy it is
   const { menteeId } = useDeskIdentity();
   const name = [user?.firstName, user?.lastName].map((s) => s?.trim()).filter(Boolean).join(" ");
   const text = name ? `Prepared for ${name} · ${menteeId}` : `Prepared for ${menteeId}`;

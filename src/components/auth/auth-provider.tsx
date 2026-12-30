@@ -18,7 +18,7 @@ interface AuthContextValue {
   setUser: (u: User) => void;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
  * The signed-in user, mirrored into the tab's own storage so a refresh has something to paint

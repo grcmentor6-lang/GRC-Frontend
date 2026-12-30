@@ -10,10 +10,9 @@ const pts = (n: number) => (Math.round(n * 10) / 10).toString();
 
 /**
  * How one task's score was made: each keyed item, its share of 100, what it earned, and the rule behind a loss.
- * Private record only (My Submissions, Reports, and their mentor's view): the CV and certificate never receive it.
+ * Private record only (My Submissions, Reports): the CV and certificate never receive it.
  */
-export function ScoreBreakdown({ b, mentor }: { b: Breakdown; /** Read by the learner's mentor: "they chose", and no link into the learner's own guide. */ mentor?: boolean }) {
-  const who = mentor ? "they" : "you";
+export function ScoreBreakdown({ b }: { b: Breakdown }) {
   return (
     <details className="border-t border-[#E9ECF1] px-4 py-2 text-[13px]">
       <summary className="cursor-pointer text-[12.5px] font-medium text-[#4338CA]">How this score was made</summary>
@@ -48,9 +47,9 @@ export function ScoreBreakdown({ b, mentor }: { b: Breakdown; /** Read by the le
                         <li key={k}>
                           {w.label && <strong className="font-semibold">{w.label}: </strong>}
                           {i.kind === "rows" ? (
-                            <>{who} chose {w.pick}; the key says {w.best}. {w.why}</>
+                            <>you chose {w.pick}; the key says {w.best}. {w.why}</>
                           ) : (
-                            <>{mentor ? "They" : "You"} chose {w.pick}. {w.why} The key says {w.best}. Rule: {i.why}</>
+                            <>You chose {w.pick}. {w.why} The key says {w.best}. Rule: {i.why}</>
                           )}
                         </li>
                       ))}
@@ -69,7 +68,7 @@ export function ScoreBreakdown({ b, mentor }: { b: Breakdown; /** Read by the le
         </tbody>
       </table>
       <p className="mt-2 text-[12px] text-[#5B6474]">
-        {b.note} {!mentor && <Link href="/app/guide#marking" className="font-medium text-[#4338CA] underline">How cells and picks are marked</Link>}
+        {b.note} <Link href="/app/guide#marking" className="font-medium text-[#4338CA] underline">How cells and picks are marked</Link>
       </p>
     </details>
   );

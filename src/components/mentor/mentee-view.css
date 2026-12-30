@@ -1,0 +1,52 @@
+/* A mentee's work in the mentor portal (step-view.tsx): the desk's own screens, with green on what the mentee chose or
+   wrote, right or wrong, and on nothing else. Results are said in words. Colour only: no wording or layout changes. */
+.mentee-view {
+  --did: #dcfce7;
+  --did-ink: #14532d;
+}
+/* Nothing here can be edited, so nothing takes the pointer. */
+.mentee-view :is(input, select, textarea) { pointer-events: none; opacity: 1; }
+.mentee-view :is(input, textarea)::placeholder { color: transparent !important; }
+.mentee-view select { appearance: none; }
+.mentee-view div:has(> select) > svg { display: none; }
+/* Left empty: an empty cell, not a prompt to choose. */
+.mentee-view select:has(option[value=""]:checked), .mentee-view div:has(> select option[value=""]:checked) > [data-chosen] { color: transparent; }
+
+.mentee-view :is(
+  input:not([type="radio"], [type="checkbox"])[value]:not([value=""]),
+  textarea:not(:placeholder-shown),
+  select:has(option:checked:not([value=""])),
+  div:has(> select option:checked:not([value=""])) > [data-chosen],
+  button[data-walked],
+  button[aria-pressed="true"],
+  [data-mine],
+  label:has(> input[type="checkbox"]:checked)
+):not([data-reg-filter] *) { background-color: var(--did) !important; color: var(--did-ink) !important; }
+.mentee-view label[data-mine] { border-color: #86efac; }
+.mentee-view label[data-mine] :is(span, b) { color: inherit; }
+.mentee-view [data-mine] [class*="bg-["] { background-color: rgb(255 255 255 / 0.7); }
+.mentee-view td:is(:has(> input[value]:not([value=""])), :has(> textarea:not(:placeholder-shown)), :has(> select option:checked:not([value=""])), :has(> div > select option:checked:not([value=""]))) { background-color: var(--did); }
+.mentee-view td [data-mine] { border-radius: 4px; padding: 2px 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mentee-view input[type="radio"]:checked { border-color: #15803d; }
+
+/* The best answer they did not choose: a dark edge, never green. */
+.mentee-view [data-best]:not([data-mine]) { background-color: #fff; border-color: #111827; box-shadow: inset 0 0 0 1px #111827; }
+.mentee-view [data-best]:not([data-mine]) .bg-\[\#DCFCE7\] { background-color: #111827; color: #fff; }
+
+/* A checked cell: their pick on green, then the word. */
+.mentee-view td[data-verdict] { background-color: #fff; }
+.mentee-view td[data-verdict] > span:first-child { width: fit-content; border-radius: 4px; background-color: var(--did); padding: 2px 6px; color: var(--did-ink); }
+.mentee-view td[data-verdict] > span:first-child > svg { display: none; }
+.mentee-view td[data-verdict]::before { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+.mentee-view td[data-verdict] > span:last-child:not(:first-child) { width: 0; min-width: max(100%, 230px); max-width: none; }
+.mentee-view td[data-verdict="right"]::before { content: "Right"; color: #111827; }
+.mentee-view td[data-verdict="wrong"]::before { content: "Wrong"; color: #b91c1c; }
+.mentee-view td[data-verdict="unscored"]::before { content: "Not scored"; color: #5b6474; }
+
+/* The desk's own green for "correct" says something else here. */
+.mentee-view :is([data-guide="decision-result"], [data-guide="message-result"])[data-correct="true"] { border-color: #c9cfd9; background-color: #fff; color: #111827; --tw-ring-color: #c9cfd9; }
+/* So does its green for a settled value, a found answer, a saved form and a passed check. */
+.mentee-view :is([data-tone], [data-found], p, div, dl, label, span, li):is([class*="bg-[#F0FDF4]"], [class*="bg-[#EFFBF3]"], [class*="bg-[#DCF5E5]"], [class*="bg-[#DCFCE7]"], [class*="bg-emerald-50"]):not([data-mine], [data-mine] *, label:has(> input:checked)) { border-color: #dde1e8; background-color: #f7f8fa; color: #374151; }
+.mentee-view [data-mine] [data-tone] { border: 0; background-color: transparent; padding: 0; color: inherit; }
+.mentee-view .bg-\[\#16A34A\] { background-color: #111827; }
+.mentee-view [data-why-row] .text-\[\#15803D\] { color: #111827; }

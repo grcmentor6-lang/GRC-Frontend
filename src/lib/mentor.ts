@@ -5,7 +5,8 @@
  */
 import { api, ApiError, type RequestOptions } from "./api";
 import { loadDesk, startOf, type Desk } from "./desk/model";
-import { setDeskIdentity, type DeskIdentity } from "./desk/names";
+import { deepMap, setDeskIdentity, toLearner, type DeskIdentity } from "./desk/names";
+import { readDocsAs } from "./desk/docs";
 import { readOldNames } from "./desk/old-names";
 import { resetOldWork } from "./desk/li-reset";
 import { EMPTY, withServerRecord, type ServerRecord } from "./desk/progress-sync";
@@ -42,22 +43,24 @@ export const mentorApi = {
   mentees: () => api.get<{ minutes: number; mentees: Mentee[] }>("/mentor/mentees", opts()),
 };
 
-export interface MenteeWork { minutes: number; mentee: Mentee; menteeId: string; desk: Desk; progress: Progress; start: Date; scores: Scores; breakdowns: Record<string, ScoreBreakdown> }
+export interface MenteeWork { minutes: number; mentee: Mentee; /** Their names, start date and option letters: what the desk draws in (identity.ts DeskIdentityOf). */ identity: DeskIdentity; desk: Desk; progress: Progress; start: Date; scores: Scores; breakdowns: Record<string, ScoreBreakdown> }
 
 /** One mentee's work, read the way their own desk reads it: the names they see, their dates, and what counts as done
  *  and submitted taken from the server's record, never from the saved document. */
 export async function menteeWork(id: string): Promise<MenteeWork> {
-  const { minutes, mentee, identity, data, record } = await api.get<Work>(`/mentor/mentees/${encodeURIComponent(id)}`, opts());
+  const { minutes, mentee, identity: theirs, data, record } = await api.get<Work>(`/mentor/mentees/${encodeURIComponent(id)}`, opts());
   // Before the content loads: loadDesk copies it in the current identity's names and dates.
-  setDeskIdentity(mentee.startDate ? { ...identity, start: mentee.startDate.slice(0, 10) } : identity);
+  const identity = mentee.startDate ? { ...theirs, start: mentee.startDate.slice(0, 10) } : theirs;
+  setDeskIdentity(identity);
+  readDocsAs(opts().token);
   const desk = await loadDesk(opts().token);
   const saved = { ...EMPTY, ...readOldNames(data ? JSON.parse(data) : {}) } as Progress;
   const handed = record.tasks.filter((t) => t.submittedAt);
   return {
-    minutes, mentee, menteeId: identity.menteeId, desk, start: startOf(mentee.startDate),
+    minutes, mentee, identity, desk, start: startOf(mentee.startDate),
     progress: resetOldWork(withServerRecord(saved, record)),
     scores: Object.fromEntries(handed.map((t) => [t.taskId, t.releasedScore])),
-    breakdowns: Object.fromEntries(handed.filter((t) => t.scoreBreakdown).map((t) => [t.taskId, t.scoreBreakdown!])),
+    breakdowns: Object.fromEntries(handed.filter((t) => t.scoreBreakdown).map((t) => [t.taskId, deepMap(t.scoreBreakdown!, toLearner)])),
   };
 }
 

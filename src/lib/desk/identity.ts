@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { useAuth } from "@/components/auth/auth-provider";
+import { createContext, useContext, useMemo } from "react";
+import { AuthContext } from "@/components/auth/auth-provider";
 import { CANONICAL, CANONICAL_START, setDeskIdentity, type DeskIdentity } from "./names";
 
 /**
@@ -19,15 +19,20 @@ import { CANONICAL, CANONICAL_START, setDeskIdentity, type DeskIdentity } from "
  */
 export { CANONICAL, toLearner, toCanon, type DeskIdentity, type DeskOrg } from "./names";
 
+/** Another person's identity, read before the signed-in learner's: the mentor portal draws a mentee's steps in the names,
+ *  dates and option letters that mentee has (components/mentor/mentee-work.tsx). It carries their start date already. */
+export const DeskIdentityOf = createContext<DeskIdentity | null>(null);
+
 /**
  * The learner's identity, or the canonical one while /me has none. Calling it also makes that identity the desk's
  * current one (idempotent), so anything that shows desk content calls it before the content loads.
  */
 export function useDeskIdentity(): DeskIdentity {
-  const { user } = useAuth();
-  const base = user?.deskIdentity ?? CANONICAL;
+  const theirs = useContext(DeskIdentityOf);
+  const user = useContext(AuthContext)?.user; // none on the mentor portal, which has no learner signed in
+  const base = theirs ?? user?.deskIdentity ?? CANONICAL;
   // Their start date too: the programme-calendar dates the content writes from week 1 = Mon 05 Oct follow it (names.ts).
-  const start = user?.startDate?.slice(0, 10);
+  const start = theirs ? undefined : user?.startDate?.slice(0, 10);
   const id = useMemo(() => (start && start !== CANONICAL_START ? { ...base, start } : base), [base, start]);
   setDeskIdentity(id);
   return id;

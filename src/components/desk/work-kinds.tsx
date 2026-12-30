@@ -107,10 +107,17 @@ export function GridWork({ taskId, toolKey, readOnly }: { taskId: string; toolKe
   );
 }
 
+/** To a mentor, in place of a "Check my answers" the mentee has not pressed. */
+function NotChecked({ task }: { task: Task }) {
+  const { progress } = useDesk();
+  return <p data-unchecked className="mt-2 text-[13px] text-[#5B6474]">{progress.submitted[task.id] ? "They handed this in without checking it." : "Not checked yet."}</p>;
+}
+
 /** Beside the register: what the step asks, and how far the register is. */
 export function GridProgress({ task, s }: { task: Task; s: Step }) {
-  const { desk, progress } = useDesk();
+  const { desk, progress, frozen } = useDesk();
   const g = gridStatus(desk, progress, task.id, s.key);
+  if (frozen) return null;
   return (
     <div className="mt-3 grid gap-2">
       <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-[#111827]">
@@ -484,7 +491,7 @@ const usePhone = () =>
   );
 
 export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; readOnly: boolean; /** One of several registers a step hands in. */ of?: Register }) {
-  const { desk, progress, update, here } = useDesk();
+  const { desk, progress, update, here, frozen } = useDesk();
   const phone = usePhone();
   const reg = (of ?? regOf(task.id, s?.n ?? (here?.task === task.id ? here.n : undefined)) ?? REGISTERS[task.id])!;
   const gk = regKey(task.id, reg.code);
@@ -726,7 +733,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
         <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.09em] text-[#111827]">{caption}</span>
         {template && <span className="text-[12.5px] text-[#6B7280]">{template}</span>}
         {!study && (!working || showWorked || pinWorked) && reg.rows.some((r) => !reg.mine(r, desk)) && (
-          <span className="text-[12.5px] text-[#6B7280]"><span className="font-medium text-[#4338CA]">Your rows</span> · worked examples in grey</span>
+          <span className="text-[12.5px] text-[#6B7280]"><span className="font-medium text-[#4338CA]">{frozen ? "Their" : "Your"} rows</span> · worked examples in grey</span>
         )}
         {reg.grow && <span className={`ml-auto text-[12.5px] font-semibold tabular-nums ${full ? "text-[#15803D]" : "text-[#4B5563]"}`}>{rows.length} / {reg.grow.target} rows</span>}
       </p>
@@ -797,7 +804,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       {reg.cols.some((c) => c.prose) && (
         <p className="sticky left-0 border-b border-[#E9ECF1] bg-white px-3 py-1.5 text-[12px] text-[#5B6474]">
           Written cells are format-checked and kept with your hand-in. No person marks them.{" "}
-          <a href="/app/guide#marking" target="_blank" rel="noreferrer" className="font-medium text-[#4338CA] underline">How cells are marked</a>
+          {!frozen && <a href="/app/guide#marking" target="_blank" rel="noreferrer" className="font-medium text-[#4338CA] underline">How cells are marked</a>}
         </p>
       )}
       {readOnly && rows.length > 0 && (
@@ -850,7 +857,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                         <button
                           type="button"
                           onClick={() => pick(ri, ci)}
-                          disabled={!active || !!ladder}
+                          disabled={!active || !!ladder || frozen}
                           aria-label={`${c.h}, ${r[1]}: ${v || "empty"}`}
                           className={`block min-h-[38px] w-full px-3 py-2 text-left text-[13px] text-[#111827] focus-ring disabled:cursor-default ${tone}`}
                         >
@@ -1022,7 +1029,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                     <td key={ci} className={`${td} px-3.5 py-3 ${mine && out(ci) && !empty.has(cell) ? "bg-[#FBFBFF]" : ""} ${(working || checking) && ci === stick ? "sticky left-0 z-[1] bg-white shadow-[1px_0_0_#DDE1E8] max-[600px]:max-w-[132px] max-[600px]:text-[12px]" : ""} ${mine && v.length <= 24 && !c.wrap ? "whitespace-nowrap" : ""} ${empty.has(cell) ? "bg-[#FEF3C7] shadow-[inset_0_0_0_2px_#F59E0B]" : ""} ${c.auto ? "sticky left-0 z-[1] whitespace-nowrap bg-white text-[12.5px] font-semibold tabular-nums text-[#6B7280] shadow-[1px_0_0_#E3E5EA]" : ci === 1 && mine ? "text-[14px] font-semibold leading-[1.4] text-[#111827]" : ci === 0 && mine && /^[A-Z][A-Z0-9]*-[A-Z0-9.-]+$/.test(v) ? "whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#6B7280]" : ""}`}>
                       {tracker && ci === stick && readRow(ri)}
                       {ci === firstShown && live === ri && <LiveDot />}
-                      {c.named && v ? <Named v={v} desk={desk} /> : c.list && v ? listed(v) : v ? <Toned v={v} h={c.h} /> : mine ? <span className="text-[#C4C8D0]">—</span> : ""}
+                      {frozen && v.trim() && mine && !r[ci] && !c.auto && derivedAt(reg, progress, task.id, ri, ci) === null ? <span data-mine>{c.named ? <Named v={v} desk={desk} /> : v}</span> : c.named && v ? <Named v={v} desk={desk} /> : c.list && v ? listed(v) : v ? <Toned v={v} h={c.h} /> : mine ? <span className="text-[#C4C8D0]">—</span> : ""}
                       {ci === firstShown && rowFilled(ri) && <span role="img" aria-label="Row filled" title="Every cell of this row is filled" className="ml-1.5 inline-block align-middle text-[#9CA3AF]"><Icon name="check" size={12} /></span>}
                       {c.auto && by > 0 && <span className="block text-[10.5px] font-normal text-[#6B7280]">step {by}</span>}
                       {mine && (() => {
@@ -1177,7 +1184,7 @@ export function ConsistencyWork({ task, s }: { task: Task; s: Step }) {
 
 /** Beside the register: what this step does to it, and how far. */
 export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
-  const { desk, progress } = useDesk();
+  const { desk, progress, frozen } = useDesk();
   const reg = regOf(task.id, s.n)!;
   const g = regStatus(desk, progress, task, s.n);
   const cols = reg.steps[s.n] ?? [];
@@ -1196,7 +1203,7 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
   return (
     <div className="mt-3 grid gap-2">
       {chk && <RowCheck task={task} s={s} chk={chk} />}
-      {cols.length > 0 && g.cells > 0 && !progress.rowChecks?.[`${task.id}-${s.n}`] && (
+      {!frozen && cols.length > 0 && g.cells > 0 && !progress.rowChecks?.[`${task.id}-${s.n}`] && (
         // Testing team, 23 Nov 2026 (week 12): no table said what it is, how many answers it takes, or what a wrong one does.
         <ul data-guide="table-rules" className="grid gap-1 rounded border border-[#E3E5EA] bg-[#F7F8FA] px-3 py-2.5 text-[12.5px] leading-snug text-[#3F4757]">
           <li><strong className="font-semibold text-[#111827]">This table:</strong> {reg.title.split(" · ").slice(1).join(" · ") || reg.title}.</li>
@@ -1213,7 +1220,7 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
         // Where this step's rows come from, and how many: said once, before the work.
         <NoteList text={note} guide="step-note" className="rounded border-l-[3px] border-[#4338CA] bg-[#F7F8FF] px-3 py-2.5" />
       )}
-      <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-[#111827]">
+      {(!frozen || (reg.grow && !cols.length)) && <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-[#111827]">
         <Icon name="edit" size={15} className="mt-0.5 shrink-0 text-[#4338CA]" />
         <span>
           {!reg.grow && cols.length > 0 && !cols.some(typed) ? (
@@ -1253,8 +1260,8 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
             return <span data-guide="source-differs" className="mt-1 block font-medium text-[#92400E]">The worked rows are {desk.orgs.B.name}&apos;s, so they cite {theirs}. Your rows are {desk.orgs.A.name}&apos;s: your source is {ours}, never {theirs}.</span>;
           })()}
         </span>
-      </p>
-      {(reg.grow || g.cells > 0) && <dl className="grid grid-cols-2 border border-[#DDE1E8]">
+      </p>}
+      {!frozen && (reg.grow || g.cells > 0) && <dl className="grid grid-cols-2 border border-[#DDE1E8]">
         {reg.grow && (
           <div className="border-r border-[#DDE1E8] px-3 py-2">
             <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">{adds !== undefined ? "Rows this step" : "Rows"}</dt>
@@ -1284,7 +1291,7 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
  * On the hand-in step the page is drawn at A4 and says whether it fits on one.
  */
 export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step; readOnly: boolean; handIn?: boolean }) {
-  const { desk, progress, update, here } = useDesk();
+  const { desk, progress, update, here, frozen } = useDesk();
   const b = (briefOf(task.id, s?.n ?? (here?.task === task.id ? here.n : undefined)) ?? BRIEFS[task.id])!;
   const gk = briefKey(task.id, b.code);
   const v = progress.grids?.[gk] ?? {};
@@ -1386,7 +1393,7 @@ export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step;
                           return (
                             <li key={li}>
                               {study ? (
-                                <button type="button" data-line={li} onClick={() => pick(li, lines)} disabled={!active} className={`-mx-1.5 block w-[calc(100%+12px)] rounded px-1.5 py-0.5 text-left focus-ring disabled:cursor-default ${cls} ${tone}`}>
+                                <button type="button" data-line={li} onClick={() => pick(li, lines)} disabled={!active || frozen} className={`-mx-1.5 block w-[calc(100%+12px)] rounded px-1.5 py-0.5 text-left focus-ring disabled:cursor-default ${cls} ${tone}`}>
                                   {t}
                                 </button>
                               ) : (
@@ -1472,7 +1479,7 @@ export function BriefWork({ task, s, readOnly, handIn }: { task: Task; s?: Step;
  * before the check, and a slip still wrong says where to read, never its value.
  */
 function BriefCheck({ task, b, i }: { task: Task; b: Brief; i: number }) {
-  const { desk, progress, update } = useDesk();
+  const { desk, progress, update, frozen } = useDesk();
   const sec = b.sections[i];
   const gk = briefKey(task.id, b.code);
   const v = progress.grids?.[gk] ?? {};
@@ -1492,6 +1499,7 @@ function BriefCheck({ task, b, i }: { task: Task; b: Brief; i: number }) {
   const label = (li: number) => sec.lines?.[li].l ?? `Line ${li + 1}`;
   const where = sec.src!(desk);
   const at = v[`${i},at`];
+  if (!at && frozen) return <NotChecked task={task} />;
   if (!at) {
     // As a drafted table column (RowCheck): the section says whose it is, and a draft nobody changed is asked about once.
     const untouched = draft.v.every((x, li) => (typed[li] ?? "").trim() === x.trim());
@@ -1554,13 +1562,13 @@ function BriefCheck({ task, b, i }: { task: Task; b: Brief; i: number }) {
 
 /** Beside the brief: which section this step fills, and whether it is complete. */
 export function BriefProgress({ task, s }: { task: Task; s: Step }) {
-  const { desk, progress } = useDesk();
+  const { desk, progress, frozen } = useDesk();
   const b = briefOf(task.id, s.n)!;
   const g = briefStatus(progress, task, s.n, desk);
   const sec = b.sections[b.steps[s.n]];
   // A draft is checked under the section (BriefCheck); no count or verdict here, either would say how many slips are left.
   if (sec.draft)
-    return (
+    return frozen ? null : (
       <p className="mt-3 flex items-start gap-2 text-[13.5px] leading-relaxed text-[#111827]">
         <Icon name="edit" size={15} className="mt-0.5 shrink-0 text-[#4338CA]" />
         <span>
@@ -1640,7 +1648,7 @@ export function RmfFile({ task, t, readOnly, handIn }: {
  * wrong then; after it the table flags its rows live, so a wrong row is corrected and its flag clears.
  */
 function RmfCheck({ task, t }: { task: Task; t: number }) {
-  const { desk, progress, start, update } = useDesk();
+  const { desk, progress, start, update, frozen } = useDesk();
   const table = RMF.tables[t];
   const gk = rmfKey(task.id);
   const cells = progress.grids?.[gk] ?? {};
@@ -1660,6 +1668,7 @@ function RmfCheck({ task, t }: { task: Task; t: number }) {
     setJustChecked(true);
   };
   const [sure, setSure] = useState(false);
+  if (!at && frozen) return <NotChecked task={task} />;
   if (!at && sure) return <ConfirmBar className="mt-2" message="Your answers for this table are checked once. A row that is wrong can still be corrected after. Continue?" yes="Yes, check my answers" onYes={() => (setSure(false), check())} onNo={() => setSure(false)} />;
   if (!at)
     return (
@@ -1686,8 +1695,9 @@ function RmfCheck({ task, t }: { task: Task; t: number }) {
 
 /** Beside the file: how far the table is before its check, and after it where the result is. */
 export function RmfProgress({ task, t }: { task: Task; t: number }) {
-  const { progress } = useDesk();
+  const { progress, frozen } = useDesk();
   const table = RMF.tables[t];
+  if (frozen) return null; // the result is under the table
   const cells = progress.grids?.[rmfKey(task.id)] ?? {};
   // Counted as filled, not as right: which rows match is what the check says.
   const filled = table.rows.filter((_, i) => (cells[`${t},${i}`] ?? "").trim()).length;
@@ -1714,7 +1724,7 @@ export function RmfProgress({ task, t }: { task: Task; t: number }) {
  * was found and why that column exists; a wrong cell gets the prompt's hint.
  */
 export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: StudyPrompt[] }) {
-  const { desk, progress } = useDesk();
+  const { desk, progress, frozen } = useDesk();
   const reg = regOf(task.id, s.n)!;
   const key = stepKey(task.id, s.n);
   const found = progress.acks[key] ?? [];
@@ -1746,7 +1756,7 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
       <ol className="grid gap-2">
         {prompts.map((q, i) => {
           const done = found.includes(q.id);
-          const on = q === active;
+          const on = !frozen && q === active;
           return (
             <li key={q.id} data-found={done ? q.id : undefined} className={`rounded border px-3 py-2.5 ${done ? "border-[#BBF7D0] bg-[#F0FDF4]" : on ? "border-[#C7CBF5] bg-[#F7F8FF]" : "border-[#E9ECF1] bg-white"}`}>
               <p className={`flex items-start gap-2 text-[13.5px] ${done || on ? "font-semibold text-[#111827]" : "text-[#6B7280]"}`}>
@@ -1757,13 +1767,13 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
               </p>
               {done && (
                 <div className="mt-1.5 pl-7 text-[13px] leading-snug text-[#3F4757]">
-                  <p className="font-mono text-[12.5px] font-semibold text-[#14532D]">{valueAt(progress.answers[`${key}#${q.id}`] ?? "")}</p>
+                  <p data-mine className="w-fit font-mono text-[12.5px] font-semibold text-[#14532D]">{valueAt(progress.answers[`${key}#${q.id}`] ?? "")}</p>
                   <p className="mt-1">{q.why}</p>
                 </div>
               )}
-              {on && miss && <p className="mt-1.5 pl-7 text-[12.5px] text-[#92400E]">Not that cell. {q.hint}</p>}
-              {on && miss && offerWhy(misses) && <MentorNudge id={`${task.id}-${s.n}`} />}
-              {on && miss && offerWhy(misses) && (
+              {q === active && miss && <p className="mt-1.5 pl-7 text-[12.5px] text-[#92400E]">Not that cell. {q.hint}</p>}
+              {!frozen && on && miss && offerWhy(misses) && <MentorNudge id={`${task.id}-${s.n}`} />}
+              {!frozen && on && miss && offerWhy(misses) && (
                 <button type="button" data-ask="why" onClick={() => askMentor({ text: studyWhy(q.ask, missCell ?? "", q.hint), task: task.id, step: s.n })} className="ml-7 mt-1.5 inline-flex h-8 items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF] focus-ring">
                   <Icon name="chat" size={13} /> Ask the mentor why
                 </button>
@@ -1772,7 +1782,7 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
           );
         })}
       </ol>
-      <p className="text-[12.5px] text-[#5B6474] tabular-nums">{found.length} of {prompts.length} found</p>
+      <p className="text-[12.5px] text-[#5B6474] tabular-nums">{frozen && !found.length && progress.done[key] ? "Marked done, but the cells they clicked were not saved." : `${found.length} of ${prompts.length} found`}</p>
     </div>
   );
 }
@@ -2338,7 +2348,7 @@ export function CompareWork({ task, s }: { task: Task; s: Step }) {
  * the learner knows what was right. The key comes from the backend only then.
  */
 function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) {
-  const { desk, progress, update } = useDesk();
+  const { desk, progress, update, frozen } = useDesk();
   const reg = regOf(task.id, s.n)!;
   const id = `${task.id}-${s.n}`;
   const fb = progress.rowChecks?.[id];
@@ -2414,21 +2424,21 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
     return (
       <div data-guide="row-result" className="rounded border border-[#DDE1E8] bg-[#F7F8FA] px-3 py-2.5 text-[13px] text-[#111827]">
         <p className="font-semibold">{right} of {scored} right{scored < all.length ? ` · ${all.length - scored} not scored` : ""}</p>
-        <p className="mt-0.5 text-[12.5px] text-[#5B6474]">Each row in the table now shows the answer and why. Rows are locked.</p>
+        {!frozen && <p className="mt-0.5 text-[12.5px] text-[#5B6474]">Each row in the table now shows the answer and why. Rows are locked.</p>}
         {/* Checked here from the learner's own rows by the step's rule, so the server holds no key for it and
             task_scores leaves it out (backend desk_record.py): say so, or "8 of 10" beside a score of 100 looks wrong. */}
         {chk.rule && <p className="mt-1 text-[12px] text-[#5B6474]">A practice check: it shows how you did, but it is not part of the task score.</p>}
         {scored < all.length && fb.note && <p className="mt-1 text-[12px] text-[#78350F]">{fb.note}</p>}
         {/* A check locks the rows, so there is no second miss: each row marked wrong offers the AI mentor at once (owner, 1 Dec 2026). */}
-        {all.some((x) => x.correct === false) && <MentorNudge id={`${task.id}-${s.n}`} />}
+        {!frozen && all.some((x) => x.correct === false) && <MentorNudge id={`${task.id}-${s.n}`} />}
         {all.some((x) => x.correct === false) && (
           <ul data-ask="why-rows" className="mt-2 grid gap-1.5 border-t border-[#E3E6EC] pt-2">
             {Object.entries(fb.rows).filter(([, x]) => x.correct === false).map(([label, x]) => (
               <li key={label} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#3F4757]">
-                <span className="min-w-0"><span className="font-mono font-semibold text-[#111827]">{label}</span> · you chose {x.pick || "nothing"}</span>
-                <button type="button" data-ask="why" onClick={() => askMentor({ text: rowWhy(label, x.pick), task: task.id, step: s.n })} className="ml-auto inline-flex h-7 items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2 text-[12px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF] focus-ring">
+                <span className="min-w-0"><span className="font-mono font-semibold text-[#111827]">{label}</span> · {frozen ? "they" : "you"} chose {x.pick || "nothing"}</span>
+                {!frozen && <button type="button" data-ask="why" onClick={() => askMentor({ text: rowWhy(label, x.pick), task: task.id, step: s.n })} className="ml-auto inline-flex h-7 items-center gap-1.5 rounded border border-[#C7CBF5] bg-white px-2 text-[12px] font-semibold text-[#4338CA] hover:bg-[#F5F6FF] focus-ring">
                   <Icon name="chat" size={12} /> Ask the mentor why
-                </button>
+                </button>}
               </li>
             ))}
           </ul>
@@ -2436,6 +2446,7 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
       </div>
     );
   }
+  if (frozen) return <NotChecked task={task} />;
   if (asked && untouched)
     return (
       <div data-guide="check-unchanged" role="alert" className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[13px] text-[#78350F]">
