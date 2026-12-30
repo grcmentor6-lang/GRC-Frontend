@@ -594,10 +594,11 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   // 2026: T6.1 step 1 asks for a cell in the last column, which starts off screen at laptop width).
   const scroller = useRef<HTMLDivElement>(null);
   const [moreRight, setMoreRight] = useState(false);
+  const [moreLeft, setMoreLeft] = useState(false); // said only to a mentor, whose table can open part way along (below)
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const read = () => setMoreRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 24);
+    const read = () => { setMoreRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 24); setMoreLeft(el.scrollLeft > 24); };
     read();
     el.addEventListener("scroll", read, { passive: true });
     const ro = new ResizeObserver(read);
@@ -605,12 +606,25 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
     if (el.firstElementChild) ro.observe(el.querySelector("table") ?? el);
     return () => { el.removeEventListener("scroll", read); ro.disconnect(); };
   }, []);
-  // On a phone a mentor starts at what the mentee filled, beside the row's name, not at the columns that were given.
+  // A mentor starts at what the mentee filled in this step: a table too wide for that is scrolled just far enough to show
+  // those columns beside the row's name, and no further than the first of them.
   useEffect(() => {
     const el = scroller.current;
-    if (!frozen || !phone || !el) return;
-    const cell = (el.querySelector("td[data-verdict], td :is(input, textarea, select)") ?? el.querySelector("td [data-mine]"))?.closest("td");
-    if (cell) el.scrollLeft = cell.offsetLeft - (cell.parentElement!.querySelector<HTMLElement>("td.sticky")?.offsetWidth ?? 0);
+    if (!frozen || !el) return;
+    // Filled in this step; where nothing is yet, what they filled before it.
+    const now = (c: HTMLElement) => c.matches("[data-verdict]") || [...c.querySelectorAll<HTMLInputElement>("input, textarea, select")].some((x) => !!x.value);
+    const before = (c: HTMLElement) => !!c.querySelector("[data-mine]");
+    const all = [...el.querySelectorAll("tbody tr")].map((r) => [...r.querySelectorAll<HTMLElement>("td")]);
+    const row = all.find((r) => r.some(now)) ?? all.find((r) => r.some(before));
+    if (!row) return;
+    const first = row.findIndex(row.some(now) ? now : before);
+    const last = row[Math.max(...all.filter((r) => r.length === row.length).map((r) => r.findLastIndex((c) => now(c) || before(c))))];
+    const over = last.offsetLeft + last.offsetWidth - el.clientWidth;
+    if (over <= 0) return;
+    // To the start of a column, so none is cut in half at the row's name.
+    const named = row.find((c) => c.classList.contains("sticky"))?.offsetWidth ?? 0;
+    const start = row.slice(0, first + 1).map((c) => c.offsetLeft - named);
+    el.scrollLeft = start.find((x) => x >= over) ?? start[first];
   }, [frozen, phone]);
   // On a phone a list column moves to a full-width line under its row (`list`).
   const under = (ci: number) => (phone ? !!reg.cols[ci].list || !!reg.cols[ci].prose : reg.cols[ci].prose === "always") && !(s && reg.steps[s.n]?.includes(ci));
@@ -735,6 +749,12 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
         <p data-guide="more-right" className="sticky left-0 flex flex-wrap items-center justify-end gap-2 border-b border-[#FDE68A] bg-[#FFFBEB] px-3 py-1 text-[12px] text-[#78350F]">
           More columns to the right: scroll the table sideways.
           <button type="button" onClick={() => scroller.current?.scrollBy({ left: scroller.current.clientWidth * 0.7, behavior: "smooth" })} className="rounded border border-[#F59E0B] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#78350F] focus-ring">Show them →</button>
+        </p>
+      )}
+      {frozen && moreLeft && (
+        <p className="sticky left-0 flex flex-wrap items-center gap-2 border-b border-[#DDE1E8] bg-[#F7F8FA] px-3 py-1 text-[12px] text-[#3F4757]">
+          <button type="button" onClick={() => scroller.current?.scrollTo({ left: 0, behavior: "smooth" })} className="rounded border border-[#C9CED8] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#111827] focus-ring">Show the first columns</button>
+          This table opens at the mentee&rsquo;s answers.
         </p>
       )}
       {/* The sheet's caption: its code and name, then the template it is built on, quieter. */}
@@ -1791,7 +1811,7 @@ export function StudyWork({ task, s, prompts }: { task: Task; s: Step; prompts: 
           );
         })}
       </ol>
-      <p className="text-[12.5px] text-[#5B6474] tabular-nums">{frozen && !found.length && progress.done[key] ? "Marked done, but the cells they clicked were not saved." : `${found.length} of ${prompts.length} found`}</p>
+      <p className="text-[12.5px] text-[#5B6474] tabular-nums">{frozen && !found.length && progress.done[key] ? "Marked done. There is no record of which cells they clicked." : `${found.length} of ${prompts.length} found`}</p>
     </div>
   );
 }

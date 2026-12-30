@@ -52,6 +52,14 @@
 .mentee-view [data-why-row] .text-\[\#15803D\] { color: #111827; }
 /* An empty cell is only empty: no lavender asking for an answer. */
 .mentee-view td [class*="bg-[#EEF0FF]/70"] { background-color: transparent; }
+/* A step's number: done, not right. */
+.mentee-steps [aria-label$=", done"] { background-color: #3f4757; }
 @media (max-width: 640px) {
   .mentee-view td { white-space: normal !important; }
+  /* A form's label over its value, so the value has the width. */
+  .mentee-view tr:has(> th[scope="row"]) > :is(th, td) { display: block; width: auto; }
+  .mentee-view select { text-overflow: clip; font-size: 12px; }
+  /* A checked answer fits the screen beside the row's name. */
+  .mentee-view td[data-verdict] { min-width: calc(100vw - 200px); max-width: calc(100vw - 180px); }
+  .mentee-view table:has(td[data-verdict]) th { min-width: 0 !important; }
 }

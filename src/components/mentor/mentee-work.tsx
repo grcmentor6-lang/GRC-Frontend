@@ -143,7 +143,7 @@ function TaskWork({ task, work, open, now }: { task: Task; work: MenteeWork; ope
           </ul>
         </div>
       )}
-      <div className="desk-panel @container border-t border-[#DDE1E8]">
+      <div className="mentee-steps desk-panel @container border-t border-[#DDE1E8]">
         <HowTo
           task={task}
           focus={step}
@@ -212,7 +212,7 @@ function checkedSoFar(p: Progress, task: Task, s: Step): { right: number; total:
 /** The wrong ones among them, shaped as the score's own items. Each was shown to the mentee at their check. */
 function wrongSoFar(p: Progress, task: Task, s: Step): Pick<ScoreItem, "id" | "kind" | "wrong" | "why">[] {
   const d = s.kind === "pick" && s.did ? p.decisions?.[s.did] : undefined;
-  const rows = Object.entries(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).filter(([, r]) => r.correct === false);
+  const rows = Object.entries(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).filter(([, r]) => r.correct === false).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
   return [
     ...(d?.correct === false ? [{ id: s.did!, kind: "decision" as const, why: d.why ?? "", wrong: [{ label: "", pick: d.pick, best: d.best ?? "", why: d.why ?? "" }] }] : []),
     ...(rows.length ? [{ id: stepKey(task.id, s.n), kind: "rows" as const, why: "", wrong: rows.map(([label, r]) => ({ label, pick: r.pick, best: r.best, why: r.why })) }] : []),
@@ -304,7 +304,8 @@ function Wrong({ i, s, work }: { i: Pick<ScoreItem, "id" | "kind" | "wrong" | "w
 /** The knowledge checks and exams, one line each: those taken, and an exam already due that was not. */
 export function Tests({ tests, week }: { tests: MenteeTest[]; week: number }) {
   const say = tests.filter((t) => t.attempts > 0 || (t.passMark !== null && t.week <= week));
-  if (!say.length) return null;
+  const weekly = tests.filter((t) => t.passMark === null && t.week <= week);
+  if (!say.length && !weekly.length) return null;
   return (
     <section aria-labelledby="tests" className="rounded-xl border border-[#DDE1E8] bg-white px-4 py-3 sm:px-5">
       <h2 id="tests" className="m-0 text-[14px] font-semibold text-[#111827]">Knowledge checks and exams</h2>
@@ -315,6 +316,7 @@ export function Tests({ tests, week }: { tests: MenteeTest[]; week: number }) {
             {t.bestScore === null ? "not taken." : `best score ${t.bestScore}%${t.passed === null ? "" : `, ${t.passed ? "passed" : "not passed"} (pass mark ${t.passMark}%)`}. ${attemptsLine(t.attempts, t.attemptsAllowed)}.`}
           </li>
         ))}
+        {weekly.length > 0 && <li><strong className="font-semibold text-[#111827]">Weekly knowledge checks so far:</strong> {weekly.filter((t) => t.attempts > 0).length} of {weekly.length} taken. They are practice and carry no pass mark.</li>}
       </ul>
     </section>
   );
