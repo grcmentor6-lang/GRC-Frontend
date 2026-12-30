@@ -235,7 +235,7 @@ export const DASH_READS: Record<string, DashRead> = {
     lead: "The roadmap is about your five measures. See where each stands before you date it.",
     asks: [
       { id: "far", dash: "measures", at: "measure|A.5.2", ask: "Which measure is furthest below its target? Select it.", hint: "Compare each value with its own target: the solid line.", why: "A.5.2, ISMS roles held and accepted: 40% against 100%, 60 points short. It is the first one management will ask about.", right: (desk, p) => most(measures(desk, p), (m) => m.target - m.value).map((m) => markOf("measure", m.control)) },
-      { id: "met", dash: "measures", at: "measure|A.5.3", ask: "Which one already meets its target? Select it.", hint: "It is the one marked Green.", why: "A.5.3 reads 100%, but green does not mean ready to go live. Read What has to be ready first on its row: that decides the quarter, not the colour.", right: (desk, p) => only(measures(desk, p).filter((m) => m.value >= m.target)).map((m) => markOf("measure", m.control)) },
+      { id: "met", dash: "measures", at: "measure|A.5.3", ask: "Which one already meets its target? Select it.", hint: "Its bar reaches the solid line, its own target.", why: "A.5.3 reads 100%, but green does not mean ready to go live. Read What has to be ready first on its row: that decides the quarter, not the colour.", right: (desk, p) => only(measures(desk, p).filter((m) => m.value >= m.target)).map((m) => markOf("measure", m.control)) },
     ],
   },
   "T12.2-2": {

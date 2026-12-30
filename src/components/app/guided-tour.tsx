@@ -1721,7 +1721,7 @@ export function GuidedTour({ steps, step, onStep, onClose, onAway, required }: {
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold tracking-[0.09em] uppercase text-[#4338CA] tabular-nums">Guide · Step {at + 1} of {total}</p>
             {short ? (
-              <h3 key={step} className="guide-line truncate text-[15px] font-bold tracking-[-0.012em] text-[#111827] leading-snug">{current.title}</h3>
+              <h3 key={step} className="guide-line line-clamp-2 text-[15px] font-bold tracking-[-0.012em] text-[#111827] leading-snug">{current.title}</h3>
             ) : (
               <h3 key={step} className="guide-line mt-0.5 text-[18px] font-bold tracking-[-0.012em] text-[#111827] leading-snug" style={{ textWrap: "balance" }}>{current.title}</h3>
             )}

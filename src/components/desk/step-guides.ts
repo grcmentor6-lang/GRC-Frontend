@@ -287,7 +287,8 @@ const changeCard = (d: DashDef): TourStep => ({
   title: `This step changes the ${d.name}`,
   icon: "chart",
   body: "**Before** is the office as it stands. **After** moves as you fill in the step, so you see what your work does for the office. Once the step is complete, only the after stays.",
-  tips: [{ kind: "note", text: `The whole dashboard is at the top of the page: **${d.short}**.` }],
+  tips: [{ kind: "note", text: "**Open dashboard** shows the whole picture. It also stays at the top of the page." }],
+  onEnter: () => $('[data-desk-modal] [data-change-show]')?.click(), // hidden on an earlier step: this card explains it
   getEl: () => $('[data-desk-modal] [data-guide="step-change"]') ?? $('[data-guide="step-change"]'),
 });
 const QR_WINDOW = 'section[role="dialog"][aria-label*="Framework Quick Reference"]';
@@ -729,6 +730,8 @@ const MRR = '[data-guide="register"][data-reg="LI-MR-READY"]';
 const ROADR = '[data-guide="register"][data-reg="L4-ROAD"]';
 const regCell = (sel: string) => (col: string, row: number) => $(`${sel} [aria-label="${col}, row ${row}"]`) as HTMLSelectElement | HTMLInputElement | null;
 const actCell = regCell(ACTU), mrCell = regCell(MRI), readyCell = regCell(MRR), roadCell = regCell(ROADR);
+/** On a phone the frame's long columns stand under the row: its last one, "What has to be ready first" (none on a laptop). */
+const roadNote = (nth: number) => [...document.querySelectorAll<HTMLElement>(`${ROADR} tr[data-under-row="${nth - 1}"]`)].pop() ?? null;
 const REVIEW_PACK = "Ref-Review pack";
 
 /**
@@ -6982,15 +6985,15 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       },
     ]),
     {
-      title: "One row, worked",
+      title: "One row, worked: A.5.18",
       icon: "help",
       body: "Take **A.5.18 Access rights**: leavers disabled within the SLA.",
       steps: [
         { lead: "Ready first", text: "The baseline was counted by hand from two systems, which is not reproducible. The feed that time-stamps every disable goes live in May 2027: **Q2 2027 (April–June)**." },
         { lead: "Route", text: "Measured each month, so the Org CISO sees it each month at the dashboard review, the Org Risk & Compliance Committee each quarter, and the management review the year's trend." },
       ],
-      onEnter: () => roadCell("Quarter it goes live", 4)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-      getEl: () => roadCell("Quarter it goes live", 4)?.closest("tr") ?? null,
+      onEnter: () => (roadNote(4) ?? roadCell("Quarter it goes live", 4))?.scrollIntoView({ block: "center", inline: "nearest" }),
+      getEl: () => roadNote(4) ?? roadCell("Quarter it goes live", 4)?.closest("tr") ?? null,
     },
     {
       title: "Fill it",

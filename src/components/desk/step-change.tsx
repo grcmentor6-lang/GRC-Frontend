@@ -96,7 +96,7 @@ export function StepChange({ task, n, where }: { task: string; n: number; where:
       <section aria-label={`${def.name}, before and after`} data-guide="step-change" className="flex shrink-0 items-center gap-2.5 border-b border-[#DDE1E8] bg-white px-4 py-1.5">
         <Icon name={def.icon} size={16} className="shrink-0 text-[#4338CA]" />
         <p className="min-w-0 flex-1 truncate text-[13px] text-[#3F4757]"><strong className="font-semibold text-[#111827]">{def.name}</strong> {e.changes.filter(moved).map((c) => `${c.name} ${c.before} to ${c.after}`).join(", ") || e.gauge.title}</p>
-        <button type="button" onClick={() => fold(false)} aria-expanded={false} className={button}>Show change</button>
+        <button type="button" onClick={() => fold(false)} data-change-show aria-expanded={false} className={button}>Show change</button>
       </section>
     );
   return (
