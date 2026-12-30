@@ -30,11 +30,11 @@ export const SITE_URL = `https://${SITE}`;
 export const CONTACT = { support: "info@grcmentor.ai", privacy: "info@grcmentor.ai", partners: "partner@grcmentor.ai" } as const;
 
 /** Shown on every legal page. Change it whenever a page's substance changes. */
-export const LAST_UPDATED = "8 December 2026";
+export const LAST_UPDATED = "31 December 2026";
 
 /** The version a learner agrees to at signup; the server stores it with the time (users.terms_version). Change it
  *  with LAST_UPDATED whenever the Terms or the Privacy Policy change in substance. */
-export const TERMS_VERSION = "2026-12-08";
+export const TERMS_VERSION = "2026-12-31";
 
 
 /** Services that process personal data for us. Hosting is on the company's own server, so no host is listed. */

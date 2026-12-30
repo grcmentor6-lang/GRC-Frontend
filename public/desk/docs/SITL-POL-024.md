@@ -67,7 +67,7 @@ A mentee signs the Mentee Undertaking before the account is opened for data.
 
 6.2 Procedure: Mentee assessment
 
-Tasks and checks are marked automatically against the key held on the platform. No person reads or marks a mentee's answers; written cells are format-checked and kept with the hand-in. A task score is released when the task is submitted.
+Tasks and checks are marked automatically against the key held on the platform. No person marks a mentee's answers; written cells are format-checked and kept with the hand-in. A task score is released when the task is submitted.
 
 7\. Guidelines
 

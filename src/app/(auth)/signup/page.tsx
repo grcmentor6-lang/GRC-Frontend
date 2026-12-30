@@ -292,7 +292,7 @@ const ALL_TERMS = [
   },
   {
     title: "AI grading",
-    body: "My work is scored automatically by software, against answer keys and in places by AI models. No person grades or reviews it.",
+    body: "My work is scored automatically by software, against answer keys and in places by AI models. The mentor who takes my one-to-one sessions can read the work I have submitted, to prepare for them. They do not grade it.",
   },
   {
     title: "Personal access code",

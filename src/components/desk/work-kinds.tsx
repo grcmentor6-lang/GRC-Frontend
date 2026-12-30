@@ -796,7 +796,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       )}
       {reg.cols.some((c) => c.prose) && (
         <p className="sticky left-0 border-b border-[#E9ECF1] bg-white px-3 py-1.5 text-[12px] text-[#5B6474]">
-          Written cells are format-checked and kept with your hand-in. No person reads them.{" "}
+          Written cells are format-checked and kept with your hand-in. No person marks them.{" "}
           <a href="/app/guide#marking" target="_blank" rel="noreferrer" className="font-medium text-[#4338CA] underline">How cells are marked</a>
         </p>
       )}

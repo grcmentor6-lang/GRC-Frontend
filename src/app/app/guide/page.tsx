@@ -392,8 +392,8 @@ export default function GuidePage() {
             <div className="mt-3 rounded-xl bg-white ring-1 ring-slate-200 p-4 text-[13.5px] leading-relaxed text-slate-600">
               <p className="font-semibold text-slate-800">How grading works</p>
               <p className="mt-1">
-                Grading is fully automated. Software checks your answers against answer keys held on our server, and no person grades or reviews your
-                work. A score can be wrong: if you think one is, use Report a problem. The AI mentor (bottom right) is software too. To answer you, your
+                Grading is fully automated. Software checks your answers against answer keys held on our server. The mentor who takes your one-to-one
+                sessions can read the work you have submitted, to prepare for them. They do not grade it. A score can be wrong: if you think one is, use Report a problem. The AI mentor (bottom right) is software too. To answer you, your
                 question and the step you have open are sent to our AI providers, with your first name and nothing else personal; check what it says
                 against the references. Details: <Link href="/terms#grading" className="font-medium text-indigo-600 underline underline-offset-2">Terms</Link> and{" "}
                 <Link href="/privacy#ai" className="font-medium text-indigo-600 underline underline-offset-2">Privacy Policy</Link>.
@@ -406,7 +406,7 @@ export default function GuidePage() {
               items={[
                 <><span className="font-medium text-slate-700">A pick</span> (a decision or an Inbox reply): one option is the best, so it is right or wrong, worth one equal share of the task&apos;s 100 points. After you lock it, the feedback gives the rule behind every option.</>,
                 <><span className="font-medium text-slate-700">A table of picks</span> (one decision per row): worth the same one share, split by the rows you got right. 7 of 9 rows right earns 7/9 of that share, and the score page lists the rows you missed with the rule.</>,
-                <><span className="font-medium text-slate-700">A written cell</span> (a sentence, a reason, a next action): it is checked for its format only, such as being filled, long enough, naming an owner or a source. It is kept with your hand-in. No person reads it and a model does not mark it, so it adds and removes no points. Write it as you would for a real reviewer.</>,
+                <><span className="font-medium text-slate-700">A written cell</span> (a sentence, a reason, a next action): it is checked for its format only, such as being filled, long enough, naming an owner or a source. It is kept with your hand-in. Neither a person nor a model marks it, so it adds and removes no points. Write it as you would for a real reviewer.</>,
               ]}
             />
             <div className="mt-3 grid sm:grid-cols-2 gap-3">

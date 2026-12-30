@@ -86,9 +86,12 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Grading is fully automated and no human mentor reviews your work.</strong>{" "}Your answers are checked by software, mostly against
+          <strong>Grading is fully automated.</strong>{" "}Your answers are checked by software, mostly against
           answer keys, and some features use AI models. Scores are worked out mechanically from what you submit. They can be wrong, and a score is
           a measure of this programme&apos;s exercises, not of your professional competence.
+        </p>
+        <p>
+          The mentor who takes your one-to-one sessions can read the work you have submitted, to prepare for them. They do not grade it.
         </p>
         <p>
           <strong>The AI mentor is software, not a person.</strong>{" "}It can be mistaken, incomplete or out of date. Check what it tells you against the

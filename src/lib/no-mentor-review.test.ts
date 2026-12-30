@@ -1,5 +1,5 @@
 /**
- * GRC 101 has no human mentor review (owner, 26 Nov 2026): the public pages, the plan text, the step guides and the
+ * No person grades GRC 101 (owner, 26 Nov 2026); a mentor can read submitted work (31 Dec 2026): the public pages, the plan text, the step guides and the
  * register hints must not claim a person grades, samples or reviews the work, and must not list standards GRC 101
  * does not teach. Run: npx tsx src/lib/no-mentor-review.test.ts
  */
