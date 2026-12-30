@@ -158,7 +158,7 @@ export function FloatWindow({
         <header onPointerDown={startDrag} style={accent ? { borderTop: `3px solid ${accent}` } : undefined} className="flex shrink-0 cursor-grab touch-none select-none items-stretch border-b border-[#DDE1E8] active:cursor-grabbing">
           {leading && <span className="grid shrink-0 place-items-center pl-3">{leading}</span>}
           <div className="min-w-0 flex-1 px-3 py-2">
-            {eyebrow && <p className="truncate text-[11.5px] text-[#5B6474]">{eyebrow}</p>}
+            {eyebrow && <p className="line-clamp-2 text-[11.5px] leading-snug text-[#5B6474]">{eyebrow}</p>}
             <h2 className="truncate text-[15px] font-bold text-[#111827]">{title}</h2>
           </div>
           <span className="flex items-center gap-1 pr-1 text-[#6B7280]" aria-hidden>

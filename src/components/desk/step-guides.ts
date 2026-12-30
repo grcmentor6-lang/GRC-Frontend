@@ -6985,7 +6985,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       },
     ]),
     {
-      title: "One row, worked: A.5.18",
+      title: "Row A.5.18, worked",
       icon: "help",
       body: "Take **A.5.18 Access rights**: leavers disabled within the SLA.",
       steps: [

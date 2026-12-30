@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { band } from "@/lib/desk/registers";
 import { fmtDay } from "@/lib/desk/model";
@@ -37,6 +37,21 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
   const [phone] = useState(() => window.innerWidth < 768);
   const width = beside ? 460 : shared ? 780 : 960;
   const effect = here && effectOf(here.task, here.n);
+  // By keyboard: focus goes into the window as it opens, and back to what opened it (or its button in the header) as it closes.
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null, win = body.current?.closest<HTMLElement>(".float-win");
+    if (!win) return;
+    win.tabIndex = -1;
+    win.style.outline = "none";
+    win.focus({ preventScroll: true });
+    return () => {
+      const at = document.activeElement;
+      if (at && at !== document.body && !win.contains(at)) return; // the learner is already somewhere else
+      const back = from && from !== document.body && from.isConnected ? from : [...document.querySelectorAll<HTMLElement>(`[data-dash="${id}"], [data-dash="menu"]`)].find((x) => x.offsetParent);
+      back?.focus({ preventScroll: true });
+    };
+  }, [id]);
   return (
     <FloatWindow
       title={def.name}
@@ -48,7 +63,7 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
       left={shared && !phone ? `calc(100vw / var(--app-zoom, 1) - var(--test-dock, 0px) - ${width + 24}px)` : undefined}
       tall={!phone}
     >
-      <div data-dash-win={def.id} className="@container min-h-full bg-[#F7F8FA]">
+      <div ref={body} data-dash-win={def.id} className="@container min-h-full bg-[#F7F8FA]">
         <AskBar def={def} onClose={onClose} />
         {effect && here && GAUGES[effect.gauge].dash === def.id && dashOpen(progress, def) && <div className="px-3 pt-3 @md:px-4 @md:pt-4 print:hidden"><StepChange key={`${here.task}-${here.n}`} task={here.task} n={here.n} where="dash" /></div>}
         <PickMark.Provider value={pick}><div data-dash-print><Dashboard key={def.id} def={def} beside={beside} /></div></PickMark.Provider>
@@ -165,7 +180,7 @@ function Dashboard({ def, beside }: { def: DashDef; beside?: boolean }) {
     <div className="@container grid gap-3 p-3 text-[13.5px] @md:p-4 print:p-0">
       <View />
       <FilledFrom def={def} beside={beside} />
-      <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from your own tables as you fill them in. Once a check corrects a row, the corrected value counts. Looking at a dashboard is not scored.</p>
+      <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from your own tables as you fill them in, with any worked example rows they already hold. Once a check corrects a row, the corrected value counts. Looking at a dashboard is not scored.</p>
     </div>
   );
 }
@@ -175,7 +190,7 @@ const VIEWS: Record<DashDef["id"], () => React.ReactNode> = { risk: RiskDash, co
 };
 
 /** The tasks that fill a gauge, as a learner meets them. */
-const filledBy = (g: Gauge) => [...new Set(Object.entries(EFFECTS).filter(([, e]) => GAUGES[e.gauge] === g).map(([k]) => k.split("-")[0]))].join(", ");
+const filledBy = (g: Gauge) => [...new Set(Object.entries(EFFECTS).filter(([, e]) => GAUGES[e.gauge] === g).map(([k]) => k.split("-")[0]))].join(", ") || dashById(g.dash)!.from.join(", ");
 /** One gauge as a panel of its dashboard: a bar, or, where it counts a single thing, its state in words. */
 function GaugePanel({ g }: { g: Gauge }) {
   const { desk, progress } = useDesk();
@@ -206,7 +221,7 @@ function GaugeDash({ dash, children }: { dash: DashDef["id"]; children?: React.R
 function AccessDash() {
   const { desk, progress } = useDesk();
   const bars = useMemo(() => {
-    const parts = GAUGES.access.parts(desk, progress), name = (r: Row) => r.id.split("(")[0].trim();
+    const parts = GAUGES.access.parts(desk, progress), name = (r: Row) => r.id.split(/[(.]/)[0].trim();
     return [...new Set(parts.flatMap((p) => p.rows.map(name)))].sort().map((s): Bar => ({ label: s, parts: parts.map((p) => ({ ...p, rows: p.rows.filter((r) => name(r) === s) })).filter((p) => p.rows.length) }));
   }, [desk, progress]);
   return <GaugeDash dash="access"><Panel title="System by system" note="Four roles are checked on each system."><Stack title="Access by system" bars={bars} unit={["role", "roles"]} /></Panel></GaugeDash>;
@@ -279,7 +294,7 @@ function ControlsDash() {
         <Tile n={n("Implemented")} label="Implemented" tone="good" />
         <Tile n={n("Partially implemented")} label="Partially implemented" tone="warn" />
         <Tile n={n("Not implemented")} label="Not implemented" tone="bad" />
-        <Tile n={cs.length - rated} label="Not reached yet" tone="todo" sub={rated === cs.length ? "You have rated all 93" : `You have rated ${rated} of ${cs.length}`} />
+        <Tile n={cs.length - rated} label="Not reached yet" tone="todo" sub={`${rated === cs.length ? "You have rated all 93" : `You have rated ${rated} of ${cs.length}`}${n("Not applicable") ? `, ${n("Not applicable")} as not applicable` : ""}`} />
       </Tiles>
       <Panel title="Controls by theme" note={`The ${cs.length} controls of Annex A, in its four themes. Each sprint adds its controls as you rate them.`}>
         <Stack title="Controls by theme and status" bars={bars} unit={["control", "controls"]} />

@@ -84,7 +84,7 @@ export function StepChange({ task, n, where }: { task: string; n: number; where:
   const button = `rounded-[8px] px-2.5 py-1.5 text-[13px] font-semibold text-[#4338CA] hover:bg-[#EEF0FF] pointer-coarse:min-h-11 ${press}`;
   const head = (
     <div className="flex min-w-0 items-start gap-2.5">
-      <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#EEF0FF] text-[#4338CA]"><Icon name={def.icon} size={17} /></span>
+      <span aria-hidden className={`${where === "band" ? "hidden md:grid" : "grid"} h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#EEF0FF] text-[#4338CA]`}><Icon name={def.icon} size={17} /></span>
       <div className="min-w-0">
         <p className="text-[14px] font-semibold leading-tight text-[#111827]">{where === "dash" ? `What step ${n} changes` : def.name}</p>
         <p className="mt-0.5 text-[13px] leading-snug text-[#3F4757]">{e.gauge.title}</p>
@@ -106,13 +106,14 @@ export function StepChange({ task, n, where }: { task: string; n: number; where:
       data-state={done ? "done" : started ? "started" : "open"}
       className={`@container shrink-0 bg-white ${where === "band" ? "border-b border-[#DDE1E8] px-4 py-3" : "rounded-[14px] border border-[#DDE1E8] p-4"} ${where === "row" ? "mb-3" : ""}`}
     >
-      <div className="grid gap-x-6 gap-y-2.5 @3xl:grid-cols-[250px_minmax(0,1fr)_auto] @3xl:items-start">
+      <div className={`grid gap-x-6 gap-y-2.5 ${where === "band" ? "max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-2 max-md:gap-y-1.5" : ""} @3xl:grid-cols-[250px_minmax(0,1fr)_auto] @3xl:items-start`}>
         {head}
-        <div className="min-w-0">
+        <div className={`min-w-0 ${where === "band" ? "max-md:order-3 max-md:col-span-2" : ""}`}>
           <Compare e={e} done={done} both={!done || was} />
-          <p className={`mt-1.5 text-[13px] leading-snug text-[#3F4757] ${e.total > 1 ? "@xl:pl-[62px]" : ""}`}>{e.why} <span className="text-[#5B6474]">{state}</span></p>
+          {/* On a phone the sentence stays in the step's row: here it left no room for the table. */}
+          <p className={`mt-1.5 ${where === "band" ? "max-md:hidden" : ""} text-[13px] leading-snug text-[#3F4757] ${e.total > 1 ? "@xl:pl-[62px]" : ""}`}>{e.why} <span className="text-[#5B6474]">{state}</span></p>
         </div>
-        {(where !== "dash" || done) && <div className="flex flex-wrap gap-1 @3xl:-mr-1.5 @3xl:flex-col @3xl:items-end">
+        {(where !== "dash" || done) && <div className={`flex flex-wrap gap-1 ${where === "band" ? "max-md:order-2 max-md:max-w-[200px] max-md:justify-end" : ""} @3xl:-mr-1.5 @3xl:flex-col @3xl:items-end`}>
           {where !== "dash" && <button type="button" onClick={() => openTool(`dash|${def.id}`)} className={`${button} border border-[#C7CBF5] bg-[#F7F8FF]`}>Open dashboard</button>}
           {done && <button type="button" onClick={() => setWas(!was)} aria-pressed={was} className={button}>{was ? "Hide before" : "Show before"}</button>}
           {where === "band" && <button type="button" onClick={() => fold(true)} aria-expanded className={button}>Hide</button>}

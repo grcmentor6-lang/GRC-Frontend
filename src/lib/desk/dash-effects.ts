@@ -16,7 +16,7 @@ export const EMPTY = "Not filled in yet";
 
 type Cell = ReturnType<typeof table>[number];
 /** Neutral categories: no value is better than another, so none wears a status colour. */
-const PLAIN: Tone[] = ["l3", "l1", "l4", "l2", "none"];
+const PLAIN: Tone[] = ["l1", "l2", "l3", "l4", "none"];
 /** A split in a fixed order. `names`: every value a cell can take, so a cell holding anything else (blank, "Decided in step 4") counts as empty. */
 function split(rows: Row[], names: [string, Tone][], empty = EMPTY): Part[] {
   const known = new Map(names);
@@ -60,7 +60,7 @@ export const GAUGES = {
   "risk-dates": { dash: "risk", title: "Treatments with a date", unit: RISKS, note: "A due date, or the record that the risk is accepted.", parts: col("T5.1", 8, 1, 2, [["With a due date", "good"], ["Accepted, no due date", "none"]], (v) => (/^None/.test(v) ? "Accepted, no due date" : v ? "With a due date" : "")) },
 
   "policy-items": { dash: "policies", title: "What the security policy covers", unit: ["item", "items"], note: "The seven items Clause 5.2 asks the policy for.", parts: col("T3.1", 1, 0, 3, tones(["Found", "Gap"])) },
-  "policy-status": { dash: "policies", title: "Topic policies by review status", unit: ["policy", "policies"], note: "Twelve topics ISO/IEC 27002 expects a policy for.", parts: col("T3.1 SET", 5, 1, 0, tones(["Current", "Overdue", "Missing"])) },
+  "policy-status": { dash: "policies", title: "Topic policies by review status", unit: ["policy", "policies"], note: "Twelve topics ISO/IEC 27002 expects a policy for.", parts: col("T3.1 SET", 5, 1, 0, [["Current", "good"], ["Overdue", "bad"], ["Missing", "crit"]]) },
   "documents-kind": { dash: "policies", title: "Documents and records", unit: ["item", "items"], note: "A document is kept up to date. A record is kept as proof.", parts: col("T6.2", 4, 0, 1, plain(["Maintained, a document", "Retained, a record"]), (v) => (/^Maintained/.test(v) ? "Maintained, a document" : /^Retained/.test(v) ? "Retained, a record" : "")) },
 
   "process-owner": { dash: "people", title: "Security processes with an owner", unit: ["process", "processes"], note: "The ten processes that run the security programme.", parts: filled("F2.1 PROC", [2], 0, 1, "With an owner") },
@@ -76,7 +76,7 @@ export const GAUGES = {
 
   "exercise": { dash: "resilience", title: "The practice incident, by phase", unit: ["event", "events"], note: "Which phases of incident handling the exercise covered.", parts: col("T8.1", 3, 0, 2, plain(["Planning and preparation", "Assessment and decision", "Response", "Collection of evidence", "Learning"]), head) },
   "deadline": { dash: "resilience", title: "Time limit for telling the regulator", unit: ["time limit", "time limits"], note: "When the breach was found, and the latest time to report it.", parts: filled("T8.1 CLOCK", [2, 3], 0, 1, "Worked out") },
-  "recovery": { dash: "resilience", title: "Services that recover in time", unit: ["service", "services"], note: "From the recovery test: time down and data lost, against the office's own limits.", parts: col("T8.2", 10, 1, 2, tones(["Met", "Not met"])) },
+  "recovery": { dash: "resilience", title: "Recovery test, service by service", unit: ["service", "services"], note: "From the recovery test: time down and data lost, against the office's own limits.", parts: col("T8.2", 10, 1, 2, tones(["Met", "Not met"])) },
 
   "obligation-type": { dash: "obligations", title: "Obligations by type", unit: ["obligation", "obligations"], note: "What the office must do by law, by regulation or by contract.", parts: col("T8.2 OBL", 4, 1, 3, plain(["Statutory", "Regulatory", "Contractual"]), undefined, (x) => x.at(0) === "OBL-REG") },
   "obligation-owner": { dash: "obligations", title: "Obligations linked to a policy", unit: ["obligation", "obligations"], note: "The policy that carries each obligation also names its owner.", parts: filled("T8.2 OBL", [5, 6], 1, 3, "With a policy and an owner", (x) => x.at(0) === "OBL-REG") },
@@ -99,7 +99,7 @@ export const GAUGES = {
   "audits": { dash: "audit", title: "Audits planned", unit: ["audit", "audits"], note: "The audit programme for the next twelve months.", parts: col("T11.2", 5, 1, 2, plain(["Twice a year", "Once a year"]), (v) => v && `${v} a year`) },
   "nonconformities": { dash: "audit", title: "Nonconformities by grade", unit: ["nonconformity", "nonconformities"], note: "A major one can hold up certification.", parts: col("T11.2 NCR", 7, 1, 2, [["Minor", "warn"], ["Major", "bad"]]) },
   "review-inputs": { dash: "audit", title: "Management review inputs", unit: ["input", "inputs"], note: "What top management must have in front of it (Clause 9.3.2).", parts: col("T12.1 MR", 1, 0, 0, tones(["Available", "Missing"])) },
-  "stage-1": { dash: "audit", title: "Ready for the Stage 1 audit", unit: ["decision", "decisions"], note: "The certification body's first visit.", parts: col("T12.1 READY", 1, 0, 0, [["Ready", "good"], ["Not ready", "bad"]], (v) => ({ Yes: "Ready", No: "Not ready" })[v] ?? "") },
+  "stage-1": { dash: "audit", title: "Readiness for the Stage 1 audit", unit: ["decision", "decisions"], note: "The certification body's first visit.", parts: col("T12.1 READY", 1, 0, 0, [["Ready", "good"], ["Not ready", "bad"]], (v) => ({ Yes: "Ready", No: "Not ready" })[v] ?? "") },
   "requests": { dash: "audit", title: "Auditor's requests", unit: ["request", "requests"], note: "Whether the office has a file that answers each one.", parts: col("T12.2", 3, 0, 2, [["With a file", "good"], ["No evidence", "bad"]], (v) => (/^No evidence/.test(v) ? "No evidence" : v ? "With a file" : "")) },
   "sent": { dash: "audit", title: "Evidence sent to the auditor", unit: ["request", "requests"], note: "Each with the time it was received.", parts: col("T12.2", 7, 0, 2, [["Sent", "good"], ["Not sent", "bad"]], (v) => (/^Not sent/.test(v) ? "Not sent" : v ? "Sent" : "")) },
   "response": { dash: "audit", title: "Answer to the auditor's finding", unit: ["part", "parts"], note: "The correction, the cause and the action that stops it coming back.", parts: filled("T12.2 NCR", [1, 2, 3], 0, 0, "Answered") },

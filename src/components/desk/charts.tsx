@@ -10,7 +10,9 @@ import { press } from "./ui";
  * has the same numbers as a table; a line under it reads out the mark being pointed at or focused, since a floating tip
  * would be cut off by the window it sits in. Where rows may be listed, a mark is a button that lists them.
  */
-export const fill = (t: Tone) => ({ background: `var(--dv-${t})`, color: `var(--dv-${t}-ink)`, ...(t === "todo" && { border: "1.5px dashed var(--dv-todo-line)" }) });
+/** The pale ones, and the dark one on a dark page, get a thin edge: the fill alone is under 3:1 against the card. */
+const EDGED: Tone[] = ["l1", "none", "warn", "crit"];
+export const fill = (t: Tone) => ({ background: `var(--dv-${t})`, color: `var(--dv-${t}-ink)`, ...(t === "todo" && { border: "1.5px dashed var(--dv-todo-line)" }), ...(EDGED.includes(t) && { boxShadow: "inset 0 0 0 1px var(--dv-todo-line)" }) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function Panel({ title, note, children, right }: { title: string; note?: ReactNode; children: ReactNode; right?: ReactNode }) {
@@ -45,11 +47,11 @@ export function Tile({ n, label, tone, sub }: { n: ReactNode; label: string; ton
 }
 export const Tiles = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2.5">{children}</div>;
 
-function Legend({ parts }: { parts: { name: string; tone: Tone }[] }) {
+function Legend({ parts }: { parts: { name: string; tone: Tone; n?: number }[] }) {
   return (
     <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-[#3F4757]">
       {parts.map((p) => (
-        <li key={p.name} className="flex items-start gap-1.5"><span aria-hidden className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-[3px]" style={fill(p.tone)} />{p.name}</li>
+        <li key={p.name} className="flex items-start gap-1.5"><span aria-hidden className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-[3px]" style={fill(p.tone)} /><span>{p.name}{p.n !== undefined && <span className="tabular-nums"> {p.n}</span>}</span></li>
       ))}
     </ul>
   );
@@ -64,7 +66,7 @@ export function RowList({ title, rows: all, onClear }: { title: string; rows: Ro
         <p className="text-[13px] font-semibold text-[#111827]" role="status">{title}</p>
         {onClear && <button type="button" onClick={onClear} className={`shrink-0 rounded px-1.5 py-0.5 text-[12.5px] font-semibold text-[#4338CA] hover:bg-[#EEF0FF] ${press}`}>Close list</button>}
       </div>
-      <ul className="max-h-[260px] divide-y divide-[#E9ECF1] overflow-y-auto bg-white">
+      <ul tabIndex={rows.length > 4 ? 0 : undefined} aria-label={title} className="focus-ring max-h-[260px] divide-y divide-[#E9ECF1] overflow-y-auto bg-white">
         {rows.map((r, i) => (
           <li key={`${r.id}-${i}`} className="grid grid-cols-[minmax(64px,auto)_1fr] gap-x-3 px-3 py-2 text-[13px] leading-snug">
             <span className="font-semibold tabular-nums text-[#111827]">{r.id}</span>
@@ -100,22 +102,22 @@ export function AsTable({ cap, cols, rows }: { cap: string; cols: string[]; rows
  * Stacked bars, one per row, all to the same scale: a longer bar holds more. `list` lets a segment list its rows; it is
  * off where the list itself would answer a step still to come (the lowest maturity levels: T11.1 step 4).
  */
-export function Stack({ title, bars, unit, list = true, hint = true }: { title: string; bars: Bar[]; unit: [string, string]; list?: boolean; /** Off where another chart of the page already says a bar can be selected. */ hint?: boolean }) {
+export function Stack({ title, bars, unit, list = true, hint = true, solo }: { /** One bar alone, under a heading that already names it: its name is only read out, and the key goes in the bar's own order, with counts. */ solo?: boolean; title: string; bars: Bar[]; unit: [string, string]; list?: boolean; /** Off where another chart of the page already says a bar can be selected. */ hint?: boolean }) {
   const [at, setAt] = useState<string | null>(null);
   const [sel, setSel] = useState<{ b: string; p: string } | null>(null);
   const pick = useContext(PickMark);
   const max = Math.max(1, ...bars.map((b) => total(b.parts)));
   // One entry per colour, in stacking order: tests that name a pass differently ("Within SLA", "Compliant") share one.
   const names = (t: Tone) => [...new Set(bars.flatMap((b) => b.parts).filter((p) => p.tone === t).map((p) => p.name))].join(", ");
-  const legend = ORDER.map((tone) => ({ tone, name: names(tone) })).filter((l) => l.name);
+  const legend: { tone: Tone; name: string; n?: number }[] = solo ? bars[0].parts.map((p) => ({ tone: p.tone, name: p.name, n: p.rows.length })) : ORDER.map((tone) => ({ tone, name: names(tone) })).filter((l) => l.name);
   const picked = sel && bars.find((b) => b.label === sel.b)?.parts.find((p) => p.name === sel.p);
   return (
     <div>
-      {legend.length > 1 && <Legend parts={legend} />}
-      <div className="grid gap-2.5 @lg:grid-cols-[minmax(110px,auto)_1fr] @lg:gap-x-4">
+      {legend.length > 0 && <Legend parts={legend} />}
+      <div className={`grid gap-2.5 ${solo ? "" : "@lg:grid-cols-[minmax(110px,auto)_1fr] @lg:gap-x-4"}`}>
         {bars.map((b) => (
-          <div key={b.label} className="grid min-w-0 gap-1 @lg:col-span-2 @lg:grid-cols-subgrid @lg:items-center">
-            <p className="min-w-0 text-[13px] leading-snug text-[#111827]"><span className="font-semibold">{b.label}</span>{b.sub && <span className="text-[#5B6474] @lg:block @lg:text-[12px]"><span className="@lg:hidden"> · </span>{b.sub}</span>}</p>
+          <div key={b.label} className={`grid min-w-0 gap-1 ${solo ? "" : "@lg:col-span-2 @lg:grid-cols-subgrid @lg:items-center"}`}>
+            <p className={solo ? "sr-only" : "min-w-0 text-[13px] leading-snug text-[#111827]"}><span className="font-semibold">{b.label}</span>{b.sub && <span className="text-[#5B6474] @lg:block @lg:text-[12px]"><span className="@lg:hidden"> · </span>{b.sub}</span>}</p>
             {b.waits ? (
               <p className="rounded-[4px] border border-dashed border-[#C9CED8] px-2 py-[3px] text-[12.5px] text-[#5B6474]">Fills as you work on {b.waits}</p>
             ) : (
@@ -138,14 +140,14 @@ export function Stack({ title, bars, unit, list = true, hint = true }: { title: 
       </div>
       <p aria-hidden className="mt-2.5 min-h-[19px] text-[12.5px] text-[#5B6474] print:hidden">{at ?? (list && hint ? "Select part of a bar to list what is in it." : "")}</p>
       {picked && sel && <RowList title={`${sel.b}: ${say([picked])}`} rows={picked.rows} onClear={() => setSel(null)} />}
-      <AsTable cap={title} cols={["", ...legend.map((p) => p.name), "Total"]} rows={bars.map((b) => [b.label, ...(b.waits ? legend.map(() => "–") : legend.map((l) => total(b.parts.filter((p) => p.tone === l.tone)))), b.waits ? `in ${b.waits}` : plural(total(b.parts), ...unit)])} />
+      <AsTable cap={title} cols={["", ...legend.map((p) => p.name), "Total"]} rows={bars.map((b) => [b.label, ...(b.waits ? legend.map(() => "–") : legend.map((l) => total(b.parts.filter((p) => (solo ? p.name === l.name : p.tone === l.tone))))), b.waits ? `in ${b.waits}` : plural(total(b.parts), ...unit)])} />
     </div>
   );
 }
 const ORDER: Tone[] = ["good", "l1", "l2", "l3", "l4", "warn", "bad", "crit", "none", "todo"];
 
 /** One bar on its own, for a split of a single total. */
-export const Split = ({ title, parts, unit, hint }: { title: string; parts: Part[]; unit: [string, string]; hint?: boolean }) => <Stack title={title} bars={[{ label: title, parts }]} unit={unit} hint={hint} />;
+export const Split = ({ title, parts, unit, hint }: { title: string; parts: Part[]; unit: [string, string]; hint?: boolean }) => <Stack title={title} bars={[{ label: title, parts }]} solo unit={unit} hint={hint} />;
 
 export interface HeatRow extends Row { l: number; i: number }
 /** The 5 × 5 matrix: likelihood up, impact across, each square its rating's tint and the number of risks in it. */
