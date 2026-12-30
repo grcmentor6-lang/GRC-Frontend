@@ -19,6 +19,10 @@ async function main() {
   assert.equal(await verdictFor("Bearer old", me(200, { free_access: true })), 200, "older backend: the free seat");
   assert.equal(await verdictFor("Bearer unpaid", me(200, { enrolled: false, free_access: true })), 402);
   assert.equal(await verdictFor("Bearer expired", me(401, {})), 401);
+  const by = (of: Record<string, number>) => (async (u: string) => new Response("{}", { status: of[new URL(u).pathname] })) as unknown as typeof fetch;
+  assert.equal(await verdictFor("Bearer mentor", by({ "/me": 401, "/mentor/me": 200 })), 200, "a mentor reads their mentees' work against the content");
+  assert.equal(await verdictFor("Bearer neither", by({ "/me": 401, "/mentor/me": 401 })), 401);
+  assert.equal(await verdictFor("Bearer unsure", by({ "/me": 401, "/mentor/me": 503 })), 503);
   const down = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
   assert.equal(await verdictFor("Bearer down", down), 503);
   assert.equal(await verdictFor("Bearer down", me(200, { enrolled: true })), 200, "a 503 is not remembered");

@@ -156,11 +156,12 @@ const inGlossary = (d: Desk): Desk => {
 let cached: Promise<Desk> | null = null;
 // The desk in the learner's names (lib/desk/names.ts), copied once per identity; the canonical one is the file itself.
 let shown: { who: DeskIdentity; desk: Promise<Desk> } | null = null;
-export function loadDesk(): Promise<Desk> {
+export function loadDesk(token?: string): Promise<Desk> {
   // Course content is served to a signed-in, entitled learner only (src/proxy.ts), revalidated on every load (api.content).
+  // `token`: the mentor portal's own (lib/mentor.ts); a learner's page leaves it out.
   // A failed load is not kept, so the next caller (Try again, or the page once signed in) asks again.
   if (!cached) {
-    const p = (cached = api.content("/desk/sample.json").then((r) => {
+    const p = (cached = api.content("/desk/sample.json", token).then((r) => {
       if (!r.ok) throw new Error(`Desk content failed to load (${r.status})`);
       return r.json();
     }));

@@ -226,10 +226,10 @@ export const api = {
   },
   /** Course content on this site (/desk/…): src/proxy.ts serves it only to a signed-in, entitled caller, so it goes with
    *  the session's token and the same one silent refresh. "no-cache": revalidated on every load, so a rebuilt file reaches
-   *  testers at once (the files are not fingerprinted). */
-  content: async (path: string): Promise<Response> => {
+   *  testers at once (the files are not fingerprinted). `own`: another session's token (a mentor's), which has no refresh. */
+  content: async (path: string, own?: string): Promise<Response> => {
     const get = () => {
-      const token = getAccessToken();
+      const token = own ?? getAccessToken();
       // 30 s for the whole file (the desk's is under 1 MB): a stalled connection ends as a failed load, which the
       // screen can say, and not as a skeleton for ever.
       return fetch(path, { cache: "no-cache", headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(30_000) });
@@ -246,7 +246,7 @@ export const api = {
       }
     };
     let res = await tryGet();
-    if (res.status === 401 && refreshHandler && (await refreshOnce())) res = await tryGet();
+    if (res.status === 401 && !own && refreshHandler && (await refreshOnce())) res = await tryGet();
     return res;
   },
 };

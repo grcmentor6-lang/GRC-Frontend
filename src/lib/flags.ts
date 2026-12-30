@@ -28,12 +28,6 @@ export const WAITLIST_MODE = process.env.NEXT_PUBLIC_WAITLIST_MODE === "1";
 export const LINKEDIN_ENABLED = process.env.NEXT_PUBLIC_LINKEDIN_ENABLED === "1";
 
 /**
- * The human mentor console (/mentor/*). Off, those routes 404 (app/mentor/layout.tsx); the backend's
- * MENTOR_CONSOLE_ENABLED takes its API away.
- */
-export const MENTOR_CONSOLE_ENABLED = onUnlessProduction(process.env.NEXT_PUBLIC_MENTOR_CONSOLE_ENABLED);
-
-/**
  * TESTING ONLY. Every week of the Working Desk open for every mentee, not only admins (2026-10-20, by request, for
  * testing). Unset = on outside production, off in production; "0" restores the weekly release (week n opens
  * 7·(n−1) days after the mentee's start).

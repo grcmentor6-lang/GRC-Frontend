@@ -12,7 +12,7 @@ import { api, ApiError } from "@/lib/api";
  * The three one-to-one calls with a human mentor (owner, 9 Dec 2026): 30 minutes on Microsoft Teams, one after every
  * four weeks, by date. The learner picks a time here; the server (api/mentor_sessions.py) checks they are enrolled,
  * that the session has opened and is not used, and creates the appointment in Microsoft Bookings, which sends the
- * Teams invitation and the reminders. There is no public booking link anywhere, so nothing can be copied and shared.
+ * Teams invitation and the reminders. The first booking gives them a mentor, in turn, who keeps all three. There is no public booking link anywhere, so nothing can be copied and shared.
  * ponytail: no cancel or move from here. A mentor does it in Bookings and this card follows on its next load.
  */
 type Sessions = import("@/lib/mentor-sessions").MentorSessionsData;
@@ -63,6 +63,7 @@ export function MentorSessions() {
   const held = (x: { startsAt: string | null }) => !!x.startsAt && new Date(x.startsAt).getTime() + data.minutes * 60_000 < now;
   const next = data.sessions.find((x) => !held(x));
   const cur = next ?? data.sessions[data.sessions.length - 1];
+  const call = `${data.minutes}-min 1:1 ${data.mentor ? `with ${data.mentor} ` : ""}on Microsoft Teams`;
   const booked = !!next?.startsAt;
   const open = !!next && !booked && next.n === data.bookable;
   const date = cur.startsAt ? new Date(cur.startsAt) : open ? new Date(now) : localDay(cur.opensOn);
@@ -95,8 +96,8 @@ export function MentorSessions() {
           <div className="text-[15px] font-semibold tracking-tight">Session {cur.n} · after week {cur.n * 4}</div>
           <div className="mt-0.5 text-[12.5px] tracking-tight text-indigo-100/90">
             {cur.startsAt
-              ? `${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · ${data.minutes}-min 1:1 on Microsoft Teams`
-              : `${data.minutes}-min 1:1 on Microsoft Teams · bring your doubts`}
+              ? `${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · ${call}`
+              : `${call} · bring your doubts`}
           </div>
         </div>
         {booked && next?.joinUrl && <a href={next.joinUrl} target="_blank" rel="noopener noreferrer" className={`${button} max-sm:w-full`}>Join on Teams</a>}
@@ -109,11 +110,11 @@ export function MentorSessions() {
       {slots !== null && (
         <div className="mt-3.5 flex flex-wrap items-end gap-2.5">
           {slots.length === 0 ? (
-            <p className="text-[12.5px] tracking-tight text-indigo-100">No mentor has a free time in the next two weeks. Please look again tomorrow.</p>
+            <p className="text-[12.5px] tracking-tight text-indigo-100">{data.mentor ? `${data.mentor} has no free time` : "No mentor has a free time"} in the next two weeks. Please look again tomorrow.</p>
           ) : (
             <>
               <label className="flex flex-col gap-1 text-[12px] font-medium tracking-tight text-indigo-100">
-                Pick a time (cur in your local time)
+                Pick a time (shown in your local time)
                 <select value={pick} onChange={(e) => setPick(e.target.value)} className="focus-ring h-9 rounded-lg bg-white px-2.5 text-[13px] text-slate-900">
                   {[...days].map(([day, times]) => (
                     <optgroup key={day} label={day}>
@@ -135,6 +136,9 @@ export function MentorSessions() {
         </span>
         <span className="min-w-0 text-[12px] tracking-tight text-indigo-100/90">{others}</span>
       </div>
+      <p className="mt-2.5 text-[12px] leading-relaxed tracking-tight text-indigo-100/90">
+        {data.mentor ? `${data.mentor} is your mentor for all three sessions and can read the work you have submitted.` : "Your first booking gives you a mentor for all three sessions. They can read the work you have submitted."}
+      </p>
     </div>
   );
 }

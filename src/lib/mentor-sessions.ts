@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { useCachedQuery } from "@/lib/use-query";
 
 export type MentorSession = { n: number; opensOn: string; startsAt: string | null; joinUrl: string | null };
-export type MentorSessionsData = { minutes: number; sessions: MentorSession[]; bookable: number | null };
+export type MentorSessionsData = { minutes: number; sessions: MentorSession[]; bookable: number | null; /** The learner's mentor, once they have booked a first session. */ mentor?: string | null };
 
 const CHANGED = "grcmentor:mentor-sessions";
 

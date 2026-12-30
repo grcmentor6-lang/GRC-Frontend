@@ -9,13 +9,12 @@ import { WAITLIST_MODE } from "@/lib/flags";
 // The legal pages are public in every launch state: a waitlist form that collects data must link its privacy notice.
 const PUBLIC_PATHS = new Set(["/", "/waitlist", "/team", "/privacy", "/terms", "/cookies", "/refunds"]);
 
-// The mentor console is staff tooling, not part of the public launch. Mentors review and
-// calibrate during the pre-launch window, so waitlist mode must not lock them out of it.
-// Its own login guards it; the waitlist gate is about hiding the unlaunched learner product.
+// The mentor portal is staff tooling, not part of the public launch, so waitlist mode must not
+// lock mentors out of it. Its own login guards it; the waitlist gate is about hiding the unlaunched learner product.
 const STAFF_PREFIX = "/mentor";
 
 /**
- * Course content (public/desk/: sample.json, docs/, labs/) is for a signed-in, entitled learner only. The files stay in
+ * Course content (public/desk/: sample.json, docs/, labs/) is for a signed-in, entitled learner, or a mentor. The files stay in
  * public/ because the backend's catalogue and key scripts and tests read them by that path; this gate runs before the
  * filesystem routes (proxy docs, "Execution order"), so a request without a good token never reaches them.
  * The path is judged decoded, resolved and case-folded: the dev server (and a case-insensitive disk) serves /DESK/…,
@@ -44,10 +43,14 @@ export async function verdictFor(auth: string | null, fetcher: typeof fetch = fe
   const hit = verdicts.get(auth);
   if (hit && hit.until > Date.now()) return hit.status;
   let status = 503;
+  const ask = (path: string) => fetcher(`${API}${path}`, { headers: { Authorization: auth, Accept: "application/json" }, cache: "no-store" });
   try {
-    const r = await fetcher(`${API}/me`, { headers: { Authorization: auth, Accept: "application/json" }, cache: "no-store" });
-    if (r.status === 401 || r.status === 403) status = 401;
-    else if (r.ok) {
+    const r = await ask("/me");
+    if (r.status === 401 || r.status === 403) {
+      // Not a learner's token. A mentor reads their mentees' work against the same content (lib/mentor.ts).
+      const m = await ask("/mentor/me");
+      status = m.ok ? 200 : m.status >= 500 ? 503 : 401;
+    } else if (r.ok) {
       // The same rule as lib/entitlement.isEntitled, on the backend's own (snake_case) body.
       const u = (await r.json()) as { enrolled?: unknown; free_access?: unknown };
       status = (typeof u.enrolled === "boolean" ? u.enrolled : !!u.free_access) ? 200 : 402;
