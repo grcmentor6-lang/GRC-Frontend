@@ -635,12 +635,15 @@ export function useTourOnce(base: string, who: string | null | undefined, ready:
   useEffect(() => {
     if (fired.current || !ready || status !== "ready" || !tourDue(base, who)) return;
     fired.current = true; // once per mount, whatever else changes
-    setTimeout(() => {
+    const go = () => {
+      // Not under a dialog the learner is reading (the desk's before and after, step-change.tsx): once it is closed.
+      if (document.querySelector("dialog[open]")) return void setTimeout(go, 300);
       try {
         sessionStorage.removeItem(`${base}.pending`);
       } catch { /* consumed either way */ }
       start();
-    }, delay);
+    };
+    setTimeout(go, delay);
   }, [base, who, ready, status, delay, start]);
 }
 

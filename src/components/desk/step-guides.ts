@@ -192,10 +192,9 @@ const openLearn = (screen: string, what: string, win: string): TourStep[] => [
 // ---- the dashboard a step starts by reading (lib/desk/dash.ts DASH_READS). The first question is worked: the card says how
 // the chart is read and the cursor rests on the mark. The later ones say how to look, and the learner finds the mark.
 const DASH_WIN = ".float-win:has([data-dash-win])";
-/** A dashboard's place in the header: its own button; on a small screen its line in the open list, or the chart button that opens the list. */
-const dashBtn = (d: DashDef) => [...document.querySelectorAll<HTMLElement>(`[data-dash="${d.id}"], [data-dash="menu"]`)].filter((el) => el.offsetParent || el.closest('[data-guide-menu="dash"]')).sort((a, b) => Number(a.dataset.dash === "menu") - Number(b.dataset.dash === "menu"))[0] ?? null;
+/** The way to a dashboard: the button in the dashboard window already open, else in the step's window, else its line in the header's list, or the button that opens the list. */
+const dashBtn = (d: DashDef) => $(`.float-win [data-dash="${d.id}"]`) ?? $(`[data-desk-modal] [data-dash="${d.id}"]`) ?? $(`[data-guide-menu="dash"] [data-dash="${d.id}"]`) ?? $('[data-dash="menu"]');
 const dashUp = (d: DashDef) => !!$(`.float-win [data-dash-win="${d.id}"]`);
-const DASH_WHERE = "Your dashboards are at the top of the page: in a row, or behind the chart button on a small screen.";
 const dashMark = (m: string) => $(`${DASH_WIN} [data-mark="${m}"]`);
 /** The heatmap's switch, while it still shows the scores before treatment. */
 const afterBtn = () => [...document.querySelectorAll<HTMLElement>(`${DASH_WIN} button[aria-pressed="false"]`)].find((b) => b.textContent === "After treatment") ?? null;
@@ -219,11 +218,11 @@ const readDash = (key: string, why: string, cards: DashCard[], facts?: TourStep[
   {
     title: `Open the ${first.name}`,
     icon: "chart",
-    body: `${DASH_WHERE} The orange dot marks the one your question is about: **${first.short}**.`,
+    body: `This button opens the dashboard your question is about, beside your work. All your dashboards are also under **Dashboards**, at the top of the page.`,
     getEl: () => dashBtn(first),
     waitFor: () => dashUp(first),
     skip: () => dashUp(first) || dashDone(),
-    doIt: `Click ${first.short}`,
+    doIt: `Click Open ${first.name}`,
   },
   ...cards.flatMap(({ id, on, at, chart, ...c }): TourStep[] => {
     const found = () => !!$(`[data-guide="dash-read"] [data-dash-found="${id}"]`);
@@ -231,11 +230,11 @@ const readDash = (key: string, why: string, cards: DashCard[], facts?: TourStep[
       ...(on ? [{
         title: `Go to the ${of(id).name}`,
         icon: "chart" as const,
-        body: `The next question is on another dashboard. At the top of the page, open **${of(id).short}**.`,
+        body: `The next question is on another dashboard. Click **Open ${of(id).name}**.`,
         getEl: () => dashBtn(of(id)),
         waitFor: () => dashUp(of(id)),
         skip: () => dashUp(of(id)) || found() || dashDone(),
-        doIt: `Click ${of(id).short}`,
+        doIt: `Click Open ${of(id).name}`,
       }] : []),
       {
         icon: "search",
@@ -281,15 +280,14 @@ const readDash = (key: string, why: string, cards: DashCard[], facts?: TourStep[
   }] : []),
   ];
 };
-/** The first step that changes each dashboard: its guide says once what the before and after above the work are. */
+/** The first step that changes each dashboard: its guide says once where to see it. */
 const FIRST_CHANGE = new Map(Object.values(DASHES).map((d) => [Object.keys(EFFECTS).find((k) => GAUGES[EFFECTS[k].gauge].dash === d.id), d]));
 const changeCard = (d: DashDef): TourStep => ({
   title: `This step changes the ${d.name}`,
   icon: "chart",
-  body: "**Before** is the office as it stands. **After** moves as you fill in the step, so you see what your work does for the office. Once the step is complete, only the after stays.",
-  tips: [{ kind: "note", text: "**Open dashboard** shows the whole picture. It also stays at the top of the page." }],
-  onEnter: () => $('[data-desk-modal] [data-change-show]')?.click(), // hidden on an earlier step: this card explains it
-  getEl: () => $('[data-desk-modal] [data-guide="step-change"]') ?? $('[data-guide="step-change"]'),
+  body: "Open the dashboard at any time to see it. **Before** is the office as it stands; **After** moves as you fill in the step, so you see what your work does for the office.",
+  tips: [{ kind: "note", text: "When you mark the step complete, before and after show by themselves." }],
+  getEl: () => $('[data-desk-modal] [data-guide="step-dash"]') ?? $('[data-guide="step-change"]'),
 });
 const QR_WINDOW = 'section[role="dialog"][aria-label*="Framework Quick Reference"]';
 /** On a phone the pick card takes at most half the screen, so the options it asks for show beside it (`low`). */
@@ -8541,7 +8539,8 @@ export function guideFor(key: string, step?: { t: string; o: string }): TourStep
     }
     g.splice(0, g.length, ...withRequired(key, g));
     const changed = FIRST_CHANGE.get(key);
-    if (changed) g.splice(1, 0, changeCard(changed));
+    // After the dashboard questions, where a step has them: until they are answered the button in its window opens theirs.
+    if (changed) g.splice(Math.max(0, g.findLastIndex((c) => c.doIt === LINE_DO || /^Back to step/.test(c.title))) + 1, 0, changeCard(changed));
     const job = { kind: "note" as const, text: `Your job in this step: ${step.t.replace(/[.…]+$/, "")}. It is done when: ${step.o.replace(/\.$/, "")}.` };
     g[0] = { ...g[0], tips: [job, ...(g[0].tips ?? [])] };
     BRIEFED.set(key, g);

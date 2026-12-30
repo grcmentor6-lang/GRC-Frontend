@@ -450,8 +450,9 @@ function DashTopBar({ openMobile }: { openMobile: () => void }) {
         <div className="min-w-2 flex-1 max-md:hidden [#app-topbar-nav:not(:empty)+&]:hidden" />
 
         <div className="flex shrink-0 items-center gap-1.5 max-sm:gap-0.5 md:gap-2">
-          <ProgramProgress />
-          <ThemeToggle className={iconBtn} />
+          {/* On a phone the desk gives this room to the Dashboards button; its own week strip shows progress. */}
+          <span className={onDesk ? "contents max-sm:hidden" : "contents"}><ProgramProgress /></span>
+          <span className={onDesk ? "contents max-[379px]:hidden" : "contents"}><ThemeToggle className={iconBtn} /></span>
           <span data-tour="bell"><UpNext /></span>
           <span data-tour="account"><UserMenu /></span>
         </div>

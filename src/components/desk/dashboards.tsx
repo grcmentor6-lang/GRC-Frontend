@@ -74,7 +74,7 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
 
 /** The step's question, over the dashboard that answers it: the step's own panel may be under this window. */
 function AskBar({ def, onClose }: { def: DashDef; onClose: () => void }) {
-  const { desk, progress, here } = useDesk();
+  const { desk, progress, here, openTool } = useDesk();
   // A step already done when this window opened asks nothing.
   if (!here || !DASH_READS[stepKey(here.task, here.n)] || progress.done[stepKey(here.task, here.n)] || progress.submitted[here.task]) return null;
   const ask = activeAsk(desk, progress, here);
@@ -87,7 +87,9 @@ function AskBar({ def, onClose }: { def: DashDef; onClose: () => void }) {
       {last && !miss && <p role="status" className="flex items-start gap-2 text-[13px] text-[#3F4757]"><Icon name="checkCircle" size={16} className="mt-px shrink-0 text-[#16A34A]" /><span><strong className="font-semibold text-[#14532D]">Found.</strong> {last.why}</span></p>}
       {ask ? (
         <p className="font-semibold"><span className="font-normal text-[#5B6474]">Step {here.n}, question {asks.indexOf(ask) + 1} of {asks.length}{ask.dash === def.id ? "" : `, on the ${dashById(ask.dash)!.name}`}: </span>{ask.ask}<span aria-hidden data-guide="dash-ask-end" className="ml-1 inline-block h-3 w-6" /></p>
-      ) : (
+      ) : null}
+      {ask && ask.dash !== def.id && <button type="button" data-dash={ask.dash} onClick={() => openTool(`dash|${ask.dash}`)} className={`justify-self-start rounded-[10px] bg-[#4338CA] px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-[#3730A3] ${press}`}>Open {dashById(ask.dash)!.name}</button>}
+      {!ask && (
         <button type="button" data-guide="dash-back" onClick={onClose} className={`justify-self-start rounded-[10px] bg-[#4338CA] px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-[#3730A3] ${press}`}>Back to step {here.n}</button>
       )}
       {miss && <p role="status" className="text-[13px] text-[#92400E]">Not that one. {ask.hint}</p>}
@@ -109,7 +111,7 @@ export function DashReadWork({ task, n, readOnly }: { task: string; n: number; r
   return (
     <section data-guide="dash-read" aria-label="Read the dashboard first" className="mt-3 grid gap-2">
       <h4 className="text-[14.5px] font-semibold text-[#111827]">Read the dashboard first</h4>
-      <p className="text-[13.5px] leading-snug text-[#3F4757]">{read.lead}{next ? " Open the dashboard from the top of the page, where the orange dot marks it, and answer there." : ""}</p>
+      <p className="text-[13.5px] leading-snug text-[#3F4757]">{read.lead}{next ? " Open the dashboard at the top of this window, where the orange dot marks it, and answer there." : ""}</p>
       <ol data-guide="dash-found" className="grid gap-2">
         {asks.map((a, i) => {
           const done = found.includes(a), on = a === next;
@@ -127,7 +129,7 @@ export function DashReadWork({ task, n, readOnly }: { task: string; n: number; r
       {read.line && !next && (!over || text) && (
         <div data-guide="dash-line" data-ok={ok || undefined} className={`grid gap-1.5 rounded-[10px] border px-3 py-2.5 ${ok ? "border-[#BBF7D0] bg-[#F0FDF4]" : "border-[#C7CBF5] bg-[#F7F8FF]"}`}>
           <label htmlFor="dash-line" className="text-[13.5px] font-semibold leading-snug text-[#111827]">{read.line.ask}</label>
-          <textarea id="dash-line" rows={3} readOnly={over} value={text} aria-describedby="dash-line-help" onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [lineKey(task, n)]: e.target.value } }))} className="focus-ring w-full resize-y rounded-[8px] border border-[#C9CED8] bg-white px-2.5 py-2 text-[14px] leading-snug text-[#111827] pointer-coarse:text-[16px]" />
+          <textarea id="dash-line" rows={3} readOnly={over} value={text} placeholder="e.g. one or two sentences, with the numbers you found" aria-describedby="dash-line-help" onChange={(e) => update((p) => ({ ...p, answers: { ...p.answers, [lineKey(task, n)]: e.target.value } }))} className="focus-ring w-full resize-y rounded-[8px] border border-[#C9CED8] bg-white px-2.5 py-2 text-[14px] leading-snug text-[#111827] pointer-coarse:text-[16px]" />
           <div id="dash-line-help" className="grid gap-1.5 text-[12.5px] leading-snug text-[#5B6474]">
             <p className="font-semibold text-[#3F4757]">{ok ? "Your line has all it needs" : "Your line is checked for"}</p>
             <ul className="grid gap-1">

@@ -18,7 +18,7 @@ import { LISTS_STANDARDS, ToolScreen } from "./viewer";
 import { Marked, NoteList, PathChip, StepInstruction } from "./step-text";
 import { FloatWindow } from "./float-window";
 import { DashReadWork, DashWindow } from "./dashboards";
-import { StepChange } from "./step-change";
+import { StepDashButton } from "./dash-strip";
 import { DASHES, asksOf, dashOpen } from "@/lib/desk/dash";
 import { PreparedFor } from "./prepared-for";
 import { TableView } from "./ui";
@@ -350,7 +350,8 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
           <span className="grid w-12 shrink-0 place-items-center bg-[#111827] text-white sm:w-[68px]">
             <Icon name="grid" size={20} />
           </span>
-          <div className="min-w-0 flex-1 px-4 py-3 sm:px-[22px] sm:py-4">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-[22px] sm:py-4">
+            <div className="min-w-0 max-sm:w-full sm:flex-1">
             <p className="truncate text-[12.5px] text-[#6B7280]">
               {(handIn || regHandIn || briefHandIn) && task ? `File${briefHandIn || new Set(regsIn.map((r) => r.title.split(" · ")[0])).size > 1 ? "s" : ""} · ${task.id} · 02_Working` : rmf !== null && task ? `File · ${task.id} · 01_Inputs` : `${section?.t ?? sec}${stamp ? ` · ${stamp}` : ""}`}
             </p>
@@ -358,6 +359,8 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
             <h2 className="mt-[3px] break-words text-[17px] font-bold leading-tight tracking-[-0.015em] text-[#111827] sm:truncate sm:text-[20px]">
               {heading.split(" › ").map((p, i) => <Fragment key={i}>{i > 0 && <span className="font-normal text-[#C4C8D0]"> › </span>}{p}</Fragment>)}
             </h2>
+            </div>
+            <StepDashButton />
           </div>
           <button type="button" onClick={onClose} aria-label="Close tool" className="grid w-12 shrink-0 place-items-center border-l border-[#E3E5EA] text-[#6B7280] hover:bg-[#F3F4F7] hover:text-[#111827] focus-ring sm:w-16">
             <Icon name="x" size={20} />
@@ -365,9 +368,8 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
         </header>
 
         {/* Side by side (wide), the work and the step scroll apart, so the step's button stays in view however long the
-            work is, under the dashboard the step changes; stacked (narrow), all of it scrolls, the dashboard too. */}
+            work is; stacked (narrow), all of it scrolls. */}
         <div className="flex min-h-0 flex-1 flex-col max-[980px]:overflow-y-auto">
-        {task && s && <StepChange key={`${task.id}-${s.n}`} task={task.id} n={s.n} where="band" />}
         <div className="flex flex-1 flex-wrap min-[981px]:min-h-0 min-[981px]:flex-nowrap min-[981px]:overflow-hidden">
           <div className={`flex min-w-0 flex-[999_1_560px] flex-col ${deliverable === "register" ? "bg-white" : "bg-[#F7F8FA]"} min-[981px]:max-h-full min-[981px]:overflow-y-auto`}>
             {rmf !== null && (

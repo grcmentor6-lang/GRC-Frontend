@@ -240,7 +240,7 @@ export function OrgInfoButton({ tight }: { /** On a phone's desk header, the ⓘ
             <OrgLogo org={logoFor(desk.orgs[k].name)} orgKey={k} className="h-7 w-7" iconSize={24} />
             <span className="hidden xl:inline">{desk.orgs[k].short}</span>
             <span className="hidden whitespace-nowrap sm:inline xl:hidden">Org {k}</span>
-            <Icon name="info" size={14} className={`${open[k] ? "" : "opacity-60 group-hover:opacity-100"} ${tight ? "max-sm:hidden" : ""}`} />
+            <Icon name="info" size={14} className={`${open[k] ? "" : "opacity-60 group-hover:opacity-100"} ${tight ? "max-sm:hidden" : "max-[379px]:hidden"}`} />
           </button>
         ))}
       </div>

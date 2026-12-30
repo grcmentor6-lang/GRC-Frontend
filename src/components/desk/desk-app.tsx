@@ -19,6 +19,8 @@ import { KnowledgeCheck, TestDock, liveStored, storeLive } from "./knowledge-che
 import { KC_HASH } from "@/lib/desk/kc";
 import { Toolbar } from "./toolbar";
 import { DashStrip } from "./dash-strip";
+import { StepResult } from "./step-change";
+import { EFFECTS } from "@/lib/desk/dash-effects";
 import { Viewer } from "./viewer";
 import { DeskIntro } from "./desk-intro";
 import { ToolModal, ToolWindow } from "./tool-modal";
@@ -168,7 +170,11 @@ function DeskSkeleton() {
 }
 
 function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: { desk: Desk; who: string; /** The desk's order is lifted for this account (GET /me deskOpen). */ free: boolean; startIso: string | null; /** The last day of access (ISO), which a moved start date never changes. */ accessEnd: string | null; /** Admins see every week open, to test the programme ahead of the calendar. */ preview?: boolean; /** Saved work has not arrived: the shell shows, and nothing can be touched. */ locked: boolean }) {
-  const { progress, update, complete } = useProgress(who);
+  const { progress, update, complete: mark } = useProgress(who);
+  // A step that changes a dashboard shows its before and after as it is marked complete, without being asked (owner, 30 Dec 2026).
+  const [result, setResult] = useState<string | null>(null);
+  const complete: typeof mark = (kind, key) => { mark(kind, key); if (kind === "step" && EFFECTS[key]) setResult(key); };
+  const closeResult = useCallback(() => setResult(null), []);
   const start = useMemo(() => startOf(startIso), [startIso]);
   // Where the learner is, by their own order, not the calendar's (UX101 W1): the desk opens on their next unfinished
   // task. A learner in calendar week 8 who has handed in only F1.1 lands on F1.2, not on week 8's incident work.
@@ -455,6 +461,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
         ))}
       </AnimatePresence>
       </div>
+      {result && <StepResult key={result} step={result} onClose={closeResult} />}
       {liveTest && !locked && <TestDock key={liveTest} id={liveTest} folded={testFolded} onFold={setTestFolded} />}
       </div>
     </Ctx.Provider>

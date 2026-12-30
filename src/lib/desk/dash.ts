@@ -24,8 +24,6 @@ export interface Bar { label: string; sub?: string; parts: Part[]; waits?: strin
 export interface DashDef {
   id: "summary" | "risk" | "controls" | "clauses" | "policies" | "people" | "access" | "suppliers" | "resilience" | "obligations" | "findings" | "measures" | "audit";
   name: string;
-  /** Its name in the header, one word under its icon. */
-  short: string;
   icon: IconName;
   /** The question it answers for management: what makes it this dashboard and not another. */
   asks: string;
@@ -37,19 +35,19 @@ export interface DashDef {
 }
 /** Tool key → the dashboard drawn from its tables, in the header's order: the page for management first (owner, 29 Dec 2026). */
 export const DASHES: Record<string, DashDef> = {
-  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", short: "Summary", icon: "gauge", asks: "How is the whole programme doing?", after: "T12.1-3", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
-  "risk|Score Risk": { id: "risk", name: "Risk dashboard", short: "Risk", icon: "alertTriangle", asks: "What could go wrong, and how bad would it be?", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
-  "frameworks|Map Control": { id: "controls", name: "Controls dashboard", short: "Controls", icon: "shield", asks: "Which protections really work?", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence", from: [...SPRINTS].sort((a, b) => a.n - b.n).map((s) => s.task) },
-  "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", short: "Clauses", icon: "layers", asks: "How far is the office from certification?", shows: "clauses 4 to 10 by status and maturity level", from: ["F2.2"] },
-  "policies|Review & Redline": { id: "policies", name: "Policies dashboard", short: "Policies", icon: "file", asks: "Are the rules written, and up to date?", shows: "what the security policy covers, and which topic policies are current, overdue or missing", from: ["T3.1", "T6.2"] },
-  "awareness|Content Templates": { id: "people", name: "People dashboard", short: "People", icon: "users", asks: "Who is responsible, and can they do it?", shows: "who owns each security process, who has proof of competence, and what staff are told", from: ["F2.1", "T3.2", "T6.1"] },
-  "access|Privilege Check": { id: "access", name: "Access dashboard", short: "Access", icon: "key", asks: "Who can reach more than their job needs?", shows: "each role's access against what its job needs, system by system", from: ["T7.1"] },
-  "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", short: "Suppliers", icon: "handshake", asks: "Which contracts leave the office exposed?", shows: "which contract clauses each supplier covers, falls short on or is missing", from: ["T7.2"] },
-  "testing|Restore Test Review": { id: "resilience", name: "Resilience dashboard", short: "Resilience", icon: "refresh", asks: "When something breaks, how fast is the office back?", shows: "the practice incident, the time limit for telling the regulator, and which services recover in time", from: ["T8.1", "T8.2"] },
-  "regwatch|Obligations Register": { id: "obligations", name: "Obligations dashboard", short: "Obligations", icon: "scale", asks: "What must the office do by law or contract?", shows: "the office's legal, regulatory and contract duties, and who answers for them", from: ["T8.2"] },
-  "testing|Test Plan": { id: "findings", name: "Findings dashboard", short: "Findings", icon: "search", asks: "What did the tests find, and is it fixed?", shows: "what your tests and reviews found, and where each action stands", from: ["T9.1", "T9.2", "T10.1", "T10.2", "T11.2", "T12.1"] },
-  "policies|New from Template": { id: "measures", name: "Measures dashboard", short: "Measures", icon: "target", asks: "Are the security targets being met?", shows: "each of your five measures against its target", from: ["T5.2", "T11.1", "T12.1"] },
-  "evidence|Audit Requests (PBC)": { id: "audit", name: "Audit dashboard", short: "Audit", icon: "clipboard", asks: "Is the office ready for the auditor?", shows: "the audit year, what management must review, and what the auditor has asked for", from: ["T11.2", "T12.1", "T12.2"] },
+  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", icon: "gauge", asks: "How is the whole programme doing?", after: "T12.1-3", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
+  "risk|Score Risk": { id: "risk", name: "Risk dashboard", icon: "alertTriangle", asks: "What could go wrong, and how bad would it be?", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
+  "frameworks|Map Control": { id: "controls", name: "Controls dashboard", icon: "shield", asks: "Which protections really work?", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence", from: [...SPRINTS].sort((a, b) => a.n - b.n).map((s) => s.task) },
+  "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", icon: "layers", asks: "How far is the office from certification?", shows: "clauses 4 to 10 by status and maturity level", from: ["F2.2"] },
+  "policies|Review & Redline": { id: "policies", name: "Policies dashboard", icon: "file", asks: "Are the rules written, and up to date?", shows: "what the security policy covers, and which topic policies are current, overdue or missing", from: ["T3.1", "T6.2"] },
+  "awareness|Content Templates": { id: "people", name: "People dashboard", icon: "users", asks: "Who is responsible, and can they do it?", shows: "who owns each security process, who has proof of competence, and what staff are told", from: ["F2.1", "T3.2", "T6.1"] },
+  "access|Privilege Check": { id: "access", name: "Access dashboard", icon: "key", asks: "Who can reach more than their job needs?", shows: "each role's access against what its job needs, system by system", from: ["T7.1"] },
+  "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", icon: "handshake", asks: "Which contracts leave the office exposed?", shows: "which contract clauses each supplier covers, falls short on or is missing", from: ["T7.2"] },
+  "testing|Restore Test Review": { id: "resilience", name: "Resilience dashboard", icon: "refresh", asks: "When something breaks, how fast is the office back?", shows: "the practice incident, the time limit for telling the regulator, and which services recover in time", from: ["T8.1", "T8.2"] },
+  "regwatch|Obligations Register": { id: "obligations", name: "Obligations dashboard", icon: "scale", asks: "What must the office do by law or contract?", shows: "the office's legal, regulatory and contract duties, and who answers for them", from: ["T8.2"] },
+  "testing|Test Plan": { id: "findings", name: "Findings dashboard", icon: "search", asks: "What did the tests find, and is it fixed?", shows: "what your tests and reviews found, and where each action stands", from: ["T9.1", "T9.2", "T10.1", "T10.2", "T11.2", "T12.1"] },
+  "policies|New from Template": { id: "measures", name: "Measures dashboard", icon: "target", asks: "Are the security targets being met?", shows: "each of your five measures against its target", from: ["T5.2", "T11.1", "T12.1"] },
+  "evidence|Audit Requests (PBC)": { id: "audit", name: "Audit dashboard", icon: "clipboard", asks: "Is the office ready for the auditor?", shows: "the audit year, what management must review, and what the auditor has asked for", from: ["T11.2", "T12.1", "T12.2"] },
 };
 export const dashById = (id: string) => Object.values(DASHES).find((d) => d.id === id);
 export const dashOpen = (p: Progress, d: DashDef) => (!d.after ? true : d.after.includes("-") ? !!p.done[d.after] || !!p.submitted[d.after.split("-")[0]] : !!p.submitted[d.after]);
