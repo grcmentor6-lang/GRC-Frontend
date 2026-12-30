@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
-import { activeAsk } from "@/lib/desk/dash";
 import { stepReads, stepSources } from "@/lib/desk/registers";
 import { useUnread } from "./chat";
 import { UTILITIES, sectionOpen, toolOpen, unlockHint } from "@/lib/desk/tools";
@@ -16,7 +15,7 @@ const SEC_ICON: Record<string, IconName> = {
 };
 const UT_ICON: Record<string, IconName> = { inbox: "inbox", systems: "grid", help: "help" };
 /** Utilities that open straight into their screen, as in the pack's desk; the rest open a menu. */
-const DIRECT = new Set(["inbox", "help", "dash"]);
+const DIRECT = new Set(["inbox", "help"]);
 const MENU_W = 400;
 
 /**
@@ -85,7 +84,7 @@ export function Toolbar() {
   const cites = here && step ? stepSources(desk.tasks[here.task], step.n, step.refs.docs).length > 0 : false;
   const targets = new Set([target, ...(here ? stepReads(here.task, here.n) : []), ...(cites ? ["policies|Policy Library"] : [])].filter(Boolean));
   // The task in hand has a message waiting: the Inbox carries the same dot as a tool the step uses.
-  const targetSecs = new Set([...[...targets].map((k) => k.split("|")[0]), ...(unreadHere ? ["inbox"] : []), ...(activeAsk(desk, progress, here) ? ["dash"] : [])]);
+  const targetSecs = new Set([...[...targets].map((k) => k.split("|")[0]), ...(unreadHere ? ["inbox"] : [])]);
   const sec = pop ? desk.sections[pop] : undefined;
   const open = (key: string) => toolOpen(desk, isOpen, key, progress, here);
 
@@ -211,11 +210,7 @@ export function Toolbar() {
           style={{ maskImage: fadeMask, WebkitMaskImage: fadeMask }}
           className="flex max-w-full items-stretch overflow-x-auto max-sm:w-full max-sm:flex-wrap max-sm:overflow-visible @max-[970px]:grid @max-[970px]:grid-cols-8 @max-[600px]:grid-cols-5 @max-[970px]:overflow-visible rounded-lg border border-[#12141C] bg-[#12141C] shadow-[0_10px_28px_rgba(17,24,39,0.25)] [scrollbar-width:none]"
         >
-          {desk.secs.flatMap((s) => (s === null ? [] : [
-            cell(s.k, s.l, SEC_ICON[s.k] ?? "grid", sectionOpen(desk, isOpen, s.k, progress, here), { end: ends.has(s.k) && s.k !== "home" }),
-            // Dashboards sits with Home (owner, 29 Dec 2026). The tool is always open; each dashboard in it has its own lock.
-            ...(s.k === "home" ? [cell("dash", "Dashboards", "chart", true, { end: true })] : []),
-          ]))}
+          {desk.secs.flatMap((s) => (s === null ? [] : [cell(s.k, s.l, SEC_ICON[s.k] ?? "grid", sectionOpen(desk, isOpen, s.k, progress, here), { end: ends.has(s.k) })]))}
           {desk.ut.filter((u) => UTILITIES.has(u.k)).map((u) => cell(u.k, u.l, UT_ICON[u.k] ?? "grid", true, { badge: u.k === "inbox" ? unread : undefined }))}
         </nav>
       </div>

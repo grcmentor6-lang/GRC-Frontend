@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useId, useState, type ReactNode } fro
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
+import { StepChange } from "./step-change";
 import { Label, press } from "./ui";
 import { QUESTIONS, qTitle, krActivities, krFor, rmfTable, splitKr, stepRefs, workKind, type QuestionKey, type Step, type Task } from "@/lib/desk/model";
 import { SubmitWork } from "./work-kinds";
@@ -396,6 +397,7 @@ function Activity({ task, s, locked, onNext }: { task: Task; s: Step; locked: bo
   return (
     <div className="border-t border-[#E9ECF1] bg-white px-4 pb-4 pt-3">
       {detail && <StepInstruction text={detail} className="mb-3.5 max-w-[78ch]" />}
+      {!locked && <StepChange task={task.id} n={s.n} where="row" />}
       {inTool ? (
         <>
           {/* A decision that continues in a tool (F1.1 step 4: decide, then fill table 2): the

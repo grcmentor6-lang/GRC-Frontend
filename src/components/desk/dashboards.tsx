@@ -6,27 +6,24 @@ import { band } from "@/lib/desk/registers";
 import { fmtDay } from "@/lib/desk/model";
 import { stepKey } from "@/lib/desk/progress";
 import {
-  APPETITE, DASHES, DASH_READS, activeAsk, asksOf, foundAsk, lineChecks, lineKey, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
+  APPETITE, DASH_READS, activeAsk, asksOf, foundAsk, lineChecks, lineKey, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
   type Bar, type DashDef, type Part, type Row,
 } from "@/lib/desk/dash";
-import { Heatmap, Panel, PickMark, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
+import { EFFECTS, GAUGES, effectOf, gaugesOf, type Gauge } from "@/lib/desk/dash-effects";
+import { Heatmap, Panel, fill, PickMark, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
 import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
+import { StepChange } from "./step-change";
 import { press } from "./ui";
 
-const LIST = Object.values(DASHES);
-
 /**
- * The Dashboards tool: every dashboard in one window, listed beside the one being read (owner, 29 Dec 2026: one place,
- * not a second tab in seven tools). A closed one stays in the list with a lock, so the learner sees what is coming.
- * `id` "*": the dashboard the step in hand asks about; with no question open, the management summary once it is open, else the first dashboard that is, else the first to open.
+ * One dashboard in its window, under its own name and question (owner, 30 Dec 2026: each its own, opened from the
+ * header). `id`: the dashboard asked for.
  */
 export function DashWindow({ id, index, onClose, beside }: { id: string; index: number; onClose: () => void; /** A step's window is up: narrower, and it offers no way out of the step. */ beside?: boolean }) {
-  const { desk, progress, here, openTool, update } = useDesk();
+  const { desk, progress, here, update } = useDesk();
   const ask = activeAsk(desk, progress, here);
-  // Settled as the window opens: answering a question must not change the dashboard under the learner's cursor.
-  const [first] = useState(() => (ask && dashById(ask.dash)) ?? LIST.find((d) => dashOpen(progress, d)) ?? dashById("clauses")!);
-  const def = dashById(id) ?? first;
+  const def = dashById(id) ?? dashById("clauses")!;
   const pick = ask?.dash === def.id && here
     ? (mark: string) => update((p) => {
         const k = readKey(here.task, here.n);
@@ -38,56 +35,27 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
   // Beside whatever is already open (a register, a step), at the right edge; by itself, the usual place and width.
   const [shared] = useState(() => !!beside || !!document.querySelector(".float-win"));
   const [phone] = useState(() => window.innerWidth < 768);
-  const width = beside ? 460 : shared ? 780 : 1040;
+  const width = beside ? 460 : shared ? 780 : 960;
+  const effect = here && effectOf(here.task, here.n);
   return (
     <FloatWindow
-      title="Dashboards"
-      eyebrow="Counted from the tables you submit"
-      leading={<span className="grid h-7 w-7 place-items-center rounded bg-[#111827] text-white"><Icon name="chart" size={14} /></span>}
+      title={def.name}
+      eyebrow={def.asks}
+      leading={<span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#EEF0FF] text-[#4338CA]"><Icon name={def.icon} size={17} /></span>}
       onClose={onClose}
       index={shared && !phone ? 0 : index} // at the right edge it needs no cascade, and a lower start put it under the toolbar
       width={width}
       left={shared && !phone ? `calc(100vw / var(--app-zoom, 1) - var(--test-dock, 0px) - ${width + 24}px)` : undefined}
       tall={!phone}
     >
-      <div className="@container flex min-h-full flex-col bg-[#F7F8FA]">
-        <div className="flex-1 @2xl:grid @2xl:grid-cols-[208px_minmax(0,1fr)] print:!block">
-          <nav aria-label="Dashboards" data-guide="dash-list" className="hidden border-r border-[#E9ECF1] bg-white p-2 @2xl:block print:hidden">
-            <ul className="sticky top-2 grid gap-0.5">
-              {LIST.map((d) => {
-                const open = dashOpen(progress, d), on = d.id === def.id;
-                return (
-                  <li key={d.id}>
-                    <button type="button" aria-current={on || undefined} onClick={() => openTool(`dash|${d.id}`)} className={`flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13.5px] ${press} ${on ? "bg-[#EEF0FF] font-semibold text-[#4338CA]" : "text-[#3F4757] hover:bg-[#F3F4F7] hover:text-[#111827]"}`}>
-                      <Icon name={open ? "chart" : "lock"} size={14} className="mt-[3px] shrink-0" />
-                      <span className="min-w-0">
-                        {d.name}{ask?.dash === d.id && !on && <Dot />}
-                        {!open && <span className="block text-[12px] font-normal leading-snug text-[#5B6474]">Opens {dashWhen(d)}</span>}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          <label data-guide="dash-list" className="flex items-center gap-2 border-b border-[#E9ECF1] bg-white px-3 py-2 text-[13px] text-[#3F4757] @2xl:hidden print:hidden">
-            Show
-            <select value={def.id} onChange={(e) => openTool(`dash|${e.target.value}`)} className="focus-ring h-9 min-w-0 flex-1 rounded-[10px] border border-[#DDE1E8] bg-white px-2 text-[14px] font-semibold text-[#111827]">
-              {LIST.map((d) => <option key={d.id} value={d.id}>{d.name}{dashOpen(progress, d) ? (ask?.dash === d.id && d.id !== def.id ? " (your step's next question)" : "") : " (locked)"}</option>)}
-            </select>
-          </label>
-          <div className="min-w-0">
-            <AskBar def={def} onClose={onClose} />
-            <PickMark.Provider value={pick}><div data-dash-print><Dashboard key={def.id} def={def} beside={beside} /></div></PickMark.Provider>
-          </div>
-        </div>
+      <div data-dash-win={def.id} className="@container min-h-full bg-[#F7F8FA]">
+        <AskBar def={def} onClose={onClose} />
+        {effect && here && GAUGES[effect.gauge].dash === def.id && dashOpen(progress, def) && <div className="px-3 pt-3 @md:px-4 @md:pt-4 print:hidden"><StepChange key={`${here.task}-${here.n}`} task={here.task} n={here.n} where="dash" /></div>}
+        <PickMark.Provider value={pick}><div data-dash-print><Dashboard key={def.id} def={def} beside={beside} /></div></PickMark.Provider>
       </div>
     </FloatWindow>
   );
 }
-
-/** The toolbar's orange dot, on the dashboard the step's next question is about. */
-const Dot = () => <span role="img" aria-label="Your step's next question is here" className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />;
 
 /** The step's question, over the dashboard that answers it: the step's own panel may be under this window. */
 function AskBar({ def, onClose }: { def: DashDef; onClose: () => void }) {
@@ -126,7 +94,7 @@ export function DashReadWork({ task, n, readOnly }: { task: string; n: number; r
   return (
     <section data-guide="dash-read" aria-label="Read the dashboard first" className="mt-3 grid gap-2">
       <h4 className="text-[14.5px] font-semibold text-[#111827]">Read the dashboard first</h4>
-      <p className="text-[13.5px] leading-snug text-[#3F4757]">{read.lead}{next ? " Open Dashboards from the toolbar, where the orange dot marks it, and answer there." : ""}</p>
+      <p className="text-[13.5px] leading-snug text-[#3F4757]">{read.lead}{next ? " Open the dashboard from the top of the page, where the orange dot marks it, and answer there." : ""}</p>
       <ol data-guide="dash-found" className="grid gap-2">
         {asks.map((a, i) => {
           const done = found.includes(a), on = a === next;
@@ -195,15 +163,54 @@ function Dashboard({ def, beside }: { def: DashDef; beside?: boolean }) {
   const View = VIEWS[def.id];
   return (
     <div className="@container grid gap-3 p-3 text-[13.5px] @md:p-4 print:p-0">
-      {def.id !== "summary" && <h2 className="text-[17px] font-semibold leading-tight text-[#111827]">{def.name}</h2>}
       <View />
       <FilledFrom def={def} beside={beside} />
-      <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from the tables you have submitted. Where a check corrected a row, the corrected value counts. Looking at a dashboard is not scored.</p>
+      <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from your own tables as you fill them in. Once a check corrects a row, the corrected value counts. Looking at a dashboard is not scored.</p>
     </div>
   );
 }
 
-const VIEWS: Record<DashDef["id"], () => React.ReactNode> = { risk: RiskDash, controls: ControlsDash, clauses: ClausesDash, suppliers: SuppliersDash, findings: FindingsDash, measures: MeasuresDash, summary: Summary };
+const VIEWS: Record<DashDef["id"], () => React.ReactNode> = { risk: RiskDash, controls: ControlsDash, clauses: ClausesDash, suppliers: SuppliersDash, findings: FindingsDash, measures: MeasuresDash, summary: Summary, access: AccessDash,
+  policies: () => <GaugeDash dash="policies" />, people: () => <GaugeDash dash="people" />, resilience: () => <GaugeDash dash="resilience" />, obligations: () => <GaugeDash dash="obligations" />, audit: () => <GaugeDash dash="audit" />,
+};
+
+/** The tasks that fill a gauge, as a learner meets them. */
+const filledBy = (g: Gauge) => [...new Set(Object.entries(EFFECTS).filter(([, e]) => GAUGES[e.gauge] === g).map(([k]) => k.split("-")[0]))].join(", ");
+/** One gauge as a panel of its dashboard: a bar, or, where it counts a single thing, its state in words. */
+function GaugePanel({ g }: { g: Gauge }) {
+  const { desk, progress } = useDesk();
+  const parts = useMemo(() => g.parts(desk, progress), [g, desk, progress]);
+  const none = parts.every((p) => p.tone === "todo");
+  return (
+    <Panel title={g.title} note={`${g.note}${none ? ` You fill this in during ${filledBy(g)}.` : ""}`}>
+      {total(parts) === 1
+        ? <p className="flex items-center gap-2 text-[15px] font-semibold text-[#111827]"><span aria-hidden className="h-3 w-3 shrink-0 rounded-[3px]" style={fill(parts[0].tone)} />{parts[0].name}</p>
+        : <Split title={g.title} parts={parts} unit={g.unit} hint={false} />}
+    </Panel>
+  );
+}
+const Gauges = ({ dash }: { dash: DashDef["id"] }) => <>{gaugesOf(dash).map((g) => <GaugePanel key={g.title} g={g} />)}</>;
+/** A dashboard made of gauges: what needs attention first, then each gauge. */
+function GaugeDash({ dash, children }: { dash: DashDef["id"]; children?: React.ReactNode }) {
+  const { desk, progress } = useDesk();
+  const act = useMemo(() => gaugesOf(dash).flatMap((g) => g.parts(desk, progress).filter((p) => p.tone === "bad" || p.tone === "warn" || p.tone === "crit").map((p) => ({ p, g }))), [dash, desk, progress]);
+  return (
+    <>
+      {act.length > 0 && <Tiles>{act.map(({ p, g }) => <Tile key={g.title + p.name} n={p.rows.length} label={p.name} tone={p.tone} sub={g.title} />)}</Tiles>}
+      <Gauges dash={dash} />
+      {children}
+    </>
+  );
+}
+/** The same twelve lines by system: which system to put right first. */
+function AccessDash() {
+  const { desk, progress } = useDesk();
+  const bars = useMemo(() => {
+    const parts = GAUGES.access.parts(desk, progress), name = (r: Row) => r.id.split("(")[0].trim();
+    return [...new Set(parts.flatMap((p) => p.rows.map(name)))].sort().map((s): Bar => ({ label: s, parts: parts.map((p) => ({ ...p, rows: p.rows.filter((r) => name(r) === s) })).filter((p) => p.rows.length) }));
+  }, [desk, progress]);
+  return <GaugeDash dash="access"><Panel title="System by system" note="Four roles are checked on each system."><Stack title="Access by system" bars={bars} unit={["role", "roles"]} /></Panel></GaugeDash>;
+}
 const count = (parts: Part[], name: string) => parts.find((p) => p.name === name)?.rows.length ?? 0;
 const sumOf = (bars: Bar[]) => bars.reduce((n, b) => n + total(b.parts), 0);
 /** A sentence that starts with a count reads as one: "9 high and 2 low." */
@@ -227,7 +234,7 @@ function RiskDash() {
   return (
     <>
       <Tiles>
-        <Tile n={before.length} label="Risks in the register" sub={mine ? "3 of them written by you" : "Yours join after you submit T4.2"} />
+        <Tile n={before.length} label="Risks in the register" sub={mine ? `${before.filter((r) => r.mine).length} of them written by you` : "Yours join as you score them in T4.2"} />
         <Tile n={`${out(before)} to ${out(after)}`} label="Above the appetite" sub={`Before and after treatment; the appetite is ${APPETITE}`} />
         <Tile n={count(bars[1].parts, "Critical") + count(bars[1].parts, "High")} label="Still High or Critical" sub="After treatment" tone="bad" />
       </Tiles>
@@ -247,6 +254,7 @@ function RiskDash() {
       <Panel title="What treatment changes" note="The same risks, scored before and after their treatment plans.">
         <Stack title="Risks by rating" bars={bars} unit={["risk", "risks"]} />
       </Panel>
+      <Gauges dash="risk" />
     </>
   );
 }
@@ -271,9 +279,9 @@ function ControlsDash() {
         <Tile n={n("Implemented")} label="Implemented" tone="good" />
         <Tile n={n("Partially implemented")} label="Partially implemented" tone="warn" />
         <Tile n={n("Not implemented")} label="Not implemented" tone="bad" />
-        <Tile n={cs.length - rated} label="Not reached yet" tone="none" sub={rated === cs.length ? "You have rated all 93" : `You have rated ${rated} of ${cs.length}`} />
+        <Tile n={cs.length - rated} label="Not reached yet" tone="todo" sub={rated === cs.length ? "You have rated all 93" : `You have rated ${rated} of ${cs.length}`} />
       </Tiles>
-      <Panel title="Controls by theme" note={`The ${cs.length} controls of Annex A, in its four themes. Each sprint you submit adds its controls.`}>
+      <Panel title="Controls by theme" note={`The ${cs.length} controls of Annex A, in its four themes. Each sprint adds its controls as you rate them.`}>
         <Stack title="Controls by theme and status" bars={bars} unit={["control", "controls"]} />
       </Panel>
       <Panel title="Maturity, sprint by sprint" note="The level you recorded for each control. Level 1 is the least mature.">
@@ -287,15 +295,17 @@ function ControlsDash() {
         {ev.without.length > 0 && !none && <button type="button" onClick={() => setNone(true)} className={`rounded-[10px] border border-[#C7CBF5] bg-[#F7F8FF] px-3 py-1.5 text-[13px] font-semibold text-[#4338CA] hover:bg-[#EEF0FF] ${press}`}>List the controls without evidence</button>}
         {none && <RowList title={`${ev.without.length} without evidence`} rows={ev.without} onClear={() => setNone(false)} />}
       </Panel>
+      <Gauges dash="controls" />
     </>
   );
 }
 
 function useClauses() {
   const { desk, progress } = useDesk();
-  return useMemo(() => { const c = clauseBars(desk, progress); return { ...c, all: group(c.status.flatMap((b) => b.parts.flatMap((p) => p.rows)), ["Fully met", "Partially met", "Not met"]) }; }, [desk, progress]);
+  return useMemo(() => { const c = clauseBars(desk, progress); return { ...c, all: group(c.status.flatMap((b) => b.parts.flatMap((p) => p.rows)), ["Fully met", "Partially met", "Not met", "Not filled in yet"]) }; }, [desk, progress]);
 }
 function ClausesDash() {
+  const { desk, progress } = useDesk();
   const { status, level, all } = useClauses();
   return (
     <>
@@ -303,9 +313,11 @@ function ClausesDash() {
         <Tile n={count(all, "Fully met")} label="Fully met" tone="good" />
         <Tile n={count(all, "Partially met")} label="Partially met" tone="warn" />
         <Tile n={count(all, "Not met")} label="Not met" tone="bad" />
+        {count(all, "Not filled in yet") > 0 && <Tile n={count(all, "Not filled in yet")} label="Not filled in yet" tone="todo" />}
       </Tiles>
-      <Panel title="Requirements by clause" note={`${total(all)} requirements of clauses 4 to 10, as you found them in Week 2.`}><Stack title="Requirements by clause and status" bars={status} unit={["requirement", "requirements"]} /></Panel>
-      <Panel title="Maturity" note={line(level)}><Split title="All clauses" parts={level} unit={["requirement", "requirements"]} /></Panel>
+      <Panel title="Requirements by clause" note={`${total(all)} requirements of clauses 4 to 10, as you find them in Week 2.`}><Stack title="Requirements by clause and status" bars={status} unit={["requirement", "requirements"]} /></Panel>
+      <Panel title="Maturity" note={level.length ? line(level) : undefined}><Split title="All clauses" parts={level.length ? level : GAUGES["clause-level"].parts(desk, progress)} unit={["requirement", "requirements"]} /></Panel>
+      <Gauges dash="clauses" />
     </>
   );
 }
@@ -316,8 +328,9 @@ function SuppliersDash() {
   const missing = bars.map((b) => ({ s: b.label, n: count(b.parts, "Missing") + count(b.parts, "Falls short") }));
   return (
     <>
-      <Tiles>{missing.map((m) => <Tile key={m.s} n={m.n} label={`${m.s}: clauses to fix`} sub="Falls short or missing" />)}</Tiles>
-      <Panel title="Contract clauses by supplier" note="Eight clauses are checked in each contract. Falls short means the clause is there but does not ask for enough."><Stack title="Contract clauses by supplier" bars={bars} unit={["clause", "clauses"]} /></Panel>
+      {bars.length > 0 && <Tiles>{missing.map((m) => <Tile key={m.s} n={m.n} label={`${m.s}: clauses to fix`} sub="Falls short or missing" />)}</Tiles>}
+      {!bars.length ? <GaugePanel g={GAUGES["supplier-clauses"]} /> : <Panel title="Contract clauses by supplier" note="Eight clauses are checked in each contract. Falls short means the clause is there but does not ask for enough."><Stack title="Contract clauses by supplier" bars={bars} unit={["clause", "clauses"]} /></Panel>}
+      <Gauges dash="suppliers" />
     </>
   );
 }
@@ -329,6 +342,7 @@ function FindingsDash() {
     <>
       <Panel title="What your tests and reviews found" note={`${sumOf(bars)} results so far. Green passed; amber and red need work. NC is a nonconformity, OFI an opportunity for improvement.`}><Stack title="Results by test" bars={bars} unit={["result", "results"]} /></Panel>
       <Actions />
+      <Gauges dash="findings" />
     </>
   );
 }
@@ -339,7 +353,7 @@ function Actions({ hint }: { hint?: boolean }) {
   const [who, setWho] = useState("");
   const owners = [...new Set(all.flatMap((p) => p.rows.map((r) => r.meta!)))].filter(Boolean).sort();
   const parts = all.map((p) => ({ ...p, rows: p.rows.filter((r) => !who || r.meta === who) })).filter((p) => p.rows.length);
-  if (!all.length) return <Panel title="Actions" note="Where each corrective action stands. Fills after you submit T12.1."><span /></Panel>;
+  if (!all.length) return <GaugePanel g={GAUGES.actions} />;
   return (
     <Panel
       title="Actions"
@@ -363,10 +377,12 @@ function MeasuresDash() {
   const { desk, progress } = useDesk();
   const ms = useMemo(() => measures(desk, progress), [desk, progress]);
   const by = group(ms.map((m): Row => ({ id: m.control, title: m.name, status: m.status, tone: toneOf(m.status) })), ["Green", "Amber", "Red"]);
+  if (!ms.length) return <><GaugePanel g={GAUGES["measure-status"]} /><Gauges dash="measures" /></>;
   return (
     <>
       <Tiles>{["Green", "Amber", "Red"].map((s) => <Tile key={s} n={count(by, s)} label={s} tone={toneOf(s)} sub={{ Green: "At or above target", Amber: "Between threshold and target", Red: "Below the threshold" }[s]} />)}</Tiles>
       <Panel title="Your five measures against their targets" note="Values at 30 November 2026, from your measure cards."><MeasureList todo /></Panel>
+      <Gauges dash="measures" />
     </>
   );
 }
@@ -403,7 +419,7 @@ function Summary() {
         <Tile n={out(after)} label="Risks still above the appetite" sub={`of ${after.length}, after treatment`} />
         <Tile n={n("Implemented")} label="Controls implemented" sub={`of ${cs.length}`} />
         <Tile n={count(all, "Fully met")} label="Clause requirements fully met" sub={`of ${total(all)}`} />
-        <Tile n={acts.length ? (overdue?.rows.length ?? 0) : "Not yet"} label="Actions overdue" sub={acts.length ? `of ${total(acts)}` : "Counted after you submit T12.1"} />
+        <Tile n={acts.length ? (overdue?.rows.length ?? 0) : "Not yet"} label="Actions overdue" sub={acts.length ? `of ${total(acts)}` : "Counted once you work on T12.1"} />
       </Tiles>
       <div className="gap-3 @3xl:columns-2 print:columns-2 [&>*:not(:last-child)]:mb-3">
         <Panel title="Risks" note={`After treatment: ${line(riskBars[1].parts)}`}><Stack title="Risks by rating" bars={riskBars} unit={["risk", "risks"]} /></Panel>

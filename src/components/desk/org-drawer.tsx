@@ -218,7 +218,7 @@ function Legal({ org }: { org: OrgFull }) {
 }
 
 /** An ⓘ per organisation in the app header, on every page; each opens that organisation's box. */
-export function OrgInfoButton() {
+export function OrgInfoButton({ tight }: { /** On a phone's desk header, the ⓘ gives its room to the Dashboards button. */ tight?: boolean }) {
   const desk = useDesk();
   const [open, setOpen] = useState<Record<Key, boolean>>({ A: false, B: false });
   if (!desk) return null;
@@ -233,14 +233,14 @@ export function OrgInfoButton() {
             aria-expanded={open[k]}
             aria-label={`About Org ${k}, ${desk.orgs[k].name}`}
             title={`Org ${k}: ${desk.orgs[k].name}`}
-            className={`group flex h-11 sm:h-9 items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-[12.5px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] ${press} ${open[k] ? "ring-2" : ""}`}
+            className={`group flex h-11 sm:h-9 items-center gap-2 rounded-full border py-1 pl-1 ${tight ? "pr-2.5 max-sm:pr-1" : "pr-2.5"} text-[12.5px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] ${press} ${open[k] ? "ring-2" : ""}`}
             // The organisation's colour: its ring always, its tint once its window is open.
             style={{ borderColor: orgCss(k).ring, background: open[k] ? orgCss(k).tint : "var(--card, #fff)", color: orgCss(k).text, ["--tw-ring-color" as string]: `var(--org-${k.toLowerCase()}-ring, ${ORG_TONE[k].ring}99)` }}
           >
             <OrgLogo org={logoFor(desk.orgs[k].name)} orgKey={k} className="h-7 w-7" iconSize={24} />
             <span className="hidden xl:inline">{desk.orgs[k].short}</span>
             <span className="hidden whitespace-nowrap sm:inline xl:hidden">Org {k}</span>
-            <Icon name="info" size={14} className={open[k] ? "" : "opacity-60 group-hover:opacity-100"} />
+            <Icon name="info" size={14} className={`${open[k] ? "" : "opacity-60 group-hover:opacity-100"} ${tight ? "max-sm:hidden" : ""}`} />
           </button>
         ))}
       </div>

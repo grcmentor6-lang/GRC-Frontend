@@ -1,9 +1,10 @@
-// The dashboards (dash.ts): closed until their task is handed in, silent about any task that is not, and complete once
-// it is. The learner here picks from each column's own list, so this needs no answer key and reads none.
+// The dashboards (dash.ts, dash-effects.ts): they count the learner's own cells and nothing else, name no row of a task
+// still open, and each step moves only its own gauge. The learner here picks from each column's own list, so this needs no answer key and reads none.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DASHES, DASH_READS, activeAsk, lineChecks, lineKey, lineOk, readKey, RATINGS, WAITING, actions, clauseBars, controls, controlBars, dashById, dashOpen, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
+import { EFFECTS, EMPTY, GAUGES, asOf, stepEffect } from "./dash-effects";
 import type { Desk } from "./model";
 import type { Progress } from "./progress";
 import { REGISTERS, regKey } from "./registers";
@@ -33,26 +34,62 @@ const all = (submitted: string[]): Progress => {
 const cs0 = () => controls(desk, all(desk.order));
 const sum = (bs: Bar[]) => bs.reduce((n, b) => n + total(b.parts), 0);
 
-// Nothing handed in: every dashboard is closed, and no register the learner has filled is counted.
-const none = all([]);
-for (const d of Object.values(DASHES)) assert.equal(dashOpen(none, d), false, `${d.id} is closed at the start`);
-assert.equal(sum(maturityBars(controls(desk, none))) + sum(clauseBars(desk, none).status) + sum(supplierBars(desk, none)) + sum(findingBars(desk, none)) + total(actions(desk, none)) + measures(desk, none).length, 0, "no counts before a hand-in");
-assert.ok(controls(desk, none).every((c) => c.status === WAITING && c.level === WAITING && !c.evidence), "no control status before its sprint is handed in");
-assert.ok(risks(desk, none).every((r) => !r.mine), "the learner's own risks wait for T4.2");
+// Nothing written yet: every count is empty, and the two dashboards that would answer a step are closed.
+const blank = { done: {}, picks: {}, answers: {}, submitted: {}, msgs: {}, acks: {}, grids: {}, logs: {}, decisions: {}, rowChecks: {}, guides: {} } as unknown as Progress;
+assert.deepEqual(Object.values(DASHES).filter((d) => !dashOpen(blank, d)).map((d) => d.id), ["summary", "risk"]);
+assert.equal(sum(supplierBars(desk, blank)) + total(actions(desk, blank)) + measures(desk, blank).length, 0, "no counts before any work");
+// Rows given as worked examples of the office's own work are counted from the start; nothing else is.
+const GIVEN: Record<string, number> = { "clause-status": 2, "clause-level": 2, vulnerabilities: 1, settings: 1, "risk-before": 15, "risk-after": 15 };
+assert.equal(sum(findingBars(desk, blank)), 0);
+assert.ok(controls(desk, blank).every((c) => c.status === WAITING && c.level === WAITING && !c.evidence), "no control status before it is given");
+assert.ok(risks(desk, blank).every((r) => !r.mine), "the learner's own risks wait for their scores");
+for (const [k, g] of Object.entries(GAUGES)) {
+  const ps = g.parts(desk, blank);
+  assert.equal(total(ps.filter((x) => x.tone !== "todo")), GIVEN[k] ?? 0, `${k}: ${say(ps)} before any work`);
+}
 
-// Each task, handed in by itself, fills its own part and nobody else's.
+// Work not handed in is counted, and never named: the names are what a later step may ask for.
+const none = all([]);
+for (const [k, g] of Object.entries(GAUGES)) for (const x of g.parts(desk, none)) for (const r of x.rows) assert.ok(r.held || /^risk-(before|after)$/.test(k), `${k}: ${r.id} is named before its task is handed in`);
+for (const b of [...controlBars(controls(desk, none)), ...clauseBars(desk, none).status, ...supplierBars(desk, none), ...findingBars(desk, none)]) for (const x of b.parts) for (const r of x.rows) assert.ok(r.held, `${b.label}: ${r.id} is named too early`);
+
+// Each task fills its own part and nobody else's.
 for (const id of desk.order) {
   const p = all([id]);
+  p.grids = Object.fromEntries(Object.entries(p.grids!).filter(([k]) => k.startsWith(`${id}|`)));
   assert.ok(controls(desk, p).every((c) => c.status === WAITING || c.task === id), `${id}: only its own controls are counted`);
   for (const b of findingBars(desk, p)) assert.equal(!!b.waits, b.sub !== id, `${id}: ${b.label} waits for ${b.sub}`);
   assert.equal(actions(desk, p).length > 0, id === "T12.1", `${id}: the tracker`);
-  assert.equal(measures(desk, p).length > 0, id === "T11.1", `${id}: the measures`);
 }
+
+// Before and after (dash-effects.ts), for a learner who has done everything: the hardest case, since all the answers exist.
+assert.equal(Object.keys(EFFECTS).length, 99);
+{
+  const p = all(desk.order);
+  for (const [k, e] of Object.entries(EFFECTS)) {
+    const [t, n] = k.split("-"), s = desk.tasks[t]?.steps[Number(n) - 1];
+    assert.ok(s, `${k}: a real step`);
+    assert.ok(!/[—§]/.test(e.why), `${k}: plain punctuation`);
+    const x = stepEffect(desk, p, t, Number(n))!, count = (ps: typeof x.before) => total(ps);
+    assert.equal(count(x.before), count(x.after), `${k}: both bars are the same set`);
+    // What the step itself writes is never in its "before": taking the step's own cells away changes nothing there.
+    const b = asOf(desk, p, t, Number(n), false), a = asOf(desk, b, t, Number(n), false);
+    assert.deepEqual(GAUGES[e.gauge].parts(desk, b), GAUGES[e.gauge].parts(desk, a), `${k}: before is before`);
+    // Nor is any later task's work in its "after".
+    const later = desk.order.slice(desk.order.indexOf(t) + 1), after = asOf(desk, p, t, Number(n), true);
+    assert.ok(!Object.keys(after.grids!).some((g) => later.includes(g.split("|")[0])), `${k}: after holds no later work`);
+  }
+  // A step not yet started: its after says exactly what its before says.
+  const at = asOf(desk, p, "T4.1", 5, false), x = stepEffect(desk, at, "T4.1", 5)!;
+  assert.deepEqual(x.before, x.after);
+  assert.ok(x.changes.every((c) => c.before === c.after) && x.changes.some((c) => c.name === WAITING));
+}
+assert.ok(EMPTY);
+
 // The steps the charts could answer: the bands are asked in T4.1, the statuses in T12.1.
 assert.equal(DASHES["risk|Score Risk"].after, "T4.1");
 const before = desk.order.slice(0, desk.order.indexOf("T12.1"));
 assert.equal(dashOpen(all(before), DASHES["risk|Mitigation Tracker"]), false, "the summary waits for T12.1");
-assert.equal(total(actions(desk, all(before))), 0);
 
 // A step reads a dashboard only once it is open by then, and never the step that asks what it would show.
 for (const [at, read] of Object.entries(DASH_READS)) {
@@ -93,8 +130,9 @@ for (const k of ["T11.1-4", "T12.1-1", "T12.1-3", "T12.1-4"]) assert.equal(DASH_
 for (const d of Object.values(DASHES)) assert.ok(d.from.length && d.from.every((t) => desk.tasks[t]), `${d.id}: its tasks`);
 assert.equal(new Set(dashById("controls")!.from).size, new Set(cs0().map((c) => c.task)).size, "every sprint fills the controls dashboard");
 
-// Everything handed in: nothing is lost.
+// Everything handed in: nothing is lost, and a step's gauge and the dashboard's own chart count the same rows.
 const p = all(desk.order), cs = controls(desk, p);
+for (const [i, k] of (["walkthrough", "vulnerabilities", "settings", "changes", "review-class"] as const).entries()) assert.equal(total(GAUGES[k].parts(desk, p)), total(findingBars(desk, p)[i].parts), `${k}: the gauge and the chart agree`);
 assert.equal(cs.length, 93);
 assert.equal(new Set(cs.map((c) => c.id)).size, 93, "each control once");
 assert.deepEqual(controlBars(cs).map((b) => total(b.parts)), [37, 8, 14, 34]);
@@ -118,5 +156,5 @@ assert.equal(say([]), "none");
 
 // No answer key is read: the module takes the desk, the progress and the registers, and nothing else.
 const src = readFileSync(join(import.meta.dirname, "dash.ts"), "utf8");
-assert.deepEqual([...src.matchAll(/from "(.+?)"/g)].map((m) => m[1]).sort(), ["./model", "./names", "./progress", "./registers"]);
+assert.deepEqual([...src.matchAll(/from "(.+?)"/g)].map((m) => m[1]).sort(), ["./model", "./names", "./progress", "./registers", "@/components/ui/icon"]);
 console.log("dash ok");

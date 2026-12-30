@@ -10,7 +10,7 @@ import { press } from "./ui";
  * has the same numbers as a table; a line under it reads out the mark being pointed at or focused, since a floating tip
  * would be cut off by the window it sits in. Where rows may be listed, a mark is a button that lists them.
  */
-const fill = (t: Tone) => ({ background: `var(--dv-${t})`, color: `var(--dv-${t}-ink)` });
+export const fill = (t: Tone) => ({ background: `var(--dv-${t})`, color: `var(--dv-${t}-ink)`, ...(t === "todo" && { border: "1.5px dashed var(--dv-todo-line)" }) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function Panel({ title, note, children, right }: { title: string; note?: ReactNode; children: ReactNode; right?: ReactNode }) {
@@ -55,8 +55,9 @@ function Legend({ parts }: { parts: { name: string; tone: Tone }[] }) {
   );
 }
 
-/** The rows behind a mark. */
-export function RowList({ title, rows, onClear }: { title: string; rows: Row[]; onClear?: () => void }) {
+/** The rows behind a mark. A row of a task still open is counted but not named: its name would answer the task (dash.ts `held`). */
+export function RowList({ title, rows: all, onClear }: { title: string; rows: Row[]; onClear?: () => void }) {
+  const rows = all.filter((r) => !r.held), held = all.filter((r) => r.held), tasks = [...new Set(held.map((r) => r.held))].sort().join(", ");
   return (
     <div className="desk-pop mt-3 overflow-hidden rounded-[10px] border border-[#DDE1E8] print:hidden" style={{ transformOrigin: "top" }}>
       <div className="flex items-center justify-between gap-3 border-b border-[#E9ECF1] bg-[#F7F8FA] px-3 py-2">
@@ -73,6 +74,7 @@ export function RowList({ title, rows, onClear }: { title: string; rows: Row[]; 
             </span>
           </li>
         ))}
+        {held.length > 0 && <li className="px-3 py-2 text-[13px] leading-snug text-[#5B6474]">{held.length} {rows.length > 0 && "more "}from {tasks}, named here once you submit {tasks.includes(",") ? "each task" : "it"}.</li>}
       </ul>
     </div>
   );
@@ -115,7 +117,7 @@ export function Stack({ title, bars, unit, list = true, hint = true }: { title: 
           <div key={b.label} className="grid min-w-0 gap-1 @lg:col-span-2 @lg:grid-cols-subgrid @lg:items-center">
             <p className="min-w-0 text-[13px] leading-snug text-[#111827]"><span className="font-semibold">{b.label}</span>{b.sub && <span className="text-[#5B6474] @lg:block @lg:text-[12px]"><span className="@lg:hidden"> · </span>{b.sub}</span>}</p>
             {b.waits ? (
-              <p className="rounded-[4px] border border-dashed border-[#C9CED8] px-2 py-[3px] text-[12.5px] text-[#5B6474]">Fills after you submit {b.waits}</p>
+              <p className="rounded-[4px] border border-dashed border-[#C9CED8] px-2 py-[3px] text-[12.5px] text-[#5B6474]">Fills as you work on {b.waits}</p>
             ) : (
               <div className="flex h-6 gap-[2px]" style={{ width: `${Math.max(8, (total(b.parts) / max) * 100)}%` }}>
                 {b.parts.map((p, i) => {
@@ -136,11 +138,11 @@ export function Stack({ title, bars, unit, list = true, hint = true }: { title: 
       </div>
       <p aria-hidden className="mt-2.5 min-h-[19px] text-[12.5px] text-[#5B6474] print:hidden">{at ?? (list && hint ? "Select part of a bar to list what is in it." : "")}</p>
       {picked && sel && <RowList title={`${sel.b}: ${say([picked])}`} rows={picked.rows} onClear={() => setSel(null)} />}
-      <AsTable cap={title} cols={["", ...legend.map((p) => p.name), "Total"]} rows={bars.map((b) => [b.label, ...(b.waits ? legend.map(() => "–") : legend.map((l) => total(b.parts.filter((p) => p.tone === l.tone)))), b.waits ? `after ${b.waits}` : plural(total(b.parts), ...unit)])} />
+      <AsTable cap={title} cols={["", ...legend.map((p) => p.name), "Total"]} rows={bars.map((b) => [b.label, ...(b.waits ? legend.map(() => "–") : legend.map((l) => total(b.parts.filter((p) => p.tone === l.tone)))), b.waits ? `in ${b.waits}` : plural(total(b.parts), ...unit)])} />
     </div>
   );
 }
-const ORDER: Tone[] = ["good", "l1", "l2", "l3", "l4", "warn", "bad", "crit", "none"];
+const ORDER: Tone[] = ["good", "l1", "l2", "l3", "l4", "warn", "bad", "crit", "none", "todo"];
 
 /** One bar on its own, for a split of a single total. */
 export const Split = ({ title, parts, unit, hint }: { title: string; parts: Part[]; unit: [string, string]; hint?: boolean }) => <Stack title={title} bars={[{ label: title, parts }]} unit={unit} hint={hint} />;

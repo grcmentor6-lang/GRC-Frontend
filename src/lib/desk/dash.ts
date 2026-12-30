@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/ui/icon";
 import type { Desk } from "./model";
 import { localizable } from "./names";
 import { stepKey, type Progress } from "./progress";
@@ -6,41 +7,64 @@ import { REGISTERS, SPRINTS, band, kpiBounds, standing } from "./registers";
 /**
  * The desk's dashboards: a learner's own register rows, counted (docs/CHARTS_AND_TABLES_PLAN.md).
  *
- * One rule keeps answers safe: **a table is counted only once its task is handed in**. A chart drawn earlier could
- * answer a step (T4.1 step 1 asks which scores are Low to Critical; T12.1 step 1 asks each action's status), so a
- * dashboard opens at `after`, and every other table inside it waits for its own task. Values are read through
- * `standing`, as every later task reads them: where a check corrected a row, the corrected value counts. That value
- * is already on the learner's screen; no key is read here.
+ * What keeps answers safe (30 Dec 2026, when a step began to show its dashboard before and after): **only what the
+ * learner has put in a cell is counted**, and an empty cell is counted as empty. A row's name waits for its task's
+ * hand-in (`held`): the counts move at once, but a list of names could answer a later step (T8.1 step 10 asks for the
+ * one control without evidence). A dashboard that works a value out for itself (the risk ratings, the summary) opens at
+ * `after`. Values are read through `standing`, as every later task reads them: where a check corrected a row, the
+ * corrected value counts. That value is already on the learner's screen; no key is read here.
  */
-export type Tone = "good" | "warn" | "bad" | "crit" | "none" | "l1" | "l2" | "l3" | "l4";
-export interface Row { id: string; title: string; status: string; tone: Tone; meta?: string; mine?: boolean }
+export type Tone = "good" | "warn" | "bad" | "crit" | "none" | "todo" | "l1" | "l2" | "l3" | "l4";
+/** `held`: the task, still open, whose table the row is in: counted, not named. */
+export interface Row { id: string; title: string; status: string; tone: Tone; meta?: string; mine?: boolean; held?: string }
 export interface Part { name: string; tone: Tone; rows: Row[] }
 /** One stacked bar. `waits`: the task that fills it, while that task is not handed in. */
 export interface Bar { label: string; sub?: string; parts: Part[]; waits?: string }
 
-export interface DashDef { id: "risk" | "controls" | "clauses" | "suppliers" | "findings" | "measures" | "summary"; name: string; /** The task handed in, or the step ("T12.1-3") checked, that opens it. */ after: string; shows: string; /** The tasks whose tables it counts. */ from: string[] }
-/** Tool key → its dashboard, in the order the Dashboards tool lists them: the page for management first (owner, 29 Dec 2026). */
+export interface DashDef {
+  id: "summary" | "risk" | "controls" | "clauses" | "policies" | "people" | "access" | "suppliers" | "resilience" | "obligations" | "findings" | "measures" | "audit";
+  name: string;
+  /** Its name in the header, one word under its icon. */
+  short: string;
+  icon: IconName;
+  /** The question it answers for management: what makes it this dashboard and not another. */
+  asks: string;
+  /** The task handed in, or the step ("T12.1-3") checked, that opens it. None: open from the start, with every row still to fill counted as that. */
+  after?: string;
+  shows: string;
+  /** The tasks whose tables it counts. */
+  from: string[];
+}
+/** Tool key → the dashboard drawn from its tables, in the header's order: the page for management first (owner, 29 Dec 2026). */
 export const DASHES: Record<string, DashDef> = {
-  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", after: "T12.1-3", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
-  "risk|Score Risk": { id: "risk", name: "Risk dashboard", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
-  "frameworks|Map Control": { id: "controls", name: "Controls dashboard", after: "T3.2", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence", from: [...SPRINTS].sort((a, b) => a.n - b.n).map((s) => s.task) },
-  "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", after: "F2.2", shows: "clauses 4 to 10 by status and maturity level", from: ["F2.2"] },
-  "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", after: "T7.2", shows: "which contract clauses each supplier covers, falls short on or is missing", from: ["T7.2"] },
-  "testing|Test Plan": { id: "findings", name: "Findings dashboard", after: "T9.1", shows: "what your tests and reviews found, and where each action stands", from: ["T9.1", "T9.2", "T10.1", "T10.2", "T11.2", "T12.1"] },
-  "policies|New from Template": { id: "measures", name: "Measures dashboard", after: "T11.1", shows: "each of your five measures against its target", from: ["T11.1"] },
+  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", short: "Summary", icon: "gauge", asks: "How is the whole programme doing?", after: "T12.1-3", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
+  "risk|Score Risk": { id: "risk", name: "Risk dashboard", short: "Risk", icon: "alertTriangle", asks: "What could go wrong, and how bad would it be?", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
+  "frameworks|Map Control": { id: "controls", name: "Controls dashboard", short: "Controls", icon: "shield", asks: "Which protections really work?", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence", from: [...SPRINTS].sort((a, b) => a.n - b.n).map((s) => s.task) },
+  "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", short: "Clauses", icon: "layers", asks: "How far is the office from certification?", shows: "clauses 4 to 10 by status and maturity level", from: ["F2.2"] },
+  "policies|Review & Redline": { id: "policies", name: "Policies dashboard", short: "Policies", icon: "file", asks: "Are the rules written, and up to date?", shows: "what the security policy covers, and which topic policies are current, overdue or missing", from: ["T3.1", "T6.2"] },
+  "awareness|Content Templates": { id: "people", name: "People dashboard", short: "People", icon: "users", asks: "Who is responsible, and can they do it?", shows: "who owns each security process, who has proof of competence, and what staff are told", from: ["F2.1", "T3.2", "T6.1"] },
+  "access|Privilege Check": { id: "access", name: "Access dashboard", short: "Access", icon: "key", asks: "Who can reach more than their job needs?", shows: "each role's access against what its job needs, system by system", from: ["T7.1"] },
+  "vendors|Contract & DPA Check": { id: "suppliers", name: "Suppliers dashboard", short: "Suppliers", icon: "handshake", asks: "Which contracts leave the office exposed?", shows: "which contract clauses each supplier covers, falls short on or is missing", from: ["T7.2"] },
+  "testing|Restore Test Review": { id: "resilience", name: "Resilience dashboard", short: "Resilience", icon: "refresh", asks: "When something breaks, how fast is the office back?", shows: "the practice incident, the time limit for telling the regulator, and which services recover in time", from: ["T8.1", "T8.2"] },
+  "regwatch|Obligations Register": { id: "obligations", name: "Obligations dashboard", short: "Obligations", icon: "scale", asks: "What must the office do by law or contract?", shows: "the office's legal, regulatory and contract duties, and who answers for them", from: ["T8.2"] },
+  "testing|Test Plan": { id: "findings", name: "Findings dashboard", short: "Findings", icon: "search", asks: "What did the tests find, and is it fixed?", shows: "what your tests and reviews found, and where each action stands", from: ["T9.1", "T9.2", "T10.1", "T10.2", "T11.2", "T12.1"] },
+  "policies|New from Template": { id: "measures", name: "Measures dashboard", short: "Measures", icon: "target", asks: "Are the security targets being met?", shows: "each of your five measures against its target", from: ["T5.2", "T11.1", "T12.1"] },
+  "evidence|Audit Requests (PBC)": { id: "audit", name: "Audit dashboard", short: "Audit", icon: "clipboard", asks: "Is the office ready for the auditor?", shows: "the audit year, what management must review, and what the auditor has asked for", from: ["T11.2", "T12.1", "T12.2"] },
 };
 export const dashById = (id: string) => Object.values(DASHES).find((d) => d.id === id);
-export const dashOpen = (p: Progress, d: DashDef) => (d.after.includes("-") ? !!p.done[d.after] || !!p.submitted[d.after.split("-")[0]] : !!p.submitted[d.after]);
+export const dashOpen = (p: Progress, d: DashDef) => (!d.after ? true : d.after.includes("-") ? !!p.done[d.after] || !!p.submitted[d.after.split("-")[0]] : !!p.submitted[d.after]);
 /** "after you submit T4.1", in words. */
-export const dashWhen = (d: DashDef) => { const [t, n] = d.after.split("-"); return n ? `after you complete ${t} step ${n}` : `after you submit ${t}`; };
+export const dashWhen = (d: DashDef) => { const [t, n] = (d.after ?? "").split("-"); return n ? `after you complete ${t} step ${n}` : `after you submit ${t}`; };
 
 const TONE: Record<string, Tone> = {
   Implemented: "good", "Partially implemented": "warn", "Not implemented": "bad", "Not applicable": "none",
   "Fully met": "good", "Partially met": "warn", "Not met": "bad",
+  Found: "good", Current: "good", Available: "good", Met: "good",
   Covered: "good", "Falls short": "warn", Missing: "bad", "Not required": "none",
   "Good practice": "good", Gap: "bad", "Within SLA": "good", Breach: "bad", Compliant: "good", Drift: "bad", Pass: "good", Deviation: "bad",
   Conforming: "good", OFI: "none", "Minor NC": "warn", "Major NC": "bad", Closed: "good", Open: "warn", Overdue: "bad",
   Low: "good", Medium: "warn", High: "bad", Critical: "crit", Green: "good", Amber: "warn", Red: "bad",
+  "Not reached yet": "todo", "Not filled in yet": "todo",
   "Level 1": "l1", "Level 2": "l2", "Level 3": "l3", "Level 4": "l4",
 };
 export const toneOf = (status: string): Tone => TONE[status] ?? "none";
@@ -61,28 +85,30 @@ export function say(parts: Part[]): string {
   return xs.length < 2 ? (xs[0] ?? "none") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 }
 
-/** A register's rows once its task is handed in; [] before. `at` reads a cell as it stands. */
-function table(desk: Desk, p: Progress, key: string, own = false): { row: string[]; at: (ci: number) => string }[] {
+/** A register's rows. `at` reads a cell as it stands: the learner's own entry, or its corrected value once checked. */
+export function table(desk: Desk, p: Progress, key: string, own = false): { row: string[]; at: (ci: number) => string; held?: string }[] {
   const task = key.split(" ")[0], reg = REGISTERS[key];
-  if (!reg || !p.submitted[task]) return [];
-  return reg.rows.map((row, ri) => ({ row, at: (ci: number) => standing(reg, p, task, ri, ci).trim() })).filter((x) => !own || reg.mine(x.row, desk));
+  if (!reg) return [];
+  const held = p.submitted[task] ? undefined : task;
+  return reg.rows.map((row, ri) => ({ row, held, at: (ci: number) => standing(reg, p, task, ri, ci).trim() })).filter((x) => !own || reg.mine(x.row, desk));
 }
-/** Rows with a value in the status cell; an empty one (work saved before the column existed) is not counted. */
-const rowsOf = (xs: ReturnType<typeof table>, f: (x: ReturnType<typeof table>[number]) => Row) => xs.map(f).filter((r) => r.status);
+/** Rows with a value in the status cell; an empty one is not counted. */
+const rowsOf = (xs: ReturnType<typeof table>, f: (x: ReturnType<typeof table>[number]) => Row) => xs.map((x) => ({ ...f(x), held: x.held })).filter((r) => r.status);
 
 // ---- Risk
 export const APPETITE = 11; // rule R08: the office's LOW-criticality appetite
-export interface Risk { id: string; title: string; mine: boolean; before: [number, number]; after: [number, number]; plan: string }
+export interface Risk { id: string; title: string; mine: boolean; before: [number, number]; after: [number, number]; plan: string; held?: string }
 const score = (v: string): [number, number] => { const m = v.match(/^(\d) × (\d)/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
-export function risks(desk: Desk, p: Progress): Risk[] {
+/** `when`: the only scores the caller needs, so a risk scored before treatment and not yet after is counted there too. */
+export function risks(desk: Desk, p: Progress, when?: "before" | "after"): Risk[] {
   const given = (desk.tp["risk|Score Risk"]?.pl.r as string[][] | undefined) ?? [];
   const plan = new Map(table(desk, p, "T5.1", true).map((x) => [x.at(1), x.at(4)]));
   return [
     ...given.map((r) => ({ id: r[0], title: r[1], mine: false, before: [Number(r[2]), Number(r[3])] as [number, number], after: [Number(r[5]), Number(r[6])] as [number, number], plan: r[9] })),
-    ...table(desk, p, "T4.2 RR").map((x) => ({ id: x.at(0), title: x.at(2) || x.at(1), mine: true, before: score(x.at(3)), after: score(x.at(6)), plan: plan.get(x.at(0)) ?? "" })),
-  ].filter((r) => r.before[0] && r.after[0]);
+    ...table(desk, p, "T4.2 RR").map((x) => ({ id: x.at(0), title: x.at(2) || x.at(1), mine: true, held: x.held, before: score(x.at(3)), after: score(x.at(6)), plan: plan.get(x.at(0)) ?? "" })),
+  ].filter((r) => (when ? r[when][0] : r.before[0] && r.after[0]));
 }
-export const riskRow = (r: Risk, when: "before" | "after"): Row => { const s = r[when][0] * r[when][1]; const b = band(s); return { id: r.id, title: r.title, status: b, tone: toneOf(b), meta: `${r[when][0]} × ${r[when][1]} = ${s}`, mine: r.mine }; };
+export const riskRow = (r: Risk, when: "before" | "after"): Row => { const s = r[when][0] * r[when][1]; const b = band(s); return { id: r.id, title: r.title, status: b, tone: toneOf(b), meta: `${r[when][0]} × ${r[when][1]} = ${s}`, mine: r.mine, held: r.held }; };
 export const RATINGS = ["Low", "Medium", "High", "Critical"];
 
 // ---- Controls
@@ -90,17 +116,16 @@ export const STATUSES = ["Implemented", "Partially implemented", "Not implemente
 export const WAITING = "Not reached yet";
 const LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4"];
 export const THEMES: [string, string][] = [["A.5", "Organisational"], ["A.6", "People"], ["A.7", "Physical"], ["A.8", "Technological"]];
-export interface Control { id: string; title: string; status: string; level: string; evidence: string; sprint: string; task: string }
+export interface Control { id: string; title: string; status: string; level: string; evidence: string; sprint: string; task: string; held?: string }
 export function controls(desk: Desk, p: Progress): Control[] {
   return [...SPRINTS].sort((a, b) => a.n - b.n).flatMap((s) => {
     const reg = REGISTERS[`${s.task} CIT`];
     if (!reg) return [];
     const sprint = `Sprint ${s.label ?? s.n}`;
-    if (!p.submitted[s.task]) return reg.rows.filter((r) => reg.mine(r, desk)).map((r) => ({ id: r[1], title: r[2], status: WAITING, level: WAITING, evidence: "", sprint, task: s.task }));
-    return table(desk, p, `${s.task} CIT`, true).map((x) => ({ id: x.at(1), title: x.at(2), status: x.at(6).replace(/^Not applicable.*/, "Not applicable") || WAITING, level: x.at(7).match(/^Level \d/)?.[0] ?? (x.at(7) ? "Not applicable" : WAITING), evidence: x.at(8), sprint, task: s.task }));
+    return table(desk, p, `${s.task} CIT`, true).map((x) => ({ held: x.held, id: x.at(1), title: x.at(2), status: x.at(6).replace(/^Not applicable.*/, "Not applicable") || WAITING, level: x.at(7).match(/^Level \d/)?.[0] ?? (x.at(7) ? "Not applicable" : WAITING), evidence: x.at(8), sprint, task: s.task }));
   });
 }
-const controlRow = (c: Control): Row => ({ id: c.id, title: c.title, status: c.status, tone: toneOf(c.status), meta: `${c.sprint} · ${c.task}` });
+export const controlRow = (c: Control): Row => ({ id: c.id, title: c.title, status: c.status, tone: toneOf(c.status), meta: `${c.sprint} · ${c.task}`, held: c.held });
 export const controlBars = (cs: Control[]): Bar[] => THEMES.map(([k, name]) => { const xs = cs.filter((c) => c.id.startsWith(`${k}.`)); return { label: name, sub: `${k}, ${xs.length} controls`, parts: group(xs.map(controlRow), STATUSES) }; });
 export const maturityBars = (cs: Control[]): Bar[] =>
   [...new Set(cs.map((c) => c.sprint))].map((s) => {
@@ -115,7 +140,7 @@ export const evidenceSplit = (cs: Control[]) => { const xs = cs.filter((c) => c.
 export function clauseBars(desk: Desk, p: Progress): { status: Bar[]; level: Part[] } {
   const xs = table(desk, p, "F2.2");
   const row = (ci: number) => (x: (typeof xs)[number]): Row => { const v = ci === 4 ? x.at(4).slice(0, 7) : x.at(3); const [id, ...t] = x.at(0).split(" "); return { id, title: t.join(" "), status: v, tone: toneOf(v) }; };
-  const all = rowsOf(xs, row(3));
+  const all = xs.map((x) => { const r = row(3)(x); return { ...r, status: r.status || "Not filled in yet", tone: r.status ? r.tone : ("todo" as Tone), held: x.held }; });
   const names: Record<string, string> = { 4: "Context", 5: "Leadership", 6: "Planning", 7: "Support", 8: "Operation", 9: "Performance evaluation", 10: "Improvement" };
   return {
     status: Object.entries(names).map(([n, name]) => { const rs = all.filter((r) => r.id.split(".")[0] === n); return { label: name, sub: `Clause ${n}`, parts: group(rs, ["Fully met", "Partially met", "Not met"]) }; }).filter((b) => b.parts.length),
@@ -142,7 +167,9 @@ export const findingBars = (desk: Desk, p: Progress): Bar[] => FINDINGS.map(({ k
   const task = key.split(" ")[0];
   // T10.2's last row is the conclusion on the whole sample, not a change; T11.2's worked card is the other organisation's.
   const xs = rowsOf(table(desk, p, key, key === "T11.2 RV"), (x) => row(x.at)).filter((r) => !/^(Effective|Not effective)/.test(r.status));
-  return { label, sub: task, waits: p.submitted[task] ? undefined : task, parts: group(xs, order) };
+  // A worked example alone is not a result: the bar waits for the learner's own first row.
+  const begun = table(desk, p, key, true).some((x) => row(x.at).status);
+  return { label, sub: task, waits: begun ? undefined : task, parts: begun ? group(xs, order) : [] };
 });
 /** The action tracker, with each action's owner in `meta`. */
 export const actions = (desk: Desk, p: Progress): Part[] => group(rowsOf(table(desk, p, "T12.1"), (x) => { const v = x.at(7).split(" — ")[0]; return { id: x.at(0), title: x.at(2), status: v, tone: toneOf(v), meta: x.at(3) }; }), ["Closed", "Open", "Overdue"]);

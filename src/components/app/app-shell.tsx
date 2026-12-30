@@ -438,16 +438,16 @@ function DashTopBar({ openMobile }: { openMobile: () => void }) {
         </Link>
 
         {/* The mentee's two organisations, next to the programme they belong to. */}
-        <OrgInfoButton />
+        <OrgInfoButton tight={onDesk} />
 
-        {/* The desk's organisation dock, behind a rule. Off the desk the slot is empty, and the rule
-            goes with it: a hairline fencing off nothing. */}
+        {/* The desk's dashboards (components/desk/dash-strip.tsx), behind a rule. Off the desk the slot is empty, and the
+            rule goes with it: a hairline fencing off nothing. */}
         <span aria-hidden className="hidden h-7 w-px shrink-0 bg-[var(--frame-hair)] md:block [&:has(+div:empty)]:hidden" />
-        <div id={TOPBAR_NAV_ID} className="flex min-w-0 empty:hidden max-md:flex-1" />
+        <div id={TOPBAR_NAV_ID} className="flex min-w-0 flex-1 empty:hidden" />
 
         {!onDesk && pathname !== "/app" && <Resume />}
 
-        <div className="min-w-2 flex-1 max-md:hidden" />
+        <div className="min-w-2 flex-1 max-md:hidden [#app-topbar-nav:not(:empty)+&]:hidden" />
 
         <div className="flex shrink-0 items-center gap-1.5 max-sm:gap-0.5 md:gap-2">
           <ProgramProgress />

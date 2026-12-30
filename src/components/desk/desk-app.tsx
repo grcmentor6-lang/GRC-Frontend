@@ -18,6 +18,7 @@ import { WeekOverview } from "./week-overview";
 import { KnowledgeCheck, TestDock, liveStored, storeLive } from "./knowledge-check";
 import { KC_HASH } from "@/lib/desk/kc";
 import { Toolbar } from "./toolbar";
+import { DashStrip } from "./dash-strip";
 import { Viewer } from "./viewer";
 import { DeskIntro } from "./desk-intro";
 import { ToolModal, ToolWindow } from "./tool-modal";
@@ -294,9 +295,9 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
       setViewOnly(false);
       return setToolKey(key);
     }
-    // One Dashboards window: a dashboard asked for while it is open changes what it shows, where it stands.
+    // One dashboard window: another one asked for while it is open takes its place, where it stands.
     if (key.startsWith("dash|"))
-      return setWindows((w) => (w.some((x) => x.startsWith("dash|")) ? w.map((x) => (x.startsWith("dash|") && key !== "dash|*" ? key : x)) : [...w, key]));
+      return setWindows((w) => (w.some((x) => x.startsWith("dash|")) ? w.map((x) => (x.startsWith("dash|") ? key : x)) : [...w, key]));
     // A document opened from Policies › Policy Library takes the library's place: the list has done
     // its job, and left open it covered the step's own panel. It is one click away on the toolbar.
     setWindows((w) => [...w.filter((x) => x !== key && !(key.startsWith("doc|") && x === "policies|Policy Library") && !(key.startsWith("page|") && x === "learn|Reference pages")), key]);
@@ -429,6 +430,7 @@ function DeskLoaded({ desk, who, startIso, accessEnd, preview, free, locked }: {
               </AnimatePresence>
             </main>
             <Toolbar />
+            <DashStrip open={windows.find((k) => k.startsWith("dash|"))?.slice(5) ?? null} />
           </div>
         </div>
 

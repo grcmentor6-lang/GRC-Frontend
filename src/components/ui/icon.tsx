@@ -102,6 +102,8 @@ const paths: Record<string, ReactNode> = {
   paperclip: <path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 6" />,
   messageSquare: <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4v-4a2 2 0 0 1-1-1.7z" />,
   gauge: (<><path d="M3 16a9 9 0 1 1 18 0" /><path d="M12 16l4-5" /><circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none" /></>),
+  key: (<><circle cx="8" cy="15.5" r="4.5" /><path d="M11.2 12.3L20 3.5" /><path d="M16 7.5l3 3" /></>),
+  scale: (<><path d="M12 3.5v17" /><path d="M7.5 20.5h9" /><path d="M4.5 6.5h15" /><path d="M4.5 6.5L2 13.5a2.7 2.7 0 0 0 5 0z" /><path d="M19.5 6.5L17 13.5a2.7 2.7 0 0 0 5 0z" /></>),
   checkCircle: (<><circle cx="12" cy="12" r="9" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></>),
   xCircle: (<><circle cx="12" cy="12" r="9" /><path d="M15 9l-6 6" /><path d="M9 9l6 6" /></>),
   cornerUpRight: (<><path d="M5 19v-7a4 4 0 0 1 4-4h10" /><path d="M15 4l5 4-5 4" /></>),

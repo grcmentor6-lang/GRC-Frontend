@@ -533,6 +533,9 @@ body {
   --dv-bad: #e0524f;
   --dv-crit: #8e1b3a;
   --dv-none: #d5daec;
+  --dv-todo: transparent;
+  --dv-todo-ink: #3f4757;
+  --dv-todo-line: #6b7490;
   --dv-l1: #a3aee3;
   --dv-l2: #7d86d6;
   --dv-l3: #5449b4;

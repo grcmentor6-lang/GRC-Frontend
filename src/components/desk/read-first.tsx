@@ -59,7 +59,7 @@ export function stepSourceItems(desk: Desk, s: Step, task?: Task): Item[] {
     else if (x.k === "sheet") out.push({ id: "This screen", name: s.kind === "pick" ? "The situation and the options" : "The table or file this step is worked in" });
   }
   // The dashboards it starts from (dash.ts DASH_READS), one entry each.
-  for (const id of new Set(DASH_READS[stepKey(t.id, s.n)]?.asks.map((a) => a.dash))) out.unshift({ where: "Dashboards", id: dashById(id)!.name, name: "", open: { key: `dash|${id}` } });
+  for (const id of new Set(DASH_READS[stepKey(t.id, s.n)]?.asks.map((a) => a.dash))) out.unshift({ where: "Top of the page", id: dashById(id)!.name, name: "", open: { key: `dash|${id}` } });
   // A clause the step cites: its summary in the Quick Reference, where the list has one and the step does not name it yet.
   for (const c of s.refs.clauses) {
     const term = `ISO/IEC 27001 Clause ${c}`;
@@ -122,7 +122,7 @@ export function ReadFirst({ items, className = "", title = "Read first", lead = 
 export function StepReadFirst({ s, className, sources }: { s: Step; className?: string; /** Not a decision still to take: headed as the step's sources. */ sources?: boolean }) {
   const { desk } = useDesk();
   // A question still to take is not answered on a dashboard: the work after it starts there (T12.2 step 2).
-  const items = stepSourceItems(desk, s).filter((x) => sources || s.kind !== "pick" || x.where !== "Dashboards");
+  const items = stepSourceItems(desk, s).filter((x) => sources || s.kind !== "pick" || x.where !== "Top of the page");
   return sources ? (
     <ReadFirst items={items} className={className} title="Sources for this step" lead="Where this step's facts and rules are. Open each from the toolbar, where the orange dot marks it." />
   ) : (

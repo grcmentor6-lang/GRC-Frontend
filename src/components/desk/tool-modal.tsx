@@ -18,6 +18,7 @@ import { LISTS_STANDARDS, ToolScreen } from "./viewer";
 import { Marked, NoteList, PathChip, StepInstruction } from "./step-text";
 import { FloatWindow } from "./float-window";
 import { DashReadWork, DashWindow } from "./dashboards";
+import { StepChange } from "./step-change";
 import { DASHES, asksOf, dashOpen } from "@/lib/desk/dash";
 import { PreparedFor } from "./prepared-for";
 import { TableView } from "./ui";
@@ -185,7 +186,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
   const own = !!step && (step.kind !== "pick" || !!thenOf(step) || ownView(desk.tasks[here!.task], mock?.tool));
   const deliverable = here && step?.key === toolKey && !plain && own && !desk.tp[`${toolKey}#${here.task}`] && regOf(here.task, here.n)?.handIn?.step !== here.n && (step.kind !== "pick" || decisionChecked(progress, here.task, here.n)) ? deliverableFor(desk.tasks[here.task], here.n) : null;
   const place = useBeside(index);
-  // The way to the dashboard drawn from this tool's tables, once it is open; it lives in the Dashboards tool.
+  // The way to the dashboard drawn from this tool's tables, once it is open; it also opens from the header.
   const dash = DASHES[toolKey] && dashOpen(progress, DASHES[toolKey]) ? DASHES[toolKey] : undefined;
   const wide = ((mock?.pl as { h?: unknown[] } | undefined)?.h?.length ?? 0) > 6 || !!deliverable;
   return (
@@ -200,7 +201,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
       bar={dash && (
         <div className="flex shrink-0 justify-end border-b border-[#E9ECF1] bg-white px-3 py-1.5">
           <button type="button" onClick={() => openTool(`dash|${dash.id}`)} className="focus-ring flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-semibold text-[#4338CA] transition-transform duration-150 ease-out hover:bg-[#EEF0FF] active:scale-[0.97]">
-            <Icon name="chart" size={14} />{dash.id === "summary" ? "See the management summary" : `See the ${dash.name}`}
+            <Icon name={dash.icon} size={14} />{dash.id === "summary" ? "See the management summary" : `See the ${dash.name}`}
           </button>
         </div>
       )}
@@ -326,7 +327,7 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
   }, [away]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-3 pb-[88px] max-sm:pb-[164px] sm:p-6 sm:pb-[92px] lg:right-[var(--ask-w,0px)]" role="dialog" aria-modal="true" aria-label={heading}>
+    <div className="fixed inset-x-0 bottom-0 top-[var(--hdr-h,0px)] z-[60] flex items-start justify-center p-3 pb-[88px] max-sm:p-2 max-sm:pb-[164px] sm:px-6 sm:pb-[92px] sm:pt-3 lg:right-[var(--ask-w,0px)]" role="dialog" aria-modal="true" aria-label={heading}>
       <motion.button
         type="button"
         aria-label="Close"
@@ -363,9 +364,11 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
           </button>
         </header>
 
-        {/* Side by side (wide), the work and the step scroll apart, so the step's button stays in view
-            however long the work is; stacked (narrow), the whole body scrolls. */}
-        <div className="flex min-h-0 flex-1 flex-wrap overflow-y-auto min-[981px]:flex-nowrap min-[981px]:overflow-hidden">
+        {/* Side by side (wide), the work and the step scroll apart, so the step's button stays in view however long the
+            work is, under the dashboard the step changes; stacked (narrow), all of it scrolls, the dashboard too. */}
+        <div className="flex min-h-0 flex-1 flex-col max-[980px]:overflow-y-auto">
+        {task && s && <StepChange key={`${task.id}-${s.n}`} task={task.id} n={s.n} where="band" />}
+        <div className="flex flex-1 flex-wrap min-[981px]:min-h-0 min-[981px]:flex-nowrap min-[981px]:overflow-hidden">
           <div className={`flex min-w-0 flex-[999_1_560px] flex-col ${deliverable === "register" ? "bg-white" : "bg-[#F7F8FA]"} min-[981px]:max-h-full min-[981px]:overflow-y-auto`}>
             {rmf !== null && (
               // The file is open; the values are on a platform screen the mentee opens from the toolbar.
@@ -477,6 +480,7 @@ function Dialog({ toolKey, onClose }: { toolKey: string; onClose: () => void }) 
               onAway={(until) => setAway({ until })}
             />
           )}
+        </div>
         </div>
         <PreparedFor />
       </motion.div>

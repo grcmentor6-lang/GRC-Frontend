@@ -3,6 +3,8 @@ import { localizable } from "@/lib/desk/names";
 import { expandGuides } from "@/lib/desk/acronyms";
 import { INJ_AT } from "@/lib/desk/inbox";
 import { LABS } from "@/lib/desk/labs";
+import { DASHES, DASH_READS, dashById, type DashDef } from "@/lib/desk/dash";
+import { EFFECTS, GAUGES } from "@/lib/desk/dash-effects";
 import { SPRINTS, STUDY, duration, regOf } from "@/lib/desk/registers";
 import { parseDate } from "@/lib/dates";
 
@@ -189,7 +191,11 @@ const openLearn = (screen: string, what: string, win: string): TourStep[] => [
 ];
 // ---- the dashboard a step starts by reading (lib/desk/dash.ts DASH_READS). The first question is worked: the card says how
 // the chart is read and the cursor rests on the mark. The later ones say how to look, and the learner finds the mark.
-const DASH_WIN = '.float-win[aria-label="Dashboards"]';
+const DASH_WIN = ".float-win:has([data-dash-win])";
+/** A dashboard's place in the header: its own button; on a small screen its line in the open list, or the chart button that opens the list. */
+const dashBtn = (d: DashDef) => [...document.querySelectorAll<HTMLElement>(`[data-dash="${d.id}"], [data-dash="menu"]`)].filter((el) => el.offsetParent || el.closest('[data-guide-menu="dash"]')).sort((a, b) => Number(a.dataset.dash === "menu") - Number(b.dataset.dash === "menu"))[0] ?? null;
+const dashUp = (d: DashDef) => !!$(`.float-win [data-dash-win="${d.id}"]`);
+const DASH_WHERE = "Your dashboards are at the top of the page: in a row, or behind the chart button on a small screen.";
 const dashMark = (m: string) => $(`${DASH_WIN} [data-mark="${m}"]`);
 /** The heatmap's switch, while it still shows the scores before treatment. */
 const afterBtn = () => [...document.querySelectorAll<HTMLElement>(`${DASH_WIN} button[aria-pressed="false"]`)].find((b) => b.textContent === "After treatment") ?? null;
@@ -205,29 +211,31 @@ const chartUp = (el: HTMLElement | null) => {
 /** Nothing left to read here: every question is answered, or this step asks none. */
 const dashDone = () => !$('[data-guide="dash-read"] li:not([data-dash-found])');
 const DASH_DO = "Select it on the dashboard", LINE_DO = "Write the opening line";
-type DashCard = { id: string; title: string; body: string; steps?: TourStep["steps"]; tips?: TourStep["tips"]; /** The mark to select, on the worked question alone. */ at?: string; /** A mark on the chart a question left to the learner is about. */ chart?: string; pointAt?: TourStep["pointAt"]; /** Chosen in the list first: the dashboard it is on, and a mark that shows it is open. */ on?: [name: string, mark: string] };
-const readDash = (n: number, why: string, cards: DashCard[], facts?: TourStep["steps"]): TourStep[] => [
+type DashCard = { id: string; title: string; body: string; steps?: TourStep["steps"]; tips?: TourStep["tips"]; /** The mark to select, on the worked question alone. */ at?: string; /** A mark on the chart a question left to the learner is about. */ chart?: string; pointAt?: TourStep["pointAt"]; /** On another dashboard than the question before it: opened first. */ on?: true };
+const readDash = (key: string, why: string, cards: DashCard[], facts?: TourStep["steps"]): TourStep[] => {
+  const n = key.split("-")[1], of = (id: string) => dashById(DASH_READS[key].asks.find((a) => a.id === id)!.dash)!, first = of(cards[0].id);
+  return [
   { title: "Read the dashboard first", icon: "chart", body: why, getEl: () => $('[data-guide="dash-read"]'), skip: dashDone },
   {
-    title: "Open Dashboards",
+    title: `Open the ${first.name}`,
     icon: "chart",
-    body: "**Dashboards** carries the orange dot. Click it. It opens on the dashboard your question is about.",
-    getEl: () => $('[data-guide-section="dash"]'),
-    waitFor: () => !!$(DASH_WIN),
-    skip: () => !!$(DASH_WIN) || dashDone(),
-    doIt: "Click Dashboards",
+    body: `${DASH_WHERE} The orange dot marks the one your question is about: **${first.short}**.`,
+    getEl: () => dashBtn(first),
+    waitFor: () => dashUp(first),
+    skip: () => dashUp(first) || dashDone(),
+    doIt: `Click ${first.short}`,
   },
   ...cards.flatMap(({ id, on, at, chart, ...c }): TourStep[] => {
     const found = () => !!$(`[data-guide="dash-read"] [data-dash-found="${id}"]`);
     return [
       ...(on ? [{
-        title: `Go to the ${on[0]}`,
+        title: `Go to the ${of(id).name}`,
         icon: "chart" as const,
-        body: `The next question is on another dashboard. In the list of dashboards, choose **${on[0]}**.`,
-        getEl: () => [...document.querySelectorAll<HTMLElement>(`${DASH_WIN} [data-guide="dash-list"]`)].find((el) => el.offsetParent) ?? null,
-        waitFor: () => !!dashMark(on[1]),
-        skip: () => !!dashMark(on[1]) || found() || dashDone(),
-        doIt: `Choose the ${on[0]}`,
+        body: `The next question is on another dashboard. At the top of the page, open **${of(id).short}**.`,
+        getEl: () => dashBtn(of(id)),
+        waitFor: () => dashUp(of(id)),
+        skip: () => dashUp(of(id)) || found() || dashDone(),
+        doIt: `Click ${of(id).short}`,
       }] : []),
       {
         icon: "search",
@@ -271,7 +279,17 @@ const readDash = (n: number, why: string, cards: DashCard[], facts?: TourStep["s
     doIt: LINE_DO,
     low: true,
   }] : []),
-];
+  ];
+};
+/** The first step that changes each dashboard: its guide says once what the before and after above the work are. */
+const FIRST_CHANGE = new Map(Object.values(DASHES).map((d) => [Object.keys(EFFECTS).find((k) => GAUGES[EFFECTS[k].gauge].dash === d.id), d]));
+const changeCard = (d: DashDef): TourStep => ({
+  title: `This step changes the ${d.name}`,
+  icon: "chart",
+  body: "**Before** is the office as it stands. **After** moves as you fill in the step, so you see what your work does for the office. Once the step is complete, only the after stays.",
+  tips: [{ kind: "note", text: `The whole dashboard is at the top of the page: **${d.short}**.` }],
+  getEl: () => $('[data-desk-modal] [data-guide="step-change"]') ?? $('[data-guide="step-change"]'),
+});
 const QR_WINDOW = 'section[role="dialog"][aria-label*="Framework Quick Reference"]';
 /** On a phone the pick card takes at most half the screen, so the options it asks for show beside it (`low`). */
 const lowPick = (g: TourStep[]): TourStep[] => g.map((c) => (c.doIt === "Pick an option and click Check my answer" ? { ...c, low: true } : c));
@@ -6371,7 +6389,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "This is **LI-RTP**, the risk treatment plan. Rows 1 and 2 are LearnTech Educational Solutions worked examples. Rows 3 to 5 are your three Manila risks from RR-UPD, R-16-HQ-16 to R-16-HQ-18, each with what LI-CHAIN and RR-UPD record about it.",
       getEl: () => $(RTP),
     },
-    ...readDash(1, "A treatment plan starts with the risk that matters most. Your Risk dashboard shows all 18 risks at once, so find it there before you open a row.", [
+    ...readDash("T5.1-1", "A treatment plan starts with the risk that matters most. Your Risk dashboard shows all 18 risks at once, so find it there before you open a row.", [
       {
         id: "top",
         title: "Find your highest risk",
@@ -6434,7 +6452,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "The note on the right is rule **L12**: four questions, asked in order. Stop at the first **Yes**.",
       getEl: () => $('[data-guide="step-note"]'),
     },
-    ...readDash(2, "Question 1 of rule L12 asks whether the risk is within the appetite. The heatmap answers it for your three risks at once.", [
+    ...readDash("T5.1-2", "Question 1 of rule L12 asks whether the risk is within the appetite. The heatmap answers it for your three risks at once.", [
       {
         id: "within",
         title: "Which one is within the appetite?",
@@ -6945,7 +6963,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "The note on the right gives both tests: a measure goes live when its results can be produced the same way every time, and its route follows how often it is measured.",
       getEl: () => $('[data-guide="step-note"]'),
     },
-    ...readDash(5, "The roadmap dates your five measures. See where each one stands before you date it, on your Measures dashboard.", [
+    ...readDash("T12.1-5", "The roadmap dates your five measures. See where each one stands before you date it, on your Measures dashboard.", [
       {
         id: "far",
         title: "Find the largest gap",
@@ -7058,7 +7076,7 @@ function t122Guides(): Record<string, TourStep[]> {
     "T12.2-2": [
       { title: "Sheet Facts", icon: "table", body: "Your answer is in. Part 2 is sheet **Facts** of **LI-CERT**: eight statements your briefing will make. For each, decide when the certification body checks it.", getEl: () => $(CERT) },
       { title: "Where to read", icon: "book", body: "The note on the right names the four choices and where each is described.", getEl: () => $('[data-guide="step-note"]') },
-      ...readDash(2, "Management will ask what is still missing. The Management summary puts your whole programme on one page: read it before you brief anyone.", [
+      ...readDash("T12.2-2", "Management will ask what is still missing. The Management summary puts your whole programme on one page: read it before you brief anyone.", [
         {
           id: "worst",
           title: "Find the weakest clause",
@@ -7290,7 +7308,7 @@ function t112Guides(): Record<string, TourStep[]> {
         body: "The note on the right says when an audit runs twice, how the months go, and where the auditor is read.",
         getEl: () => $('[data-guide="step-note"]'),
       },
-      ...readDash(1, "An audit programme goes first where the office is weakest (Clause 9.2.2). Two of your dashboards show where that is, before you read 23 rows.", [
+      ...readDash("T11.2-1", "An audit programme goes first where the office is weakest (Clause 9.2.2). Two of your dashboards show where that is, before you read 23 rows.", [
         {
           id: "low",
           title: "Find the weakest sprint",
@@ -7303,7 +7321,7 @@ function t112Guides(): Record<string, TourStep[]> {
         },
         {
           id: "found",
-          on: ["Findings dashboard", "Physical walkthrough|Gap"],
+          on: true,
           title: "Find the worst test result",
           chart: "Physical walkthrough|Gap",
           body: "Each bar is one test or review you ran in weeks 9 and 10. Compare the red parts, not the length of the whole bar, and select the largest.",
@@ -7843,11 +7861,11 @@ function t52Guides(): Record<string, TourStep[]> {
         body: "The note on the right: measurable means what is counted, a target and a date (rule L14); the role is the one marked R for its process in the GRC Charter Section 16, or else the owner on the control's LI task page.",
         getEl: () => $('[data-guide="step-note"]'),
       },
-      ...readDash(11, "An objective says how far the office will move. First see where it stands today, on your Clauses dashboard.", [
+      ...readDash("T5.2-11", "An objective says how far the office will move. First see where it stands today, on your Clauses dashboard.", [
         {
           id: "base",
           title: "Find the starting level",
-          body: "The **Maturity** bar at the foot of the dashboard splits the 27 requirements by level. Your third and fourth rows answer Clauses 5.3 and 8.1.",
+          body: "The **Maturity** bar splits the 25 requirements by level. Your third and fourth rows answer Clauses 5.3 and 8.1.",
           steps: [
             { lead: "Click the **Level 1** part of the bar", text: "The list under it names the requirements at that level." },
             { lead: "Look for 5.3 and 8.1", text: "Both are there: these two objectives start from the lowest level." },
@@ -8519,6 +8537,8 @@ export function guideFor(key: string, step?: { t: string; o: string }): TourStep
       g[at] = { ...g[at], tips: [...(g[at].tips ?? []), { kind: "note" as const, text: `Question 1, worked. The cell to click is **${row[q.col]}**, ${where}. ${q.why} The other questions are yours.` }] };
     }
     g.splice(0, g.length, ...withRequired(key, g));
+    const changed = FIRST_CHANGE.get(key);
+    if (changed) g.splice(1, 0, changeCard(changed));
     const job = { kind: "note" as const, text: `Your job in this step: ${step.t.replace(/[.…]+$/, "")}. It is done when: ${step.o.replace(/\.$/, "")}.` };
     g[0] = { ...g[0], tips: [job, ...(g[0].tips ?? [])] };
     BRIEFED.set(key, g);

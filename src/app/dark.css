@@ -86,6 +86,8 @@ html[data-theme-switching] * {
     --dv-bad: #f4727b;
     --dv-crit: #b3264f;
     --dv-none: #33407a;
+    --dv-todo-ink: #cbd3f5;
+    --dv-todo-line: #8b97cf;
     --dv-l1: #4a5596;
     --dv-l2: #7f7be0;
     --dv-l3: #bdb4ff;
