@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { BandFact, PageBand } from "@/components/app/page-band";
-import { MenteeWeeks } from "@/components/mentor/mentee-work";
+import { MenteeWeeks, Tests, lateCount } from "@/components/mentor/mentee-work";
 import { JoinLink, LoadFailed, Loading, sessionLine } from "@/components/mentor/parts";
 import { averageScore, recordCounts } from "@/lib/desk-record";
 import { isoDmy } from "@/lib/dates";
@@ -39,6 +39,7 @@ export default function MenteePage() {
   const c = recordCounts(desk, progress);
   const average = averageScore(scores);
   const week = weekNow(mentee.startDate, now);
+  const late = mentee.startDate ? lateCount(work, now) : 0;
   // Weeks with something handed in, or already reached by date: a week still ahead of them has nothing to say.
   const weeks = desk.weeks.filter((w) => (mentee.startDate && (!week || w.n <= week)) || desk.order.some((t) => desk.tasks[t].week === w.n && (progress.submitted[t] || desk.tasks[t].steps.some((s) => progress.done[stepKey(t, s.n)])))).reverse();
   return (
@@ -58,12 +59,16 @@ export default function MenteePage() {
         <p>
           {week ? `Week ${week} of 12. ` : ""}{mentee.startDate ? `Started ${isoDmy(mentee.startDate)}. ` : ""}
           {sessionLine(mentee.sessions, minutes, now)}.
+          {late > 0 && ` ${late} ${late === 1 ? "task is" : "tasks are"} past the planned date and not submitted.`}
         </p>
       </PageBand>
       {c.stepsDone === 0 && Object.keys(progress.submitted).length === 0 ? (
         <p className="rounded-xl border border-dashed border-[#C9CFD9] bg-white px-5 py-6 text-[15px] text-[#3F4757]">{mentee.name} has not handed anything in yet. Each step appears here once they complete it.</p>
       ) : (
-        <MenteeWeeks work={work} weeks={weeks} />
+        <>
+          <Tests tests={work.tests} week={week ?? 12} />
+          <MenteeWeeks work={work} weeks={weeks} now={now} />
+        </>
       )}
     </div>
   );

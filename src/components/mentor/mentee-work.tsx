@@ -6,14 +6,16 @@ import { useMemo, useState, type ReactNode } from "react";
 import { MachineTag } from "@/components/app/machine-note";
 import { Thread } from "@/components/desk/chat";
 import { Ctx, type DeskCtx } from "@/components/desk/desk-context";
-import { HowTo, thenLabel } from "@/components/desk/how-to";
+import { HowTo, stepCopy } from "@/components/desk/how-to";
 import { NOT_SCORED, fmtWhen, type ScoreBreakdown, type ScoreItem } from "@/lib/desk-record";
 import { DeskIdentityOf } from "@/lib/desk/identity";
 import { dueDate, fmtDay, splitKr, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { optionOrder, relabel, shown } from "@/lib/desk/option-order";
 import { OrgName } from "@/lib/desk/org-tone";
 import { stepKey, type Progress } from "@/lib/desk/progress";
-import type { MenteeWork } from "@/lib/mentor";
+import { regOf } from "@/lib/desk/registers";
+import type { MenteeTest, MenteeWork } from "@/lib/mentor";
+import { attemptsLine } from "@/lib/desk/kc";
 import { StepView } from "./step-view";
 
 /**
@@ -24,8 +26,13 @@ import { StepView } from "./step-view";
 const pts = (n: number) => (Math.round(n * 10) / 10).toString();
 const begun = (p: Progress, t: Task) => !!p.submitted[t.id] || t.steps.some((s) => p.done[stepKey(t.id, s.n)]);
 const nothing = () => {};
+/** "due Sun 03-JAN-2027", or "was due" once that day is over. Not "overdue": the desk keeps that word for the task in hand. */
+const pastDue = (due: Date, now: number) => new Date(now).setHours(0, 0, 0, 0) > due.getTime();
+const dueSays = (start: Date, t: Task, now: number) => `${pastDue(dueDate(start, t.dueDay), now) ? "was due" : "due"} ${fmtDay(dueDate(start, t.dueDay))}`;
+/** How many tasks are past their planned date and not handed in: a mentor's first question before a call. */
+export const lateCount = ({ desk, progress, start }: MenteeWork, now: number) => desk.order.filter((id) => !progress.submitted[id] && pastDue(dueDate(start, desk.tasks[id].dueDay), now)).length;
 
-export function MenteeWeeks({ work, weeks }: { work: MenteeWork; weeks: Desk["weeks"] }) {
+export function MenteeWeeks({ work, weeks, now }: { work: MenteeWork; weeks: Desk["weeks"]; now: number }) {
   const { desk, progress, start, identity } = work;
   const latest = Object.entries(progress.submitted).sort((a, b) => b[1].localeCompare(a[1]))[0]?.[0];
   // The desk with every action taken out: nothing saves and nothing is asked of the server (`frozen`).
@@ -33,33 +40,42 @@ export function MenteeWeeks({ work, weeks }: { work: MenteeWork; weeks: Desk["we
     desk, progress, start, here: null, frozen: true, free: false, liveTest: null, isOpen: () => true, taskLock: () => null, stepLock: () => null,
     update: nothing, complete: nothing, openTask: nothing, openTool: nothing, view: nothing, closeTool: nothing, openTest: nothing, endTest: nothing,
   }), [desk, progress, start]);
+  const tasksOf = (w: Desk["weeks"][number]) => desk.order.map((id) => desk.tasks[id]).filter((t) => t.week === w.n);
+  // Work first: the weeks with something in them, then one list of what was not started.
+  const worked = weeks.filter((w) => tasksOf(w).some((t) => begun(progress, t)));
+  const todo = weeks.flatMap(tasksOf).filter((t) => !begun(progress, t)).sort((a, b) => a.dueDay - b.dueDay);
   return (
     <DeskIdentityOf.Provider value={identity}>
       <Ctx.Provider value={ctx}>
         <p className="m-0 text-[14px] text-[#3F4757]">
           Each step below is the screen the mentee worked on. <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-medium text-[#14532D]">Green</span> is what they chose or wrote. Right and wrong are said in words.
         </p>
-        {weeks.map((w) => {
-          const tasks = desk.order.map((id) => desk.tasks[id]).filter((t) => t.week === w.n);
-          const todo = tasks.filter((t) => !begun(progress, t));
-          return (
+        {worked.map((w) => (
             <section key={w.n} aria-labelledby={`wk-${w.n}`} className="space-y-2.5">
-              <h2 id={`wk-${w.n}`} className="m-0 pt-2 text-[15px] font-semibold text-[#111827]">Week {w.n}: <span className="font-normal text-[#3F4757]">{w.th}</span></h2>
-              {tasks.filter((t) => !todo.includes(t)).map((t) => <TaskWork key={t.id} task={t} work={work} open={t.id === latest} />)}
-              {todo.length > 0 && (
-                <p className="m-0 rounded-xl border border-[#E9ECF1] bg-white px-4 py-3 text-[14px] text-[#5B6474] sm:px-5">
-                  Not started: {todo.map((t) => `${t.id} ${t.title} (due ${fmtDay(dueDate(start, t.dueDay))})`).join("; ")}.
-                </p>
-              )}
+              <h2 id={`wk-${w.n}`} className="m-0 mb-2 pt-2 text-[15px] font-semibold text-[#111827]">Week {w.n}: <span className="font-normal text-[#3F4757]">{w.th}</span></h2>
+              {tasksOf(w).filter((t) => begun(progress, t)).map((t) => <TaskWork key={t.id} task={t} work={work} open={t.id === latest} now={now} />)}
             </section>
-          );
-        })}
+        ))}
+        {todo.length > 0 && (
+          <section aria-labelledby="not-started" className="space-y-2.5">
+            <h2 id="not-started" className="m-0 mb-2 pt-2 text-[15px] font-semibold text-[#111827]">Not started yet</h2>
+            <ul className="m-0 list-none divide-y divide-[#E9ECF1] rounded-xl border border-[#DDE1E8] bg-white p-0 text-[14px] text-[#3F4757]">
+              {todo.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 sm:px-5">
+                  <span className="font-mono text-[12.5px] font-semibold text-[#111827]">{t.id}</span>
+                  <span className="min-w-0 flex-1 basis-[14rem]">{t.title}</span>
+                  <span className="text-[13.5px] text-[#5B6474]">Week {t.week}, {dueSays(start, t, now)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </Ctx.Provider>
     </DeskIdentityOf.Provider>
   );
 }
 
-function TaskWork({ task, work, open }: { task: Task; work: MenteeWork; open: boolean }) {
+function TaskWork({ task, work, open, now }: { task: Task; work: MenteeWork; open: boolean; now: number }) {
   const { desk, progress, start, scores, breakdowns } = work;
   const [step, setStep] = useState(0);
   const at = progress.submitted[task.id];
@@ -67,11 +83,12 @@ function TaskWork({ task, work, open }: { task: Task; work: MenteeWork; open: bo
   const done = task.steps.filter((s) => progress.done[stepKey(task.id, s.n)]).length;
   const msgs = task.inj.filter((id) => progress.msgs[id]);
   const itemsOf = (s: Step) => b?.items.filter((i) => i.id === s.did || i.id === stepKey(task.id, s.n)) ?? [];
-  const goTo = (item: ScoreItem) => {
-    const s = task.steps.find((x) => itemsOf(x).includes(item));
+  const checks = task.steps.map((s) => ({ s, c: checkedSoFar(progress, task, s) })).filter((x) => x.c);
+  const soFar = { right: checks.reduce((n, x) => n + x.c!.right, 0), total: checks.reduce((n, x) => n + x.c!.total, 0) };
+  const goTo = (s: Step | undefined, msg: string) => {
     if (s) setStep(s.n);
     // Once the step is open: its row moves when the one open before it closes.
-    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(s ? `${task.id}-act-${s.n}` : `msg-${item.id}`)?.scrollIntoView({ block: "start" })));
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(s ? `${task.id}-act-${s.n}` : `msg-${msg}`)?.scrollIntoView({ block: "start" })));
   };
   return (
     <details open={open} className="group overflow-hidden rounded-xl border border-[#DDE1E8] bg-white">
@@ -81,11 +98,12 @@ function TaskWork({ task, work, open }: { task: Task; work: MenteeWork; open: bo
           <h3 className="m-0 text-[16px] font-semibold text-[#111827]">{task.title}</h3>
           <span className="mt-0.5 flex flex-wrap gap-x-3 text-[13.5px] text-[#5B6474]">
             <OrgName org={task.org} orgs={desk.orgs} size={14} />
-            <span>{at ? `Submitted ${fmtWhen(at)}` : `In progress, ${done} of ${task.steps.length} steps done, due ${fmtDay(dueDate(start, task.dueDay))}`}</span>
+            <span>{at ? `Submitted ${fmtWhen(at)}` : `In progress, ${done} of ${task.steps.length} steps done, ${dueSays(start, task, now)}`}</span>
           </span>
         </span>
         <span className="flex items-center gap-4">
           {b && <Tally b={b} />}
+          {!at && soFar.total > 0 && <span className="text-[13.5px] text-[#3F4757]">{soFar.right} of {soFar.total} answers right so far</span>}
           {at && typeof scores[task.id] === "number" && <span className="text-[13.5px] text-[#5B6474]"><strong className="font-mono text-[22px] font-semibold tabular-nums text-[#111827]">{scores[task.id]}</strong> of 100</span>}
           <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0 text-[#5B6474] transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
@@ -107,7 +125,24 @@ function TaskWork({ task, work, open }: { task: Task; work: MenteeWork; open: bo
           {b && <MachineTag label="Automated · checked against the answer key · no person marked it" className="mt-2" />}
         </div>
       </div>
-      {b?.items.some((i) => i.fraction < 1) && <LostPoints task={task} b={b} work={work} onOpen={goTo} />}
+      {b?.items.some((i) => i.fraction < 1) && <LostPoints task={task} b={b} work={work} onOpen={(i) => goTo(task.steps.find((x) => itemsOf(x).includes(i)), i.id)} />}
+      {!at && soFar.right < soFar.total && (
+        <div className="border-t border-[#E9ECF1] px-4 py-4 sm:px-5">
+          <h4 className="m-0 text-[14px] font-semibold text-[#111827]">What is wrong so far</h4>
+          <ul className="m-0 mt-1.5 list-none divide-y divide-[#E9ECF1] p-0">
+            {checks.filter((x) => x.c!.right < x.c!.total).map(({ s, c }) => (
+              <li key={s.n} className="py-2.5">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <StepLink n={s.n} onClick={() => goTo(s, "")} />
+                <span className="min-w-0 flex-1 basis-[16rem] text-[14.5px] text-[#111827]">{stepCopy(s).short}</span>
+                <span className="text-[13.5px] text-[#3F4757]">{c!.right} of {c!.total} right</span>
+                </div>
+                {wrongSoFar(progress, task, s).map((i) => <Wrong key={i.id} i={i} s={s} work={work} />)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="desk-panel @container border-t border-[#DDE1E8]">
         <HowTo
           task={task}
@@ -117,7 +152,7 @@ function TaskWork({ task, work, open }: { task: Task; work: MenteeWork; open: bo
           mark={(s) => <StepMark items={itemsOf(s)} checked={checkedSoFar(progress, task, s)} done={!!progress.done[stepKey(task.id, s.n)]} />}
           renderStep={(s) => (
             <>
-              <Scoring items={itemsOf(s)} submitted={!!at} />
+              <Scoring items={itemsOf(s)} submitted={!!at} table={s.kind === "pick" && !!regOf(task.id, s.n)?.steps[s.n]} />
               <StepView task={task} s={s} />
             </>
           )}
@@ -125,7 +160,7 @@ function TaskWork({ task, work, open }: { task: Task; work: MenteeWork; open: bo
       </div>
       {msgs.length > 0 && (
         <div className="mentee-view space-y-3 border-t border-[#DDE1E8] px-4 py-4 sm:px-5">
-          <h4 className="m-0 text-[14px] font-semibold text-[#111827]">Inbox messages in this task</h4>
+          <h4 className="m-0 mb-2 text-[14px] font-semibold text-[#111827]">Inbox messages in this task</h4>
           {msgs.map((id) => {
             const item = b?.items.find((i) => i.id === id);
             return (
@@ -162,37 +197,53 @@ const Verdict = ({ f }: { f: number }) => (
     {f === 1 ? "Right" : f ? "Partly right" : "Wrong"}
   </span>
 );
-const sum = (items: ScoreItem[], k: "earned" | "worth") => items.reduce((t, i) => t + i[k], 0);
+// Each part rounded as it is printed, so the parts add up to the total beside them.
+const sum = (items: ScoreItem[], k: "earned" | "worth") => items.reduce((t, i) => t + Math.round(i[k] * 10) / 10, 0);
 const Points = ({ items }: { items: ScoreItem[] }) => <span className="whitespace-nowrap text-[13px] text-[#5B6474]"><strong className="font-mono font-semibold tabular-nums text-[#111827]">{pts(sum(items, "earned"))}</strong> of {pts(sum(items, "worth"))} points</span>;
 
-/** The share right of what a step's checks have already shown the mentee, before the task is submitted and scored. */
-function checkedSoFar(p: Progress, task: Task, s: Step): number | null {
+/** How many are right of what a step's checks have already shown the mentee, before the task is submitted and scored. */
+function checkedSoFar(p: Progress, task: Task, s: Step): { right: number; total: number } | null {
   const pick = s.did ? p.decisions?.[s.did]?.correct : undefined;
   const rows = Object.values(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).map((r) => r.correct);
   const all = [...(s.kind === "pick" ? [pick] : []), ...rows].filter((c) => typeof c === "boolean");
-  return all.length ? all.filter(Boolean).length / all.length : null;
+  return all.length ? { right: all.filter(Boolean).length, total: all.length } : null;
+}
+
+/** The wrong ones among them, shaped as the score's own items. Each was shown to the mentee at their check. */
+function wrongSoFar(p: Progress, task: Task, s: Step): Pick<ScoreItem, "id" | "kind" | "wrong" | "why">[] {
+  const d = s.kind === "pick" && s.did ? p.decisions?.[s.did] : undefined;
+  const rows = Object.entries(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).filter(([, r]) => r.correct === false);
+  return [
+    ...(d?.correct === false ? [{ id: s.did!, kind: "decision" as const, why: d.why ?? "", wrong: [{ label: "", pick: d.pick, best: d.best ?? "", why: d.why ?? "" }] }] : []),
+    ...(rows.length ? [{ id: stepKey(task.id, s.n), kind: "rows" as const, why: "", wrong: rows.map(([label, r]) => ({ label, pick: r.pick, best: r.best, why: r.why })) }] : []),
+  ];
 }
 
 /** What a step's row also says to a mentor: its result and points, or that it carries none. */
-function StepMark({ items, checked, done }: { items: ScoreItem[]; checked: number | null; done: boolean }) {
+function StepMark({ items, checked, done }: { items: ScoreItem[]; checked: { right: number; total: number } | null; done: boolean }) {
   if (items.length) return <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5"><Verdict f={sum(items, "earned") / sum(items, "worth")} /><Points items={items} /></span>;
-  if (checked !== null) return <span><Verdict f={checked} /></span>;
+  if (checked) return <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5"><Verdict f={checked.right / checked.total} />{checked.total > 1 && <span className="whitespace-nowrap text-[13px] text-[#5B6474]">{checked.right} of {checked.total} right</span>}</span>;
   return <span className="text-[13px] text-[#5B6474]">{done ? "Not scored" : "Not done yet"}</span>;
 }
 
 /** Above an open step: how its points were made. */
-function Scoring({ items, submitted }: { items: ScoreItem[]; submitted: boolean }) {
+function Scoring({ items, submitted, table }: { items: ScoreItem[]; submitted: boolean; table: boolean }) {
   if (!items.length && !submitted) return null;
   return (
     <div className="space-y-1 border-t border-[#E9ECF1] bg-[#EEF0F4] px-4 py-2.5 text-[13.5px] leading-relaxed text-[#3F4757]">
       {items.map((i) => (
         <p key={i.id} className="m-0"><strong className="font-semibold text-[#111827]">{i.kind === "rows" ? "The table" : "The question"}: {pts(i.earned)} of {pts(i.worth)} points.</strong>{" "}
-          {i.kind === "rows" ? `${i.rowsRight} of ${i.rowsTotal} rows are right, and each row is worth an equal share.` : i.fraction === 1 ? "They chose the best option." : "They did not choose the best option, and there are no part marks for a question."}</p>
+          {i.kind === "rows" ? i.rowsTotal === 1 ? `Its one row is ${i.rowsRight ? "right" : "wrong"}.` : `${i.rowsRight} of ${i.rowsTotal} rows are right, and each row is worth an equal share.` : i.fraction === 1 ? "They chose the best option." : "They did not choose the best option, and there are no part marks for a question."}</p>
       ))}
+      {table && items.length > 0 && items.every((i) => i.kind !== "rows") && <p className="m-0">The table under the question is not scored.</p>}
       {!items.length && <p className="m-0">This step adds no points and takes none away.</p>}
     </div>
   );
 }
+
+const StepLink = ({ n, onClick }: { n?: number; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="focus-ring rounded text-left text-[14.5px] font-semibold text-[#3730A3] underline underline-offset-2 hover:text-[#111827]">{n ? `Step ${n}` : "Inbox message"}</button>
+);
 
 /** What went wrong, first thing under the task: read before a call. Each opens its step. */
 function LostPoints({ task, b, work, onOpen }: { task: Task; b: ScoreBreakdown; work: MenteeWork; onOpen: (i: ScoreItem) => void }) {
@@ -204,8 +255,8 @@ function LostPoints({ task, b, work, onOpen }: { task: Task; b: ScoreBreakdown; 
           return (
             <li key={i.id} className="py-2.5">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <button type="button" onClick={() => onOpen(i)} className="focus-ring rounded text-left text-[14.5px] font-semibold text-[#3730A3] underline underline-offset-2 hover:text-[#111827]">{s ? `Step ${s.n}` : "Inbox message"}</button>
-                <span className="min-w-0 flex-1 basis-[16rem] text-[14.5px] text-[#111827]">{s ? (i.kind === "rows" && s.kind === "pick" ? thenLabel(task, s) : i.title) : `From ${work.desk.inj[i.id]?.sender ?? "the Inbox"}`}</span>
+                <StepLink n={s?.n} onClick={() => onOpen(i)} />
+                <span className="min-w-0 flex-1 basis-[16rem] text-[14.5px] text-[#111827]">{s ? `${stepCopy(s).short}${s.kind === "pick" && i.kind === "rows" ? " (the table)" : ""}` : `From ${work.desk.inj[i.id]?.sender ?? "the Inbox"}`}</span>
                 <span className="flex items-center gap-2"><Verdict f={i.fraction} /><Points items={[i]} /></span>
               </div>
               <Wrong i={i} s={s} work={work} />
@@ -217,16 +268,26 @@ function LostPoints({ task, b, work, onOpen }: { task: Task; b: ScoreBreakdown; 
   );
 }
 
+/** An answer in parts ("owner · inputs · outputs"): only the parts that differ, or two long lines read the same. */
+function apart(pick: string, best: string): [string, string] {
+  const a = pick.split(" · "), b = best.split(" · ");
+  if (a.length < 2 || a.length !== b.length || pick === best) return [pick, best];
+  const at = a.map((_, k) => k).filter((k) => a[k] !== b[k]);
+  return [at.map((k) => a[k]).join(" · "), at.map((k) => b[k]).join(" · ")];
+}
 const stop = (t: string) => t.replace(/[.\s]+$/, "") + ".";
 /** One wrong item: what they gave, what was right, why. A question's options in the mentee's own letters. */
-function Wrong({ i, s, work }: { i: ScoreItem; s?: Step; work: MenteeWork }) {
+function Wrong({ i, s, work }: { i: Pick<ScoreItem, "id" | "kind" | "wrong" | "why">; s?: Step; work: MenteeWork }) {
   const line = "m-0 mt-1 max-w-[110ch] text-[14px] leading-relaxed text-[#3F4757]";
   if (i.kind === "rows") {
     // A long table's wrong rows would bury the next item: three here, all of them in the step.
     const rows = i.wrong.length > 4 ? i.wrong.slice(0, 3) : i.wrong;
     return (
       <>
-        {rows.map((w, k) => <p key={k} className={line}><strong className="font-semibold text-[#111827]">{w.label}:</strong> they chose {stop(w.pick || "nothing")} The answer is {stop(w.best)} {w.why}</p>)}
+        {rows.map((w, k) => {
+          const [pick, best] = apart(w.pick, w.best);
+          return <p key={k} className={line}><strong className="font-semibold text-[#111827]">{w.label}:</strong> they chose {stop(pick || "nothing")} The answer is {stop(best)} {w.why}</p>;
+        })}
         {rows.length < i.wrong.length && <p className={line}>{i.wrong.length - rows.length} more wrong rows are in the step.</p>}
       </>
     );
@@ -238,4 +299,23 @@ function Wrong({ i, s, work }: { i: ScoreItem; s?: Step; work: MenteeWork }) {
   return i.wrong.map((w, k) => (
     <p key={k} className={line}>They chose {say(w.pick.split(":")[0])}. The best was {say(w.best.split(":")[0])}. {relabel(w.why || fb?.why || i.why, order)}</p>
   ));
+}
+
+/** The knowledge checks and exams, one line each: those taken, and an exam already due that was not. */
+export function Tests({ tests, week }: { tests: MenteeTest[]; week: number }) {
+  const say = tests.filter((t) => t.attempts > 0 || (t.passMark !== null && t.week <= week));
+  if (!say.length) return null;
+  return (
+    <section aria-labelledby="tests" className="rounded-xl border border-[#DDE1E8] bg-white px-4 py-3 sm:px-5">
+      <h2 id="tests" className="m-0 text-[14px] font-semibold text-[#111827]">Knowledge checks and exams</h2>
+      <ul className="m-0 mt-1 list-none space-y-1 p-0 text-[14px] text-[#3F4757]">
+        {say.map((t) => (
+          <li key={t.id}>
+            <strong className="font-semibold text-[#111827]">{t.passMark === null ? `${t.title}, week ${t.week}` : t.title}:</strong>{" "}
+            {t.bestScore === null ? "not taken." : `best score ${t.bestScore}%${t.passed === null ? "" : `, ${t.passed ? "passed" : "not passed"} (pass mark ${t.passMark}%)`}. ${attemptsLine(t.attempts, t.attemptsAllowed)}.`}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }

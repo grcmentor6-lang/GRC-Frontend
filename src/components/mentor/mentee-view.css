@@ -25,7 +25,7 @@
 .mentee-view label[data-mine] { border-color: #86efac; }
 .mentee-view label[data-mine] :is(span, b) { color: inherit; }
 .mentee-view [data-mine] [class*="bg-["] { background-color: rgb(255 255 255 / 0.7); }
-.mentee-view td:is(:has(> input[value]:not([value=""])), :has(> textarea:not(:placeholder-shown)), :has(> select option:checked:not([value=""])), :has(> div > select option:checked:not([value=""]))) { background-color: var(--did); }
+.mentee-view td:is(:has(> input[value]:not([value=""])), :has(> textarea:not(:placeholder-shown)), :has(> select option:checked:not([value=""])), :has(> div > select option:checked:not([value=""])), :has(> span input[value]:not([value=""]))) { background-color: var(--did); }
 .mentee-view td [data-mine] { border-radius: 4px; padding: 2px 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .mentee-view input[type="radio"]:checked { border-color: #15803d; }
 
@@ -50,3 +50,8 @@
 .mentee-view [data-mine] [data-tone] { border: 0; background-color: transparent; padding: 0; color: inherit; }
 .mentee-view .bg-\[\#16A34A\] { background-color: #111827; }
 .mentee-view [data-why-row] .text-\[\#15803D\] { color: #111827; }
+/* An empty cell is only empty: no lavender asking for an answer. */
+.mentee-view td [class*="bg-[#EEF0FF]/70"] { background-color: transparent; }
+@media (max-width: 640px) {
+  .mentee-view td { white-space: normal !important; }
+}

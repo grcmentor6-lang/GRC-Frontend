@@ -24,7 +24,7 @@ export interface Mentee {
   lastWorkedAt: string | null; sessions: MenteeSession[];
 }
 type RecordTask = ServerRecord["tasks"][number] & { releasedScore: number | null; scoreBreakdown?: ScoreBreakdown | null };
-interface Work { minutes: number; mentee: Mentee; identity: DeskIdentity; data: string | null; record: Omit<ServerRecord, "tasks"> & { tasks: RecordTask[] } }
+interface Work { minutes: number; mentee: Mentee; identity: DeskIdentity; data: string | null; record: Omit<ServerRecord, "tasks"> & { tasks: RecordTask[]; knowledgeChecks?: MenteeTest[] } }
 
 export const mentorToken = () => {
   try {
@@ -43,7 +43,9 @@ export const mentorApi = {
   mentees: () => api.get<{ minutes: number; mentees: Mentee[] }>("/mentor/mentees", opts()),
 };
 
-export interface MenteeWork { minutes: number; mentee: Mentee; /** Their names, start date and option letters: what the desk draws in (identity.ts DeskIdentityOf). */ identity: DeskIdentity; desk: Desk; progress: Progress; start: Date; scores: Scores; breakdowns: Record<string, ScoreBreakdown> }
+/** A knowledge check or exam: its best result, never its questions. */
+export interface MenteeTest { id: string; title: string; week: number; passMark: number | null; attempts: number; attemptsAllowed: number; bestScore: number | null; passed: boolean | null }
+export interface MenteeWork { minutes: number; mentee: Mentee; /** Their names, start date and option letters: what the desk draws in (identity.ts DeskIdentityOf). */ identity: DeskIdentity; desk: Desk; progress: Progress; start: Date; scores: Scores; breakdowns: Record<string, ScoreBreakdown>; tests: MenteeTest[] }
 
 /** One mentee's work, read the way their own desk reads it: the names they see, their dates, and what counts as done
  *  and submitted taken from the server's record, never from the saved document. */
@@ -59,6 +61,7 @@ export async function menteeWork(id: string): Promise<MenteeWork> {
   return {
     minutes, mentee, identity, desk, start: startOf(mentee.startDate),
     progress: resetOldWork(withServerRecord(saved, record)),
+    tests: record.knowledgeChecks ?? [],
     scores: Object.fromEntries(handed.map((t) => [t.taskId, t.releasedScore])),
     breakdowns: Object.fromEntries(handed.filter((t) => t.scoreBreakdown).map((t) => [t.taskId, deepMap(t.scoreBreakdown!, toLearner)])),
   };
