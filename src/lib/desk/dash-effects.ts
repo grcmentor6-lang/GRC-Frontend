@@ -60,7 +60,7 @@ export const GAUGES = {
   "risk-dates": { dash: "risk", title: "Treatments with a date", unit: RISKS, note: "A due date, or the record that the risk is accepted.", parts: col("T5.1", 8, 1, 2, [["With a due date", "good"], ["Accepted, no due date", "none"]], (v) => (/^None/.test(v) ? "Accepted, no due date" : v ? "With a due date" : "")) },
 
   "policy-items": { dash: "policies", title: "What the security policy covers", unit: ["item", "items"], note: "The seven items Clause 5.2 asks the policy for.", parts: col("T3.1", 1, 0, 3, tones(["Found", "Gap"])) },
-  "policy-status": { dash: "policies", title: "Topic policies by review status", unit: ["policy", "policies"], note: "Twelve topics ISO/IEC 27002 expects a policy for.", parts: col("T3.1 SET", 5, 1, 0, [["Current", "good"], ["Overdue", "bad"], ["Missing", "crit"]]) },
+  "policy-status": { dash: "policies", title: "Topic policies by review status", unit: ["policy", "policies"], note: "Twelve topics ISO/IEC 27002 expects a policy for.", parts: col("T3.1 SET", 5, 1, 0, [["Current", "good"], ["Overdue", "high"], ["Missing", "bad"]]) },
   "documents-kind": { dash: "policies", title: "Documents and records", unit: ["item", "items"], note: "A document is kept up to date. A record is kept as proof.", parts: col("T6.2", 4, 0, 1, plain(["Maintained, a document", "Retained, a record"]), (v) => (/^Maintained/.test(v) ? "Maintained, a document" : /^Retained/.test(v) ? "Retained, a record" : "")) },
 
   "process-owner": { dash: "people", title: "Security processes with an owner", unit: ["process", "processes"], note: "The ten processes that run the security programme.", parts: filled("F2.1 PROC", [2], 0, 1, "With an owner") },

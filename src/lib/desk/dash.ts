@@ -14,7 +14,7 @@ import { REGISTERS, SPRINTS, band, kpiBounds, standing } from "./registers";
  * `after`. Values are read through `standing`, as every later task reads them: where a check corrected a row, the
  * corrected value counts. That value is already on the learner's screen; no key is read here.
  */
-export type Tone = "good" | "warn" | "bad" | "crit" | "none" | "todo" | "l1" | "l2" | "l3" | "l4";
+export type Tone = "good" | "warn" | "high" | "bad" | "none" | "todo" | "l1" | "l2" | "l3" | "l4";
 /** `held`: the task, still open, whose table the row is in: counted, not named. */
 export interface Row { id: string; title: string; status: string; tone: Tone; meta?: string; mine?: boolean; held?: string }
 export interface Part { name: string; tone: Tone; rows: Row[] }
@@ -61,7 +61,7 @@ const TONE: Record<string, Tone> = {
   Covered: "good", "Falls short": "warn", Missing: "bad", "Not required": "none",
   "Good practice": "good", Gap: "bad", "Within SLA": "good", Breach: "bad", Compliant: "good", Drift: "bad", Pass: "good", Deviation: "bad",
   Conforming: "good", OFI: "none", "Minor NC": "warn", "Major NC": "bad", Closed: "good", Open: "warn", Overdue: "bad",
-  Low: "good", Medium: "warn", High: "bad", Critical: "crit", Green: "good", Amber: "warn", Red: "bad",
+  Low: "good", Medium: "warn", High: "high", Critical: "bad", Green: "good", Amber: "warn", Red: "bad",
   "Not reached yet": "todo", "Not filled in yet": "todo",
   "Level 1": "l1", "Level 2": "l2", "Level 3": "l3", "Level 4": "l4",
 };

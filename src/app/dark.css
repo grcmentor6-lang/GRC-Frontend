@@ -81,10 +81,6 @@ html[data-theme-switching] * {
     --org-b-tint: #37221f;
     --org-b-ring: #9a5f36;
 
-    --dv-good: #2fbf87;
-    --dv-warn: #f2b632;
-    --dv-bad: #f4727b;
-    --dv-crit: #b3264f;
     --dv-none: #33407a;
     --dv-todo-ink: #cbd3f5;
     --dv-todo-line: #8b97cf;

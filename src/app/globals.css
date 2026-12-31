@@ -528,10 +528,11 @@ body {
    never the only cue: every segment carries its count and every chart its words and a table. `-ink` is the count's
    colour on that fill. Dark values are in dark.css. */
 :root {
-  --dv-good: #1f9d6b;
-  --dv-warn: #d99a06;
-  --dv-bad: #e0524f;
-  --dv-crit: #8e1b3a;
+  /* The colours a GRC risk matrix uses (owner, 31 Dec 2026): green, yellow, orange for High, red. The same in both themes. */
+  --dv-good: #00b050;
+  --dv-warn: #ffe600;
+  --dv-high: #ff8c00;
+  --dv-bad: #ee0000;
   --dv-none: #d5daec;
   --dv-todo: transparent;
   --dv-todo-ink: #3f4757;
@@ -542,8 +543,8 @@ body {
   --dv-l4: #2a2270;
   --dv-good-ink: #0b1130;
   --dv-warn-ink: #0b1130;
-  --dv-bad-ink: #0b1130;
-  --dv-crit-ink: #fff;
+  --dv-high-ink: #0b1130;
+  --dv-bad-ink: #fff;
   --dv-none-ink: #0b1130;
   --dv-l1-ink: #0b1130;
   --dv-l2-ink: #0b1130;

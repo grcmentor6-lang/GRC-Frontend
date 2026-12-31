@@ -16,8 +16,10 @@ const CARD = "rounded-xl border border-slate-200 bg-white p-4";
 const H = "m-0 text-[18px] font-semibold tracking-[-0.01em] text-slate-900";
 const NOTE = "m-0 text-[13px] leading-relaxed text-slate-600";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** The yellow is too pale for a white page on its own: a thin edge, as on the dashboards (desk/charts.tsx fill). */
+const edge = (c: string) => (c === "var(--dv-warn)" ? { boxShadow: "inset 0 0 0 1px var(--dv-todo-line)" } : {});
 const Key = ({ swatch, children }: { swatch: string; children: React.ReactNode }) => (
-  <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: swatch }} />{children}</li>
+  <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: swatch, ...edge(swatch) }} />{children}</li>
 );
 
 /** Dashboard: the steps completed in each week, in front of the steps the plan puts there. */
@@ -83,7 +85,7 @@ export function ScoreBars({ rows }: { rows: { id: string; title: string; score: 
             {r.score === null ? <span className="flex-1 text-slate-600">Not scored: no answer-key items</span> : (
               <>
                 <span aria-hidden className="relative h-3.5 min-w-0 flex-1 rounded-r-[4px] bg-slate-100">
-                  <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${r.score}%`, background: r.score < PASS ? "var(--dv-warn)" : "var(--accent)" }} />
+                  <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${r.score}%`, background: r.score < PASS ? "var(--dv-warn)" : "var(--accent)", ...edge(r.score < PASS ? "var(--dv-warn)" : "") }} />
                   <span className="absolute -inset-y-[3px] border-l-2 border-dashed border-[var(--dv-line)]" style={{ left: `${PASS}%` }} />
                   <span className="absolute -inset-y-[3px] border-l-2 border-[var(--dv-line)]" style={{ left: `${DIST_AVG}%` }} />
                 </span>

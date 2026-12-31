@@ -10,8 +10,8 @@ import { press } from "./ui";
  * has the same numbers as a table; a line under it reads out the mark being pointed at or focused, since a floating tip
  * would be cut off by the window it sits in. Where rows may be listed, a mark is a button that lists them.
  */
-/** The pale ones, and the dark one on a dark page, get a thin edge: the fill alone is under 3:1 against the card. */
-const EDGED: Tone[] = ["l1", "none", "warn", "crit"];
+/** The pale ones get a thin edge: the fill alone is under 3:1 against the card. */
+const EDGED: Tone[] = ["l1", "none", "good", "warn", "high"];
 export const fill = (t: Tone) => ({ background: `var(--dv-${t})`, color: `var(--dv-${t}-ink)`, ...(t === "todo" && { border: "1.5px dashed var(--dv-todo-line)" }), ...(EDGED.includes(t) && { boxShadow: "inset 0 0 0 1px var(--dv-todo-line)" }) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -144,13 +144,13 @@ export function Stack({ title, bars, unit, list = true, hint = true, solo }: { /
     </div>
   );
 }
-const ORDER: Tone[] = ["good", "l1", "l2", "l3", "l4", "warn", "bad", "crit", "none", "todo"];
+const ORDER: Tone[] = ["good", "l1", "l2", "l3", "l4", "warn", "high", "bad", "none", "todo"];
 
 /** One bar on its own, for a split of a single total. */
 export const Split = ({ title, parts, unit, hint }: { title: string; parts: Part[]; unit: [string, string]; hint?: boolean }) => <Stack title={title} bars={[{ label: title, parts }]} solo unit={unit} hint={hint} />;
 
 export interface HeatRow extends Row { l: number; i: number }
-/** The 5 × 5 matrix: likelihood up, impact across, each square its rating's tint and the number of risks in it. */
+/** The 5 × 5 matrix: likelihood up, impact across, each square its rating's colour and the number of risks in it. */
 export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Which scores it draws: the first half of its marks' names. */ when: string; rows: HeatRow[]; bandOf: (score: number) => string; toneOf: (b: string) => Tone; /** Squares scoring above it lie outside the appetite: a heavy line parts them. */ limit: number; scales: { l: string; i: string } }) {
   const [sel, setSel] = useState<string | null>(null);
   const pick = useContext(PickMark);
@@ -169,11 +169,12 @@ export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Whi
             const s = l * i, xs = inCell(l, i), b = bandOf(s), mine = xs.filter((r) => r.mine).length, k = `${l},${i}`;
             const words = `Likelihood ${l} × impact ${i} = ${s}, ${b}: ${xs.length ? plural(xs.length, "risk") : "no risks"}${mine ? `, ${mine} of them yours` : ""}`;
             const edge = s > limit ? { borderLeft: (i > 1 && l * (i - 1) <= limit) ? "3px solid var(--dv-line)" : undefined, borderBottom: (l > 1 && (l - 1) * i <= limit) ? "3px solid var(--dv-line)" : undefined } : {};
-            const style = { background: `color-mix(in srgb, var(--dv-${toneOf(b)}) ${xs.length ? 42 : 16}%, var(--card, #fff))`, ...edge };
-            const cls = "relative grid h-11 place-items-center rounded-[5px] text-[15px] font-semibold tabular-nums text-[#111827] @sm:h-12";
+            const style = { background: `var(--dv-${toneOf(b)})`, color: `var(--dv-${toneOf(b)}-ink)`, ...edge };
+            const cls = "relative grid h-11 place-items-center rounded-[5px] text-[15px] font-semibold tabular-nums @sm:h-12";
             return xs.length ? (
               <button key={k} type="button" data-mark={markOf(when, k)} aria-pressed={sel === k} aria-label={`${words}. List ${xs.length === 1 ? "it" : "them"}`} onClick={() => { setSel(sel === k ? null : k); pick?.(markOf(when, k)); }} onPointerEnter={() => setAt(words)} onPointerLeave={() => setAt(null)} onFocus={() => setAt(words)} onBlur={() => setAt(null)} className={`${cls} dv-seg focus-ring ${sel === k ? "outline-2 outline-offset-1 outline-[var(--dv-line)]" : ""}`} style={style}>
-                {xs.length}
+                {/* On white in both themes, so the count stands out from the square's colour. */}
+                <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1 leading-none ${mine ? "-translate-y-[5px]" : ""}`} style={{ background: "#fff", color: "#0b1130" }}>{xs.length}</span>
                 {mine > 0 && <span className="absolute bottom-0.5 text-[10.5px] font-semibold leading-none">{mine === xs.length ? "yours" : `${mine} yours`}</span>}
               </button>
             ) : (
@@ -186,6 +187,7 @@ export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Whi
         <span />
         <p className="col-span-5 text-[12.5px] text-[#5B6474]">{scales.i}, 5 on the right</p>
       </div>
+      <div className="mt-2"><Legend parts={[...new Set([1, 2, 3, 4, 5].flatMap((l) => [1, 2, 3, 4, 5].map((i) => l * i)).sort((x, y) => x - y).map(bandOf))].map((b) => ({ tone: toneOf(b), name: b }))} /></div>
       <p aria-hidden className="mt-2 min-h-[19px] text-[12.5px] text-[#5B6474] print:hidden">{at ?? "Select a square to list its risks."}</p>
       </div>
       {/* The list has a place of its own beside the matrix: the highest scores until a square is chosen. */}

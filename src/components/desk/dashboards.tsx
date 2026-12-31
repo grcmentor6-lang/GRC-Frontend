@@ -210,7 +210,7 @@ const Gauges = ({ dash }: { dash: DashDef["id"] }) => <>{gaugesOf(dash).map((g) 
 /** A dashboard made of gauges: what needs attention first, then each gauge. */
 function GaugeDash({ dash, children }: { dash: DashDef["id"]; children?: React.ReactNode }) {
   const { desk, progress } = useDesk();
-  const act = useMemo(() => gaugesOf(dash).flatMap((g) => g.parts(desk, progress).filter((p) => p.tone === "bad" || p.tone === "warn" || p.tone === "crit").map((p) => ({ p, g }))), [dash, desk, progress]);
+  const act = useMemo(() => gaugesOf(dash).flatMap((g) => g.parts(desk, progress).filter((p) => p.tone === "bad" || p.tone === "warn" || p.tone === "high").map((p) => ({ p, g }))), [dash, desk, progress]);
   return (
     <>
       {act.length > 0 && <Tiles>{act.map(({ p, g }) => <Tile key={g.title + p.name} n={p.rows.length} label={p.name} tone={p.tone} sub={g.title} />)}</Tiles>}
@@ -357,7 +357,7 @@ function FindingsDash() {
   const bars = useMemo(() => findingBars(desk, progress), [desk, progress]);
   return (
     <>
-      <Panel title="What your tests and reviews found" note={`${sumOf(bars)} results so far. Green passed; amber and red need work. NC is a nonconformity, OFI an opportunity for improvement.`}><Stack title="Results by test" bars={bars} unit={["result", "results"]} /></Panel>
+      <Panel title="What your tests and reviews found" note={`${sumOf(bars)} results so far. Green passed; yellow and red need work. NC is a nonconformity, OFI an opportunity for improvement.`}><Stack title="Results by test" bars={bars} unit={["result", "results"]} /></Panel>
       <Actions />
       <Gauges dash="findings" />
     </>
