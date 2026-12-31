@@ -294,7 +294,7 @@ const QR_WINDOW = 'section[role="dialog"][aria-label*="Framework Quick Reference
 const lowPick = (g: TourStep[]): TourStep[] => g.map((c) => (c.doIt === "Pick an option and click Check my answer" ? { ...c, low: true } : c));
 const finish = (body: string): TourStep => ({ title: "Finish here", icon: "check", body, getEl: () => $('[data-guide="mark-complete"]') });
 /** Check my answers under a per-row decision: the verdict, answer and reason per row. */
-const checkRowsCard = (body: string): TourStep => ({ title: "Then check your answers", icon: "check", body: `${body} In weeks 1 to 3 a line then asks you to confirm: click **Yes, lock my rows**.`, getEl: () => $('[data-guide="check-rows"]') ?? $('[data-guide="row-result"]') });
+const checkRowsCard = (body: string): TourStep => ({ title: "Then check your answers", icon: "check", body: `${body} You get three tries: a wrong row is marked, and you change it and check again. The answers and the reasons show once every row is right, or after the third try. Your score counts the first try only.`, getEl: () => $('[data-guide="check-rows"]') ?? $('[data-guide="row-result"]') });
 
 // F1.2's map, LI-FAM, and its sheet PDCA (registers.ts). A cell's row counts the worked rows too: ISO/IEC 27001 is row 4.
 const FAM = '[data-guide="register"][data-reg="LI-FAM"]';
@@ -1150,7 +1150,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "choosing from the document's number. Two documents from the same family can be of different types." }],
       getEl: () => $(FAM),
     },
-    checkRowsCard("Once every row has a type, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every row has a type, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -1201,7 +1201,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PDCA),
     },
-    checkRowsCard("Once every clause has a phase, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every clause has a phase, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -1307,7 +1307,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "A document used throughout, in every task's work, takes **Every task**." }],
       getEl: () => $(FAM),
     },
-    checkRowsCard("Once every row has its tasks, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every row has its tasks, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked. Columns B to E are then complete for step 7's check."),
   ],
 
@@ -1426,7 +1426,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "an issue of another office. Section 2 has a row for each of the four offices, and some of the choices are theirs." }],
       getEl: () => $(ISS),
     },
-    checkRowsCard("Once every row is filled, click **Check my answers**. It shows whether each row's issue and section were right, the answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every row is filled, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked. Column D is format-checked and kept with your hand-in."),
   ],
 
@@ -1472,7 +1472,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "calling an issue internal because GlobalConnect must respond to it. An outside party's demand, or a threat, comes from the environment." }],
       getEl: () => $(ISS),
     },
-    checkRowsCard("Once every issue has a value, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every issue has a value, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -1524,7 +1524,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       nextWhen: () => !!issCell("A Issue", 14)?.value && sentence(issCell(EFFECT, 14)),
       doIt: "Fill columns A and D of the climate row",
     },
-    checkRowsCard("Click **Check my answers**. It shows whether your conclusion was right, the answer and why. The row locks then."),
+    checkRowsCard("Click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answer is checked. The reason is format-checked and kept with your hand-in."),
   ],
 
@@ -1637,7 +1637,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       body: "Do the same for each party: hold each of its requirements against the test, then choose the line that names every one the ISMS addresses.",
       getEl: () => $(IP),
     },
-    checkRowsCard("Once every party has a value, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every party has a value, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -1758,7 +1758,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "a statement read from the right document but the wrong column or office. Each line offers some." }],
       getEl: () => $(SCOPE),
     },
-    checkRowsCard("Once every line is filled, click **Check my answers**. It shows whether each line's statement and source were right, the answer and why. Your lines lock then, so look them over first."),
+    checkRowsCard("Once every line is filled, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -1791,7 +1791,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       nextWhen: () => !!scopeCell("Statement", 13)?.value,
       doIt: "Choose the exclusions statement",
     },
-    checkRowsCard("Click **Check my answers**. It shows whether your exclusions line was right, the answer and why. The line locks then."),
+    checkRowsCard("Click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answer is checked."),
   ],
 
@@ -1859,7 +1859,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "taking the role marked A. The CISO is Accountable on most rows; the owner who runs the process is the one Ref-ISMS processes names." }],
       getEl: () => $(PROC),
     },
-    checkRowsCard("Once every process has both, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every process has both, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -1915,7 +1915,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "calling a client a supplier. The client companies buy GlobalConnect's services; they do not supply it." }],
       getEl: () => $(IFACE),
     },
-    checkRowsCard("Once every row has both, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every row has both, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2015,7 +2015,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "rating a clause Fully met because something exists. A draft nobody approved, or work with no records, is not all of it." }],
       getEl: () => $(GAP),
     },
-    checkRowsCard("Once every clause has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every clause has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2068,7 +2068,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "The status and the level are separate questions. A clause can be Partially met and still be done the Group's way." }],
       getEl: () => $(GAP),
     },
-    checkRowsCard("Once every clause has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every clause has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2126,7 +2126,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "The Status in sheet Gap column fills itself once a gap is chosen: it shows the status step 2 checked." }],
       getEl: () => $(PLAN),
     },
-    checkRowsCard("Once all three rows are in, click **Check my answers**. It shows whether each gap and owner were right, the answer and why. The rows lock then."),
+    checkRowsCard("Once all three rows are in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2234,7 +2234,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(LIPOL),
     },
-    checkRowsCard("Once every item is decided, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every item is decided, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2295,7 +2295,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "marking Yes for work done under the policy by others: owners, analysts and auditors are not top management." }],
       getEl: () => $(LEADS),
     },
-    checkRowsCard("Once all eight rows are in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once all eight rows are in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2348,7 +2348,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PSET),
     },
-    checkRowsCard("Once every topic is in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once every topic is in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2432,7 +2432,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(RACI),
     },
-    checkRowsCard("Once every process has R and A, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every process has R and A, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2487,7 +2487,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "the role that collects or measures. The assignment is the one who reports." }],
       getEl: () => $(HEADR),
     },
-    checkRowsCard("Once both rows are in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once both rows are in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2579,7 +2579,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(1)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2631,7 +2631,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions. A control can be Implemented and still be done the office's own way." }],
       getEl: () => $(citSel(1)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2681,7 +2681,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -2740,7 +2740,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "doing the office's own way more often. Level 3 is the Group's way, in every office, reviewed yearly." }],
       getEl: () => $(citSel(1)),
     },
-    checkRowsCard("Once both rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once both rows are in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2817,7 +2817,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "deciding from what the item seems to be. The clause's own words decide its kind." }],
       getEl: () => $(LIDOC),
     },
-    checkRowsCard("Once every item has a kind, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every item has a kind, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2881,7 +2881,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(DBLOCK),
     },
-    checkRowsCard("Once every field has a value, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once every field has a value, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -2973,7 +2973,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(5)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3026,7 +3026,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Question 2 asks three things: the Group's way, the same in every office, and reviewed each year. Reviewed yearly but Manila's own is still No." }],
       getEl: () => $(citSel(5)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3076,7 +3076,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -3147,7 +3147,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "doing the office's own way more often. Level 3 is the Group's way, in every office, reviewed yearly." }],
       getEl: () => $(citSel(5)),
     },
-    checkRowsCard("Once all five rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once all five rows are in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3233,7 +3233,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "a value from another criticality band's column. GlobalConnect is LOW." }],
       getEl: () => $(RAM),
     },
-    checkRowsCard("Once every line is filled, click **Check my answers**. It shows whether each line's statement and source were right, the answer and why. Your lines lock then, so look them over first."),
+    checkRowsCard("Once every line is filled, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3330,7 +3330,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(2)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3386,7 +3386,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(2)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3437,7 +3437,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -3496,7 +3496,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "doing the office's own way more often. Level 3 is the Group's way, in every office, reviewed yearly." }],
       getEl: () => $(citSel(2)),
     },
-    checkRowsCard("Once the four rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once the four rows are in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3610,7 +3610,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(COMPR),
     },
-    checkRowsCard("Once every row has its status and action, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every row has its status and action, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3670,7 +3670,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "skipping a condition in the plan's row. Where it names one, such as a SEV1 incident, check the message against it." }],
       getEl: () => $(COMMR),
     },
-    checkRowsCard("Once every row is in, click **Check my answers**. When, with whom and how are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every row is in, click **Check my answers**. When, with whom and how are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -3757,7 +3757,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       nextWhen: () => !!sprintCell(4, "D Status", row63())?.value,
       doIt: "Choose the status of A.6.3",
     },
-    checkRowsCard("Click **Check my answers**. It shows the answer and why. Your row locks then, so look it over first."),
+    checkRowsCard("Click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answer is checked."),
   ],
 
@@ -3806,7 +3806,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       nextWhen: () => !!sprintCell(4, "E Maturity level", row63())?.value,
       doIt: "Choose the level of A.6.3",
     },
-    checkRowsCard("Click **Check my answers**. The level is checked exactly: a wrong one shows the key's level and why. Your row locks then."),
+    checkRowsCard("Click **Check my answers**. The level is checked exactly."),
     finish("**Mark step complete** unlocks once your answer is checked."),
   ],
 
@@ -3856,7 +3856,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the pack to 02_Working",
       icon: "upload",
@@ -3972,7 +3972,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "a draft that names another asset than column Asset, or whose cause is a general threat rather than this asset's weakness." }],
       getEl: () => $(DRAFTSR),
     },
-    checkRowsCard("Once every chain has a statement, click **Check my answers**. It shows each row's answer and why. Your rows lock then."),
+    checkRowsCard("Once every chain has a statement, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4027,7 +4027,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "lowering a rating for the existing controls. This is the inherent risk; the controls come in at step 5." }],
       getEl: () => $(CHAIN),
     },
-    checkRowsCard("Once every chain is rated, click **Check my answers**. Likelihood and impact are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every chain is rated, click **Check my answers**. Likelihood and impact are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4083,7 +4083,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "counting a control that is in place but marked not working. It takes nothing off." }],
       getEl: () => $(RRU),
     },
-    checkRowsCard("Once every row is in, click **Check my answers**. The three columns are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every row is in, click **Check my answers**. The three columns are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked. The change-log rows are written from your rows and go in with the register at step 11."),
   ],
 
@@ -4172,7 +4172,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Each control's LI task page (Learn › Reference pages) names its ISO/IEC 27002:2022 guidance section." }],
       getEl: () => $(citSel(3)),
     },
-    checkRowsCard("Once both controls have a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once both controls have a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4225,7 +4225,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions. A control can be partly implemented, and what is in place can still be done the Group's way." }],
       getEl: () => $(citSel(3)),
     },
-    checkRowsCard("Once both controls have a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once both controls have a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4275,7 +4275,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the pack to 02_Working",
       icon: "upload",
@@ -4335,7 +4335,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       nextWhen: () => !!cit42("F Evidence ref", "A.5.6", 10)?.value && !!cit42("G Gap / next action", "A.5.6", 10)?.value,
       doIt: "Fill the A.5.6 row",
     },
-    checkRowsCard("Once the row is in, click **Check my answers**. F and G are checked together; it shows the answer and why."),
+    checkRowsCard("Once the row is in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answer is checked."),
   ],
 
@@ -4409,7 +4409,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(BIA),
     },
-    checkRowsCard("Once every row is filled, click **Check my answers**. The three values of a row are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every row is filled, click **Check my answers**. The three values of a row are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4480,7 +4480,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       onEnter: () => { if (phone()) $(`${ROPA_WINDOW} button[aria-label^="Close"]`)?.click(); },
       getEl: () => oblCell(OBL_COL, 11)?.closest("tr") ?? $(OBLR),
     },
-    checkRowsCard("Once every row is filled, click **Check my answers**. Each row is checked whole; it shows each row's answer and why."),
+    checkRowsCard("Once every row is filled, click **Check my answers**. Each row is checked whole."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4573,7 +4573,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(9)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4626,7 +4626,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions. A control can miss a requirement and still be done the Group's way." }],
       getEl: () => $(citSel(9)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4676,7 +4676,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -4740,7 +4740,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(9)),
     },
-    checkRowsCard("Once all six rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once all six rows are in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4813,7 +4813,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "The doors D1 to D3 are points too: read what each one is for." }],
       getEl: () => $(PLANR),
     },
-    checkRowsCard("Once every point is marked, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every point is marked, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4871,7 +4871,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(WALKR),
     },
-    checkRowsCard("Once every photo has its control and finding, and every gap its action, click **Check my answers**. Control and finding are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every photo has its control and finding, and every gap its action, click **Check my answers**. Control and finding are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -4969,7 +4969,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(10)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5022,7 +5022,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions. A control can be Partially implemented and still be done the Group's way." }],
       getEl: () => $(citSel(10)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5072,7 +5072,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -5131,7 +5131,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "a Manila-only procedure for a control the Group already runs in every office: that is a step back from Level 3." }],
       getEl: () => $(citSel(10)),
     },
-    checkRowsCard("Once every row is in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every row is in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5212,7 +5212,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       // The first of the other rows, so the table brings its Class, Due date and Status columns into view and the card keeps off that row.
       pointAt: () => vulCell("Class (R24)", 3),
     },
-    checkRowsCard("Once every finding has its three values, click **Check my answers**. Class, due date and status are checked together; each row shows its answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every finding has its three values, click **Check my answers**. Class, due date and status are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5307,7 +5307,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(11)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5360,7 +5360,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions. A control can be Implemented and still be done the office's own way." }],
       getEl: () => $(citSel(11)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5410,7 +5410,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -5471,7 +5471,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "doing the office's own way more often. Level 3 is the Group's way, in every office, reviewed yearly." }],
       getEl: () => $(citSel(11)),
     },
-    checkRowsCard("Once all eleven rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once all eleven rows are in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5550,7 +5550,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(CFGR),
     },
-    checkRowsCard("Once every setting is decided and every drift has its fix, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every setting is decided and every drift has its fix, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5610,7 +5610,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(CRYR),
     },
-    checkRowsCard("Once every key has its five values, click **Check my answers**. The five are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every key has its five values, click **Check my answers**. The five are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5703,7 +5703,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(12)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5756,7 +5756,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions. A control can be Implemented and still be done the office's own way, or have a gap and still be done the Group's way." }],
       getEl: () => $(citSel(12)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5806,7 +5806,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -5870,7 +5870,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(12)),
     },
-    checkRowsCard("Once every row is in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once every row is in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -5973,7 +5973,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(VENT),
     },
-    checkRowsCard("Once every supplier has a tier and a term, click **Check my answers**. Tier and term are checked together; it shows each row's answer and why. Your rows lock then."),
+    checkRowsCard("Once every supplier has a tier and a term, click **Check my answers**. Tier and term are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6032,7 +6032,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(VENCL),
     },
-    checkRowsCard("Once every line is decided, click **Check my answers**. It shows each line's answer and why. Your lines lock then, so look them over first."),
+    checkRowsCard("Once every line is decided, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6125,7 +6125,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(7)),
     },
-    checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every control has a status, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6177,7 +6177,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Status and level are separate questions: a control done the Group's way in every office can still be Partially implemented." }],
       getEl: () => $(citSel(7)),
     },
-    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+    checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6228,7 +6228,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(PACKR),
     },
-    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+    checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
     {
       title: "Save the packs to 02_Working",
       icon: "upload",
@@ -6292,7 +6292,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(citSel(7)),
     },
-    checkRowsCard("Once the three rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+    checkRowsCard("Once the three rows are in, click **Check my answers**. F and G are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6353,7 +6353,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       onEnter: () => shutPage("Ref-Cloud"),
       getEl: () => $(CLDR),
     },
-    checkRowsCard("Once every row is in, click **Check my answers**. It shows each row's answer and why. Your rows lock then."),
+    checkRowsCard("Once every row is in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6503,7 +6503,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "avoid", text: "stopping at question 1's No: a risk above the appetite still has three options to choose from." }],
       getEl: () => $(RTP),
     },
-    checkRowsCard("Once every risk has an option, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every risk has an option, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6558,7 +6558,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Choose **No** and the Annex A ID fills itself: a control this risk does not need is not compared." }],
       getEl: () => $(CTRLS),
     },
-    checkRowsCard("Once every control is decided, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once every control is decided, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked. The needed controls and their IDs fill LI-RTP's Controls and Annex A IDs."),
   ],
 
@@ -6620,7 +6620,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       tips: [{ kind: "note", text: "Who may accept a retained risk depends on its residual rating: the GRC Charter Section 6.1 table, rule R36." }],
       getEl: () => $(RTP),
     },
-    checkRowsCard("Once every cell is in, click **Check my answers**. Each row's due date and RSK-ACC columns are checked together; it shows the answer and why. The rows lock then."),
+    checkRowsCard("Once every cell is in, click **Check my answers**. Each row's due date and RSK-ACC columns are checked together."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6721,7 +6721,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(KPIC),
     },
-    checkRowsCard("Once all five cards are in, click **Check my answers**. It shows each card's answer and why. The cards lock then."),
+    checkRowsCard("Once all five cards are in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6775,7 +6775,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(KPID),
     },
-    checkRowsCard("Once every row is in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once every row is in, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6848,7 +6848,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(ACTU),
     },
-    checkRowsCard("Once every action has a status, a reason and a date, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+    checkRowsCard("Once every action has a status, a reason and a date, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6904,7 +6904,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(MRI),
     },
-    checkRowsCard("Once every input is decided, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once every input is decided, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -6946,7 +6946,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       doIt: "Choose the answer and the reason",
       tips: [{ kind: "avoid", text: "a reason rule L24 says does not by itself decide readiness." }],
     },
-    checkRowsCard("Click **Check my answers**. It shows the answer and why. The row locks then."),
+    checkRowsCard("Click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answer is checked."),
   ],
 
@@ -7014,7 +7014,7 @@ export const STEP_GUIDES: Record<string, TourStep[]> = {
       ],
       getEl: () => $(ROADR),
     },
-    checkRowsCard("Once every measure has a quarter and a route, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+    checkRowsCard("Once every measure has a quarter and a route, click **Check my answers**."),
     finish("**Mark step complete** unlocks once your answers are checked."),
   ],
 
@@ -7128,7 +7128,7 @@ function t122Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "note", text: "Two audits in years two and three are both **Surveillance**; only the audit of the whole ISMS before expiry is **Recertification**." }],
         getEl: () => $(CERT),
       },
-      checkRowsCard("Once all eight rows are in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+      checkRowsCard("Once all eight rows are in, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked. Your two pages for management are written from these facts and format-checked and kept with your hand-in."),
     ],
 
@@ -7186,7 +7186,7 @@ function t122Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(LOG),
       },
-      checkRowsCard("Once every request is answered, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+      checkRowsCard("Once every request is answered, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked and every action is written."),
     ],
 
@@ -7221,7 +7221,7 @@ function t122Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "keeping the Manila date for an upload made before 08:00 Manila time: in UTC it is still the day before." }],
         getEl: () => $(LOG),
       },
-      checkRowsCard("Once every time is in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+      checkRowsCard("Once every time is in, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -7262,7 +7262,7 @@ function t122Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "a root cause that names a person, and a corrective action that only repeats the correction." }],
         getEl: () => $(NCR),
       },
-      checkRowsCard("Once all three rows are in, click **Check my answers**. It shows each row's answer and why. The rows lock then."),
+      checkRowsCard("Once all three rows are in, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked. Owners and dates are format-checked and kept with your hand-in."),
     ],
 
@@ -7376,7 +7376,7 @@ function t112Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(LIAUD),
       },
-      checkRowsCard("Once every audit is in, click **Check my answers**. It shows whether how often and the auditor were right on each row, the answer and why. Your rows lock then."),
+      checkRowsCard("Once every audit is in, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -7432,7 +7432,7 @@ function t112Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "stopping at a good result. A card where everything works can still be the office's own way." }],
         getEl: () => $(RVSET),
       },
-      checkRowsCard("Once every card has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the answer and why. Your rows lock then."),
+      checkRowsCard("Once every card has a level, click **Check my answers**. Each level is checked exactly."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -7482,7 +7482,7 @@ function t112Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "note", text: "Two topics can sound alike. Awareness is what people know; competence is the skills a role needs and the evidence of them." }],
         getEl: () => $(RVSET),
       },
-      checkRowsCard("Once every card is in, click **Check my answers**. Classification and ISO reference are checked together; the gap and the recommendation go to the review. Your rows lock then."),
+      checkRowsCard("Once every card is in, click **Check my answers**. Classification and ISO reference are checked together; the gap and the recommendation go to the review."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -7532,7 +7532,7 @@ function t112Guides(): Record<string, TourStep[]> {
         body: "Do the same for NC-1, from one of your Level 1 cards: its facts as evidence, what its requirement asks and what is not done, and its grade by L17.",
         getEl: () => ncrCell("Card", 2)?.closest("tr") ?? $(LINCR),
       },
-      checkRowsCard("Once both rows are in, click **Check my answers**. It shows whether each grade was right and why; the evidence and the statement go to the review. The rows lock then."),
+      checkRowsCard("Once both rows are in, click **Check my answers**. The evidence and the statement go to the review."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -7660,7 +7660,7 @@ function t52Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(SOA),
       },
-      checkRowsCard("Once every control has both, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+      checkRowsCard("Once every control has both, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -7748,7 +7748,7 @@ function t52Guides(): Record<string, TourStep[]> {
         nextWhen: () => !!cellOf(CIT, "A.5.8", "D Status")?.value,
         doIt: "Choose the status of A.5.8",
       },
-      checkRowsCard("Click **Check my answers**. It shows the answer and why. The row locks then."),
+      checkRowsCard("Click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answer is checked."),
     ],
 
@@ -7785,7 +7785,7 @@ function t52Guides(): Record<string, TourStep[]> {
         nextWhen: () => !!cellOf(CIT, "A.5.8", "E Maturity level")?.value,
         doIt: "Choose the level of A.5.8",
       },
-      checkRowsCard("Click **Check my answers**. The level is checked exactly; it shows the answer and why."),
+      checkRowsCard("Click **Check my answers**. The level is checked exactly."),
       finish("**Mark step complete** unlocks once your answer is checked."),
     ],
 
@@ -8066,7 +8066,7 @@ function t52Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "placing an inject by who owns it. The same person can act in several phases." }],
         getEl: () => $(TTXR),
       },
-      checkRowsCard("Once every inject has a phase, click **Check my answers**. It shows each row's answer and why. Your rows lock then."),
+      checkRowsCard("Once every inject has a phase, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8117,7 +8117,7 @@ function t52Guides(): Record<string, TourStep[]> {
         nextWhen: () => !!notCell("Discovery time (UTC)")?.value && !!notCell("Deadline (UTC)")?.value,
         doIt: "Record the two times",
       },
-      checkRowsCard("Click **Check my answers**. It shows the answer and why. The row locks then."),
+      checkRowsCard("Click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answer is checked."),
     ],
 
@@ -8210,7 +8210,7 @@ function t52Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(citSel(8)),
       },
-      checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+      checkRowsCard("Once every control has a status, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8264,7 +8264,7 @@ function t52Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "lowering a level for a gap. A control done the Group's way can still miss a requirement." }],
         getEl: () => $(citSel(8)),
       },
-      checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+      checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8314,7 +8314,7 @@ function t52Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(PACKR),
       },
-      checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+      checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
       {
         title: "Save the packs to 02_Working",
         icon: "upload",
@@ -8375,7 +8375,7 @@ function t52Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "a move to the Group's way for a control that is at Level 3 already. Its next step closes the gap at the office." }],
         getEl: () => $(citSel(8)),
       },
-      checkRowsCard("Once all five rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+      checkRowsCard("Once all five rows are in, click **Check my answers**. F and G are checked together."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8478,7 +8478,7 @@ for (const [k, cards] of Object.entries(STEP_GUIDES)) {
 // and in weeks 1 to 3 it says what happens without naming weeks.
 for (const [k, cards] of Object.entries(STEP_GUIDES)) {
   const early = /^(F1|F2|T3)\./.test(k);
-  STEP_GUIDES[k] = cards.map((c) => (c.body.includes(" In weeks 1 to 3 a line then asks") ? { ...c, body: early ? c.body.replace(" In weeks 1 to 3 a line then asks", " A line then asks") : c.body.replace(/ In weeks 1 to 3 a line then asks you to confirm: click \*\*Yes, lock my (pick|rows)\*\*\./, "") } : c));
+  STEP_GUIDES[k] = cards.map((c) => (c.body.includes(" In weeks 1 to 3 a line then asks") ? { ...c, body: early ? c.body.replace(" In weeks 1 to 3 a line then asks", " A line then asks") : c.body.replace(/ In weeks 1 to 3 a line then asks you to confirm: click \*\*Yes, lock my pick\*\*\./, "") } : c));
 }
 
 // Each acronym spelled out at its first use in a step's guide (lib/desk/acronyms.ts). Corrections item 119.
@@ -8617,7 +8617,7 @@ function t71Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(ACCR),
       },
-      checkRowsCard("Once every line is filled, click **Check my answers**. It shows each line's answer and why. Your lines lock then, so look them over first."),
+      checkRowsCard("Once every line is filled, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8709,7 +8709,7 @@ function t71Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(citSel(6)),
       },
-      checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+      checkRowsCard("Once every control has a status, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8761,7 +8761,7 @@ function t71Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "note", text: "Status and level are separate questions. A control with gaps can still be done the Group's way, in every office, reviewed each year." }],
         getEl: () => $(citSel(6)),
       },
-      checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+      checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8811,7 +8811,7 @@ function t71Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(PACKR),
       },
-      checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+      checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
       {
         title: "Save the packs to 02_Working",
         icon: "upload",
@@ -8872,7 +8872,7 @@ function t71Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "a step to the Group's way for a control that is already done the Group's way." }],
         getEl: () => $(citSel(6)),
       },
-      checkRowsCard("Once both rows are in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+      checkRowsCard("Once both rows are in, click **Check my answers**. F and G are checked together."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -8969,7 +8969,7 @@ function t102Guides(): Record<string, TourStep[]> {
         tips: [{ kind: "avoid", text: "a frequency row. The CAB meets weekly, but what you test is each change's record." }],
         getEl: () => $(SAMPLER),
       },
-      checkRowsCard("Once all three are in, click **Check my answers**. It shows each row's answer and why. The seed row is the draw's, already recorded."),
+      checkRowsCard("Once all three are in, click **Check my answers**. The seed row is the draw's, already recorded."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -9034,7 +9034,7 @@ function t102Guides(): Record<string, TourStep[]> {
         onEnter: () => ctCell("Result", 26)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
         getEl: () => ctCell("Result", 26)?.closest("tr") ?? $(CTR),
       },
-      checkRowsCard("Once every row has its result, click **Check my answers**. Result and rating are checked together; it shows each row's answer and why."),
+      checkRowsCard("Once every row has its result, click **Check my answers**. Result and rating are checked together."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -9083,7 +9083,7 @@ function t102Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(SDLCR),
       },
-      checkRowsCard("Once every row is in, click **Check my answers**. Stage and gate are checked together; it shows each row's answer and why."),
+      checkRowsCard("Once every row is in, click **Check my answers**. Stage and gate are checked together."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -9175,7 +9175,7 @@ function t102Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(citSel(13)),
       },
-      checkRowsCard("Once every control has a status, click **Check my answers**. It shows each row's answer and why. Your rows lock then, so look them over first."),
+      checkRowsCard("Once every control has a status, click **Check my answers**."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -9232,7 +9232,7 @@ function t102Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(citSel(13)),
       },
-      checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly: a wrong one shows the key's level and why. Your rows lock then."),
+      checkRowsCard("Once every control has a level, click **Check my answers**. Each level is checked exactly."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 
@@ -9282,7 +9282,7 @@ function t102Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(PACKR),
       },
-      checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. It shows each row's answer and why. If a ref turns out to be None, write its gap then."),
+      checkRowsCard("Once every row has its ref and every None its gap, click **Check my answers**. If a ref turns out to be None, write its gap then."),
       {
         title: "Save the packs to 02_Working",
         icon: "upload",
@@ -9344,7 +9344,7 @@ function t102Guides(): Record<string, TourStep[]> {
         ],
         getEl: () => $(citSel(13)),
       },
-      checkRowsCard("Once every row is in, click **Check my answers**. F and G are checked together; it shows each row's answer and why."),
+      checkRowsCard("Once every row is in, click **Check my answers**. F and G are checked together."),
       finish("**Mark step complete** unlocks once your answers are checked."),
     ],
 

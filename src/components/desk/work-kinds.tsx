@@ -9,8 +9,10 @@ import { useDesk } from "./desk-context";
 import { isDecideCell, isFillCell, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { stepKey, type Progress, type RowsFeedback } from "@/lib/desk/progress";
 import { api } from "@/lib/api";
+import { deepMap, toCanon } from "@/lib/desk/names";
 import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
-import { rowPicks } from "@/lib/desk/row-picks";
+import { firstTry } from "@/lib/desk/mistakes";
+import { ROW_TRIES, rowPicks, triesAt } from "@/lib/desk/row-picks";
 import { gridKey, gridStatus, submitWhy } from "@/lib/desk/work";
 import { CountChip, ExcelButton, Toned, press } from "./ui";
 import { cellOrder, tierTone, toneColumn } from "@/lib/desk/cell-tone";
@@ -700,6 +702,8 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
   const walkCol = tree?.path ?? chk?.col;
   // Once the step's answers are checked its rows are locked: no row is walked again.
   const rowsChecked = !!s && !!reg.checkRows?.[s.n] && !!progress.rowChecks?.[`${task.id}-${s.n}`];
+  // Checked wrong with tries left: the rows already right are locked, the wrong ones say so and stay open.
+  const tried = s && reg.checkRows?.[s.n] && !rowsChecked ? triesAt(progress, `${task.id}-${s.n}`) : undefined;
   const walking = walkCol !== undefined && !rowsChecked && !frozen ? treeRow(reg, desk, progress, task.id, s!.n, walkCol) : undefined;
   const reported = reporting ? (progress.answers[reportKey(task.id, s!.n)] ?? "").split(",").filter((x) => x && x !== "none").map(Number) : [];
   const reportMiss = reporting ? progress.answers[`${sk}#miss`] : undefined;
@@ -910,6 +914,13 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
             // since the verdict column can sit past the screen's edge (owner, 28 Oct 2026).
             const rcRow = s ? reg.checkRows?.[s.n] : undefined;
             const rowFb = rcRow && mine && shown(rcRow.col) ? progress.rowChecks?.[`${task.id}-${s!.n}`]?.rows[cellValue(reg, progress, task.id, ri, rcRow.label)] : undefined;
+            const at = tried && rcRow && mine ? tried.rows[cellValue(reg, progress, task.id, ri, rcRow.label)] : undefined;
+            const changed = !!at && [rcRow!.col, ...withCols(rcRow!)].map((ci) => cellValue(reg, progress, task.id, ri, ci)).join(" · ") !== at.last;
+            const mark = at && !at.right ? (
+              <span data-tried={changed ? "changed" : "wrong"} className={`flex items-center gap-1 px-3 pb-1.5 text-[12px] leading-snug ${changed ? "text-[#5B6474]" : "font-semibold text-[#B42318]"}`}>
+                <Icon name={changed ? "edit" : "x"} size={12} className="shrink-0" /> {changed ? "Changed. Not checked yet." : frozen ? "Wrong" : "Wrong. Try again."}
+              </span>
+            ) : null;
             return (
               <Fragment key={ri}>
               <tr data-row={ri} data-worked={(!mine && ri === 0) || undefined} data-live={inHand === ri || undefined} className={mine ? (inHand === ri ? LIVE_ROW : "") : "bg-[#FAFAFB] text-[#6B7280]"}>
@@ -928,7 +939,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                   // A per-row decision already checked: the pick, locked, with its verdict and reason. First,
                   // so that a walk's tier, or a value the platform records, shows it too.
                   const rc = s ? reg.checkRows?.[s.n] : undefined;
-                  const fb = rc && ci === rc.col && mine ? progress.rowChecks?.[`${task.id}-${s!.n}`]?.rows[cellValue(reg, progress, task.id, ri, rc.label)] : undefined;
+                  const fb = rc && ci === rc.col && mine ? progress.rowChecks?.[`${task.id}-${s!.n}`]?.rows[cellValue(reg, progress, task.id, ri, rc.label)] ?? (at?.right ? { pick: at.last, best: at.last, correct: true, why: "" } : undefined) : undefined;
                   if (fb)
                     return (
                       <td key={ci} data-verdict={fb.correct === true ? "right" : fb.correct === false ? "wrong" : "unscored"} className={`${td} px-3.5 py-3 ${fb.correct === true ? "bg-[#F0FDF4]" : fb.correct === false ? "bg-[#FFFBEB]" : "bg-[#F7F8FA]"}`}>
@@ -951,7 +962,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                         <button
                           type="button"
                           data-walked={v ? "true" : undefined}
-                          disabled={rowsChecked}
+                          disabled={rowsChecked || at?.right}
                           onClick={() => update((p) => ({ ...p, answers: { ...p.answers, [`${sk}#row`]: String(ri) } }))}
                           aria-label={tree ? `Walk the tree for ${r[0]}` : `Check ${r[0]} against the checklist`}
                           className={`block min-h-[46px] w-full min-w-[170px] px-3.5 py-3 text-left text-[12.5px] leading-snug focus-ring enabled:hover:bg-[#EEF0FF] disabled:cursor-default ${v ? "text-[13.5px] text-[#111827]" : "text-[#9CA3AF]"}`}
@@ -963,10 +974,11 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                             </span>
                           ) : tree ? "Not walked yet" : "Not checked yet")}
                         </button>
+                        {ci === rcRow?.col && mark}
                       </td>
                     );
                   if ((tree && mine && ci === tree.tier) || (chk?.codes === ci && mine))
-                    return <td key={ci} className={`${td} whitespace-nowrap bg-[#FBFBFF] px-3.5 py-3 ${v ? "font-medium text-[#111827]" : "text-[#C4C8D0]"}`}>{v ? <Toned v={v} h={c.h} /> : "—"}</td>;
+                    return <td key={ci} className={`${td} whitespace-nowrap bg-[#FBFBFF] px-3.5 py-3 ${v ? "font-medium text-[#111827]" : "text-[#C4C8D0]"}`}>{v ? <Toned v={v} h={c.h} /> : "—"}{ci === rcRow?.col && mark}</td>;
                   if (reporting && mine && ci === reg.report!.col)
                     return (
                       <td key={ci} className={`${td} px-3.5 py-3`}>
@@ -989,7 +1001,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                   if (mine && open.has(ci) && derivedAt(reg, progress, task.id, ri, ci) !== null)
                     return <td key={ci} className={`${td} ${c.wrap ? "" : "whitespace-nowrap"} bg-[#FBFBFF] px-3.5 py-3`} title="Recorded by itself"><Toned v={v} h={c.h} /></td>;
                   // A column judged with the decided one (`with`) locks with it once checked (F1.3 step 2's source).
-                  if (mine && !r[ci] && !c.auto && open.has(ci) && (!adding || by === s!.n) && !(rowsChecked && !!rc && withCols(rc).includes(ci))) {
+                  if (mine && !r[ci] && !c.auto && open.has(ci) && (!adding || by === s!.n) && !((rowsChecked || at?.right) && !!rc && withCols(rc).includes(ci))) {
                     const base = `block min-h-[38px] w-full min-w-[150px] px-3 py-2 text-[13px] outline-none focus:shadow-[inset_0_0_0_2px_#4338CA] ${v.trim() ? "bg-white text-[#111827]" : "bg-[#EEF0FF]/70"}`;
                     const opts = c.opts === "step" ? s?.opt : typeof c.opts === "function" ? c.opts(desk, liveRow(reg, progress, task.id, ri), by, progress) : c.opts;
                     const rule = reg.cells?.[ci];
@@ -1042,6 +1054,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                         ) : (
                           <input value={v} onChange={(e) => set(cell, e.target.value)} onBlur={() => tidy(ri, ci)} placeholder={ex ?? "e.g. a few words"} aria-label={label} aria-describedby={ex && `ex-${gk}-${ci}`} aria-invalid={off} className={`${base} placeholder:italic placeholder:text-[#6B7280]`} />
                         )}
+                        {ci === rcRow?.col && mark}
                         {off && <span className="block max-w-[260px] px-3 pb-1.5 text-[12px] leading-snug text-[#92400E]">{copied ? COPIED_HINT : rule!.hint(liveRow(reg, progress, task.id, ri), desk, ri, by)}</span>}
                         {/* A format-only cell (`kept`) that passes says so, and says what the check was: silence read as "not checked"
                             (tester report, 3 Dec 2026: T7.1 step 5, the gaps written in an evidence pack). */}
@@ -1062,7 +1075,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
                       {tracker && ci === stick && readRow(ri)}
                       {ci === firstShown && live === ri && <LiveDot />}
                       {v.trim() && theirs(ri, ci) ? <span data-mine>{c.named ? <Named v={v} desk={desk} /> : v}</span> : c.named && v ? <Named v={v} desk={desk} /> : c.list && v ? listed(v) : v ? <Toned v={v} h={c.h} /> : mine ? <span className="text-[#C4C8D0]">—</span> : ""}
-                      {ci === firstShown && rowFilled(ri) && <span role="img" aria-label="Row filled" title="Every cell of this row is filled" className="ml-1.5 inline-block align-middle text-[#9CA3AF]"><Icon name="check" size={12} /></span>}
+                      {ci === firstShown && !tried && rowFilled(ri) && <span role="img" aria-label="Row filled" title="Every cell of this row is filled" className="ml-1.5 inline-block align-middle text-[#9CA3AF]"><Icon name="check" size={12} /></span>}
                       {c.auto && by > 0 && <span className="block text-[10.5px] font-normal text-[#6B7280]">step {by}</span>}
                       {mine && (() => {
                         const answer = checkedAnswer(reg, progress, task.id, ri, ci);
@@ -1235,7 +1248,7 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
   return (
     <div className="mt-3 grid gap-2">
       {chk && <RowCheck task={task} s={s} chk={chk} />}
-      {!frozen && cols.length > 0 && g.cells > 0 && !progress.rowChecks?.[`${task.id}-${s.n}`] && (
+      {!frozen && cols.length > 0 && g.cells > 0 && !progress.rowChecks?.[`${task.id}-${s.n}`] && !triesAt(progress, `${task.id}-${s.n}`) && (
         // Testing team, 23 Nov 2026 (week 12): no table said what it is, how many answers it takes, or what a wrong one does.
         <ul data-guide="table-rules" className="grid gap-1 rounded border border-[#E3E5EA] bg-[#F7F8FA] px-3 py-2.5 text-[12.5px] leading-snug text-[#3F4757]">
           <li><strong className="font-semibold text-[#111827]">This table:</strong> {reg.title.split(" · ").slice(1).join(" · ") || reg.title}.</li>
@@ -1243,7 +1256,7 @@ export function RegisterProgress({ task, s }: { task: Task; s: Step }) {
           <li>
             <strong className="font-semibold text-[#111827]">If an answer is wrong:</strong>{" "}
             {chk
-              ? "you can change any cell until you click Check my answers. The check then shows, row by row, whether you were right, the answer and why. After it the rows lock and cannot be changed, so read them through first."
+              ? <>you get <strong data-guide="three-tries" className="font-semibold text-[#111827]">{ROW_TRIES} tries</strong>. Check my answers marks the wrong rows, and you change them and check again. The answers and the reasons show once every row is right, or after the third try. Your score counts the first try only.</>
               : "you can change any cell until the step is marked complete. A value the cell cannot take is flagged when you leave the cell, with a hint."}
           </li>
         </ul>
@@ -1672,6 +1685,21 @@ export function RmfFile({ task, t, readOnly, handIn }: {
         )}
       </article>
     </div>
+  );
+}
+
+/** For a mentor: every row the mentee got wrong at first, what they chose and, once the table is settled, the answer and why. */
+function FirstPicks({ rows, answers }: { rows: Record<string, { first: string; last: string; right: boolean }>; answers?: RowsFeedback["rows"] }) {
+  const stop = (t: string) => `“${t || "nothing"}”`;
+  return (
+    <ul data-first-picks className="mt-1.5 grid gap-1 text-[12.5px] leading-relaxed text-[#3F4757]">
+      {Object.entries(rows).filter(([, x]) => !x.right || x.first !== x.last).map(([l, x]) => (
+        <li key={l}>
+          <strong className="font-semibold text-[#111827]">{l}:</strong> first they chose {stop(x.first)}{x.last !== x.first ? `, then ${stop(x.last)}${x.right ? ", which is right" : ""}` : ""}.
+          {answers?.[l] && <> {!x.right && answers[l].best && <>The answer is {stop(answers[l].best)}. </>}{answers[l].why}</>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -2375,9 +2403,10 @@ export function CompareWork({ task, s }: { task: Task; s: Step }) {
 }
 
 /**
- * Under a per-row decision's progress: "Check my answers" once every row is decided. The rows lock and
- * each shows whether it matches the key, the key's value and why — before the step is completed, so
- * the learner knows what was right. The key comes from the backend only then.
+ * Under a per-row decision's progress: "Check my answers" once every row is decided. Three tries (owner, 31 Dec 2026): a
+ * wrong check marks the wrong rows and nothing more, and they are changed and checked again. Once every row is right, or
+ * the third try is used, the rows lock and each shows the answer and why, and the step can be completed. The count and
+ * the key are the backend's (api/desk.py try_rows). The score is the first try's.
  */
 function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) {
   const { desk, progress, update, frozen } = useDesk();
@@ -2393,10 +2422,13 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
   const draft = reg.draft?.[s.n]?.(desk, progress);
   const untouched = !!draft && draft.v.every((x, ri) => !x || cellValue(reg, progress, task.id, ri, draft.col) === x);
   const [asked, setAsked] = useState(false);
-  const [sure, setSure] = useState(false);
+  const tried = fb ? undefined : triesAt(progress, id);
+  const now = tried && Object.fromEntries((({ picks, shown }) => picks.map((x, i) => [shown[i], x.pick]))(rowPicks(reg, chk, desk, progress, task.id, s.n)));
+  const wrong = Object.entries(tried?.rows ?? {}).filter(([, r]) => !r.right);
+  // The same answers again would only use up a try.
+  const same = !!now && wrong.length > 0 && wrong.every(([l, r]) => now[l] === r.last);
   const check = async () => {
     setAsked(false);
-    setSure(false);
     setBusy(true);
     // The rows this step decides: a step that works on some rows only (`only`, or the rows it added)
     // checks those. The label is read as filled, since a register built row by row has no given cells.
@@ -2422,11 +2454,17 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
       return;
     }
     try {
-      const r = await api.post<{ rows: ({ label: string } & RowsFeedback["rows"][string])[]; note?: string | null }>("/me/desk/rows", { id, picks });
+      const r = await api.post<{ rows: ({ label: string } & RowsFeedback["rows"][string])[]; note?: string | null; settled?: boolean; n?: number }>("/me/desk/rows", { id, picks, tries: true });
+      if (r.n) {
+        // As the server just kept it (it is never sent back: progress-sync OBJECT_SECTIONS), so a reload reads the same.
+        const rows = r.rows.map((x): [string, string, string, boolean] => [x.label, tried?.rows[x.label]?.first ?? x.pick, x.pick, x.correct !== false]);
+        update((p) => ({ ...p, rowTries: { ...(p.rowTries ?? {}), [id]: { n: r.n!, rows: deepMap(rows, toCanon) } } }));
+      }
+      setFailed(null);
+      if (r.settled === false) return;
       const byOrder = chk.ask !== undefined && r.rows.length === picks.length;
       const fb: RowsFeedback = { rows: Object.fromEntries(r.rows.map(({ label, ...x }, i) => [byOrder ? shown[i] : label, x])), note: r.note, at: new Date().toISOString() };
       update((p) => ({ ...p, rowChecks: { ...(p.rowChecks ?? {}), [id]: fb } }));
-      setFailed(null);
     } catch (e) {
       // What failed and what to do (lib/desk/check-error.ts); a failure on our side reaches the owner.
       setFailed((f) => ({ n: (f?.n ?? 0) + 1, why: checkFailure(e) }));
@@ -2446,6 +2484,7 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
     const all = Object.values(fb.rows);
     const right = all.filter((x) => x.correct === true).length;
     const scored = all.filter((x) => x.correct !== null).length;
+    const after = triesAt(progress, id);
     if (scored === 0 && all.length && !chk.rule)
       return (
         <div data-guide="row-result" data-row-check="unchecked" className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[13px] text-[#78350F]">
@@ -2455,13 +2494,15 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
       );
     return (
       <div data-guide="row-result" className="rounded border border-[#DDE1E8] bg-[#F7F8FA] px-3 py-2.5 text-[13px] text-[#111827]">
-        <p className="font-semibold">{right} of {scored} right{scored < all.length ? ` · ${all.length - scored} not scored` : ""}</p>
+        <p className="font-semibold">{right} of {scored} right{after ? (right === scored ? `, on try ${after.n + 1}` : ` after ${ROW_TRIES} tries`) : ""}{scored < all.length ? ` · ${all.length - scored} not scored` : ""}</p>
+        {after && <p data-guide="first-try" className="mt-0.5 text-[12.5px] text-[#3F4757]">Right on {frozen ? "their" : "your"} first try: {firstTry(progress, id).filter(Boolean).length} of {scored}. That is what {frozen ? "the" : "your"} score counts.</p>}
+        {frozen && after && <FirstPicks rows={after.rows} answers={fb.rows} />}
         {!frozen && <p className="mt-0.5 text-[12.5px] text-[#5B6474]">Each row in the table now shows the answer and why. Rows are locked.</p>}
         {/* Checked here from the learner's own rows by the step's rule, so the server holds no key for it and
             task_scores leaves it out (backend desk_record.py): say so, or "8 of 10" beside a score of 100 looks wrong. */}
         {chk.rule && <p className="mt-1 text-[12px] text-[#5B6474]">A practice check: it shows how you did, but it is not part of the task score.</p>}
         {scored < all.length && fb.note && <p className="mt-1 text-[12px] text-[#78350F]">{fb.note}</p>}
-        {/* A check locks the rows, so there is no second miss: each row marked wrong offers the AI mentor at once (owner, 1 Dec 2026). */}
+        {/* Settled, so the rows are locked: each row marked wrong offers the AI mentor at once (owner, 1 Dec 2026). */}
         {!frozen && all.some((x) => x.correct === false) && <MentorNudge id={`${task.id}-${s.n}`} />}
         {!frozen && all.some((x) => x.correct === false) && (
           <ul data-ask="why-rows" className="mt-2 grid gap-1.5 border-t border-[#E3E6EC] pt-2">
@@ -2478,34 +2519,52 @@ function RowCheck({ task, s, chk }: { task: Task; s: Step; chk: RowCheckSpec }) 
       </div>
     );
   }
+  if (frozen && tried)
+    return (
+      <div data-guide="row-tries" className="rounded border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#111827]">
+        <p className="font-semibold">{wrong.length} of {Object.keys(tried.rows).length} rows {wrong.length === 1 ? "is" : "are"} still wrong. They have used {tried.n} of {ROW_TRIES} tries.</p>
+        <FirstPicks rows={tried.rows} />
+        <p className="mt-1 text-[12.5px] text-[#3F4757]">The right answers show here once they have finished the table.</p>
+      </div>
+    );
   if (frozen) return <NotChecked task={task} />;
-  if (asked && untouched)
+  if (asked && untouched && !tried)
     return (
       <div data-guide="check-unchanged" role="alert" className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[13px] text-[#78350F]">
         <p className="font-semibold">You have not changed anything in the colleague&rsquo;s draft.</p>
-        <p className="mt-0.5 text-[12.5px]">Checking locks the rows as they stand, and you cannot try again. If you have read every cell against the source and none differs, check them. Otherwise go back and review.</p>
+        <p className="mt-0.5 text-[12.5px]">Your first try is the one that is scored. If you have read every cell against the source and none differs, check them. Otherwise go back and review.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => setAsked(false)} className="h-9 rounded bg-[#111827] px-4 text-[13px] font-semibold text-white hover:brightness-110 focus-ring">Go back and review</button>
           <button type="button" onClick={check} className="h-9 rounded border border-[#D1D5DB] bg-white px-4 text-[13px] font-semibold text-[#111827] hover:bg-[#F7F8FA] focus-ring">Check as it stands</button>
         </div>
       </div>
     );
-  if (sure) return <ConfirmBar message="Check my answers locks your rows, and each row then shows the answer and why. Continue?" yes="Yes, lock my rows" onYes={check} onNo={() => setSure(false)} />;
   return (
+    <div className="grid gap-2.5">
+    {tried && (
+      <div data-guide="row-tries" role="status" className="rounded border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#7F1D1D]">
+        <p className="font-semibold">{wrong.length} of {Object.keys(tried.rows).length} rows {wrong.length === 1 ? "is" : "are"} wrong. You have {tried.left} {tried.left === 1 ? "try" : "tries"} left.</p>
+        <p className="mt-0.5 text-[12.5px]">
+          Wrong: <strong className="font-semibold">{wrong.map(([l]) => l).join(", ")}</strong>. Read the step&apos;s source again for {wrong.length === 1 ? "this row" : "these rows"}, or open a hint, then change {wrong.length === 1 ? "it" : "them"} in the table. The rows that are right are locked.
+        </p>
+        <MentorNudge id={`${task.id}-${s.n}`} />
+      </div>
+    )}
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
         data-guide="check-rows"
-        disabled={!ready || busy}
-        onClick={untouched && !asked ? () => setAsked(true) : asksBeforeLock(task.week) ? () => setSure(true) : check}
+        disabled={!ready || busy || same}
+        onClick={untouched && !tried ? () => setAsked(true) : check}
         className="h-9 rounded bg-[#111827] px-4 text-[13px] font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[#E3E6EC] disabled:text-[#6B7280]"
       >
         {busy ? "Checking…" : "Check my answers"}
       </button>
-      <span role={failed ? "alert" : undefined} className={`text-[12px] ${failed ? "text-[#B42318]" : "text-[#5B6474]"}`}>{failed ? failed.why : ready ? "Each row then shows the answer and why, and your rows lock." : "Opens once every row has a value."}</span>
+      <span role={failed ? "alert" : undefined} className={`text-[12px] ${failed ? "text-[#B42318]" : "text-[#5B6474]"}`}>{failed ? failed.why : !ready ? "Opens once every row has a value." : same ? "Change a row marked wrong first." : tried ? (tried.left === 1 ? "Your last try. The answers and the reasons then show." : `Try ${tried.n + 1} of ${ROW_TRIES}.`) : `You get ${ROW_TRIES} tries. Your score counts the first.`}</span>
       {failed && failed.n >= 2 && !busy && (
         <button type="button" data-guide="record-unchecked" onClick={recordUnchecked} className="h-9 rounded border border-[#D1D5DB] bg-white px-4 text-[13px] font-semibold text-[#111827] hover:bg-[#F7F8FA] focus-ring">Record without the check</button>
       )}
+    </div>
     </div>
   );
 }

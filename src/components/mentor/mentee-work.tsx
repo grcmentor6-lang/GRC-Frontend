@@ -8,16 +8,19 @@ import { MachineTag } from "@/components/app/machine-note";
 import { Thread } from "@/components/desk/chat";
 import { DashStrip } from "@/components/desk/dash-strip";
 import { Ctx, type DeskCtx, type ViewItem } from "@/components/desk/desk-context";
-import { HowTo, stepCopy } from "@/components/desk/how-to";
+import { HowTo, WrongFlag, stepCopy } from "@/components/desk/how-to";
 import { ToolWindow } from "@/components/desk/tool-modal";
 import { Toolbar } from "@/components/desk/toolbar";
 import { Viewer } from "@/components/desk/viewer";
+import { Icon } from "@/components/ui/icon";
 import { weekReached } from "@/lib/desk-plan";
 import { NOT_SCORED, fmtWhen, type ScoreBreakdown, type ScoreItem } from "@/lib/desk-record";
 import { DeskIdentityOf } from "@/lib/desk/identity";
 import { dueDate, fmtDay, splitKr, weekOpen, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { optionOrder, relabel, shown } from "@/lib/desk/option-order";
 import { OrgName } from "@/lib/desk/org-tone";
+import { LABS } from "@/lib/desk/labs";
+import { firstTry, labWrong, messageWrong, stepWrong } from "@/lib/desk/mistakes";
 import { stepKey, type Progress } from "@/lib/desk/progress";
 import { regOf } from "@/lib/desk/registers";
 import type { Here } from "@/lib/desk/tools";
@@ -78,7 +81,7 @@ export function MenteeWeeks({ work, weeks, now }: { work: MenteeWork; weeks: Des
     <DeskIdentityOf.Provider value={identity}>
       <Ctx.Provider value={ctx}>
         <p className="m-0 text-[14px] text-[#3F4757]">
-          Each step below is the screen the mentee worked on. <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-medium text-[#14532D]">Green</span> is what they chose or wrote. Right and wrong are said in words. The toolbar below and Dashboards at the top are the mentee&rsquo;s too: open any of them to see what they saw. A lock is something they have not reached.
+          Each step below is the screen the mentee worked on. <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-medium text-[#14532D]">Green</span> is what they chose or wrote. A <span className="inline-flex items-center gap-1 rounded-md bg-[#B91C1C] px-1.5 py-0.5 font-medium text-white"><Icon name="flag" size={12} strokeWidth={2.2} />red flag</span> marks what they got wrong at first, so it is what to explain in the session. The toolbar below and Dashboards at the top are the mentee&rsquo;s too: open any of them to see what they saw. A lock is something they have not reached.
         </p>
         {worked.map((w) => (
             <section key={w.n} aria-labelledby={`wk-${w.n}`} className="space-y-2.5">
@@ -128,6 +131,8 @@ function TaskWork({ task, work, open, now, ctxAt, onHere }: { task: Task; work: 
   const done = task.steps.filter((s) => progress.done[stepKey(task.id, s.n)]).length;
   const msgs = task.inj.filter((id) => progress.msgs[id]);
   const itemsOf = (s: Step) => b?.items.filter((i) => i.id === s.did || i.id === stepKey(task.id, s.n)) ?? [];
+  // What to explain, counted on the task's own line so it is found while the task is closed.
+  const toExplain = [...task.steps.map((s) => stepWrong(progress, task, s)), ...msgs.map((id) => messageWrong(progress, id)), ...LABS.filter((l) => l.task === task.id).map((l) => labWrong(progress.labs?.[l.id]))].filter(Boolean).length;
   const checks = task.steps.map((s) => ({ s, c: checkedSoFar(progress, task, s) })).filter((x) => x.c);
   const soFar = { right: checks.reduce((n, x) => n + x.c!.right, 0), total: checks.reduce((n, x) => n + x.c!.total, 0) };
   const goTo = (s: Step | undefined, msg: string) => {
@@ -146,7 +151,8 @@ function TaskWork({ task, work, open, now, ctxAt, onHere }: { task: Task; work: 
             <span>{at ? `Submitted ${fmtWhen(at)}` : `In progress, ${done} of ${task.steps.length} steps done, ${dueSays(start, task, now)}`}</span>
           </span>
         </span>
-        <span className="flex items-center gap-4">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <WrongFlag say={toExplain ? `${toExplain} to explain` : null} />
           {b && <Tally b={b} />}
           {!at && soFar.total > 0 && <span className="text-[13.5px] text-[#3F4757]">{soFar.right} of {soFar.total} checked so far are right</span>}
           {at && typeof scores[task.id] === "number" && <span className="text-[13.5px] text-[#5B6474]"><strong className="font-mono text-[22px] font-semibold tabular-nums text-[#111827]">{scores[task.id]}</strong> of 100</span>}
@@ -193,7 +199,7 @@ function TaskWork({ task, work, open, now, ctxAt, onHere }: { task: Task; work: 
             const item = b?.items.find((i) => i.id === id);
             return (
               <div key={id} className="space-y-1.5">
-                {item && <p className="m-0 flex items-center gap-2 text-[13.5px] text-[#3F4757]"><Verdict f={item.fraction} /><Points items={[item]} /></p>}
+                {(item || messageWrong(progress, id)) && <p className="m-0 flex flex-wrap items-center gap-2 text-[13.5px] text-[#3F4757]"><WrongFlag say={messageWrong(progress, id)} />{item && !messageWrong(progress, id) && <Verdict f={item.fraction} />}{item && <Points items={[item]} />}</p>}
                 <Thread id={id} task={task} locked />
               </div>
             );
@@ -232,8 +238,7 @@ const Points = ({ items }: { items: ScoreItem[] }) => <span className="whitespac
 /** How many are right of what a step's checks have already shown the mentee, before the task is submitted and scored. */
 function checkedSoFar(p: Progress, task: Task, s: Step): { right: number; total: number } | null {
   const pick = s.did ? p.decisions?.[s.did]?.correct : undefined;
-  const rows = Object.values(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).map((r) => r.correct);
-  const all = [...(s.kind === "pick" ? [pick] : []), ...rows].filter((c) => typeof c === "boolean");
+  const all = [...(s.kind === "pick" ? [pick] : []), ...firstTry(p, stepKey(task.id, s.n))].filter((c) => typeof c === "boolean");
   return all.length ? { right: all.filter(Boolean).length, total: all.length } : null;
 }
 

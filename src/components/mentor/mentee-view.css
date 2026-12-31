@@ -8,6 +8,7 @@
 .mentee-view :is(input, select, textarea):not([data-guide="glossary"] *, [type="search"]) { pointer-events: none; opacity: 1; }
 .mentee-view :is(input:not([type="search"]), textarea)::placeholder { color: transparent !important; }
 .mentee-view select:not([data-guide="glossary"] *) { appearance: none; }
+.mentee-view td select:not([data-guide="glossary"] *) { padding-left: 12px; }
 .mentee-view div:has(> select) > svg { display: none; }
 /* Left empty: an empty cell, not a prompt to choose. */
 .mentee-view select:not([data-guide="glossary"] *):has(option[value=""]:checked), .mentee-view div:has(> select option[value=""]:checked) > [data-chosen] { color: transparent; }

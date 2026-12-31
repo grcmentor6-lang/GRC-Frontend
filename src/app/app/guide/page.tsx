@@ -405,7 +405,7 @@ export default function GuidePage() {
             <Bullets
               items={[
                 <><span className="font-medium text-slate-700">A pick</span> (a decision or an Inbox reply): one option is the best, so it is right or wrong, worth one equal share of the task&apos;s 100 points. After you lock it, the feedback gives the rule behind every option.</>,
-                <><span className="font-medium text-slate-700">A table of picks</span> (one decision per row): worth the same one share, split by the rows you got right. 7 of 9 rows right earns 7/9 of that share, and the score page lists the rows you missed with the rule.</>,
+                <><span className="font-medium text-slate-700">A table of picks</span> (one decision per row): you get three tries. A wrong row is marked, and you change it and check again. The answers and the reasons show once every row is right, or after the third try. The score counts your first try: the table is worth the same one share, split by the rows you got right on it. 7 of 9 rows right the first time earns 7/9 of that share, and the score page lists the rows you missed with the rule.</>,
                 <><span className="font-medium text-slate-700">A written cell</span> (a sentence, a reason, a next action): it is checked for its format only, such as being filled, long enough, naming an owner or a source. It is kept with your hand-in. Neither a person nor a model marks it, so it adds and removes no points. Write it as you would for a real reviewer.</>,
               ]}
             />

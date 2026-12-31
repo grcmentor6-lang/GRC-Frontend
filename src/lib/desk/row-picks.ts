@@ -1,4 +1,5 @@
 import type { Desk } from "./model";
+import { toLearner } from "./names";
 import type { Progress } from "./progress";
 import { addedBy, cellValue, derivedAt, regRows, withCols, type Register, type RowCheckSpec } from "./registers";
 
@@ -22,4 +23,15 @@ export function rowPicks(reg: Register, chk: RowCheckSpec, desk: Desk, p: Progre
     shown.push(cellValue(reg, p, taskId, ri, chk.label));
   });
   return { picks, shown };
+}
+
+/** How often a table may be checked wrong before its answers show (backend api/desk.py ROW_TRIES; owner, 31 Dec 2026). */
+export const ROW_TRIES = 3;
+
+/** A table's wrong tries, in the learner's names: the count, and by row its first pick, its last and whether that is right.
+ *  Undefined: never checked wrong. */
+export function triesAt(p: Progress, id: string): { n: number; left: number; rows: Record<string, { first: string; last: string; right: boolean }> } | undefined {
+  const t = p.rowTries?.[id];
+  if (!t?.n) return undefined;
+  return { n: t.n, left: Math.max(0, ROW_TRIES - t.n), rows: Object.fromEntries(t.rows.map(([l, first, last, right]) => [toLearner(l), { first: toLearner(first), last: toLearner(last), right }])) };
 }

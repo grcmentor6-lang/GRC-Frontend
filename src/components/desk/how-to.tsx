@@ -27,7 +27,10 @@ import { FloatWindow } from "./float-window";
 import { UndertakingCard } from "./undertaking";
 import { lockedWhy, stepAnswered } from "@/lib/desk/work";
 import { MessageNotice } from "./chat";
-import { LABS, allCaptures, labDone, labFindings, labOpen } from "@/lib/desk/labs";
+import { LABS, allCaptures, labDone, labFindings, labOpen, type Lab, type LabPart } from "@/lib/desk/labs";
+import { labWrong, stepWrong } from "@/lib/desk/mistakes";
+import { contentToken } from "@/lib/desk/docs";
+import { deepMap, toLearner } from "@/lib/desk/names";
 import { useDeskIdentity } from "@/lib/desk/identity";
 import { canonAt, optionOrder, relabel, reorderStep, shown } from "@/lib/desk/option-order";
 import { Marked, StepInstruction, Where } from "./step-text";
@@ -160,6 +163,7 @@ export function HowTo({ task, focus, onFocus, locked, renderStep, mark }: { task
                   <span className={`min-w-0 text-[14px] leading-snug ${open ? "" : "@[760px]:truncate"}`} title={open ? undefined : copy.title === copy.short ? (copy.detail ? `${copy.short}. ${copy.detail}` : copy.short) : copy.title}>
                     <Marked text={open ? copy.title : copy.short} />
                   </span>
+                  {frozen && <WrongFlag say={stepWrong(progress, task, s)} />}
                   {isNext && !frozen && <span className="shrink-0 rounded-[3px] bg-[#4338CA] px-1.5 py-0.5 text-[11px] font-semibold text-white">UP NEXT</span>}
                   {!done && !locked && !frozen && <span data-step-minutes className="shrink-0 text-[12px] tabular-nums text-[#5B6474]">{aboutMin(stepMinutes(task))}</span>}
                   {s.li && <span title={`Lead Implementer extension: ${desk.li[s.li]?.title ?? s.li}`} className="shrink-0 rounded-[3px] border border-[#C7CBF5] bg-[#EEF0FF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#3730A3]">{s.li}</span>}
@@ -233,6 +237,7 @@ export function HowTo({ task, focus, onFocus, locked, renderStep, mark }: { task
                   <Icon name={ok ? "check" : "bolt"} size={15} className={`shrink-0 ${ok ? "text-[#15803D]" : "text-[#B45309]"}`} />
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#78350F]">Tech Lab · required</span>
                   <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[#111827]">{name}: {desk.sections.systems?.tools.find((t) => `systems|${t.n}` === l.tool)?.d.split(" · ")[0] ?? "a check of the system"}</span>
+                  {frozen && <WrongFlag say={labWrong(progress.labs?.[l.id])} />}
                   <span className="text-[12px] text-[#78350F]">{ok ? "Complete" : frozen ? "Not complete" : "Not complete: Submit task waits for it"}</span>
                   {frozen ? <LabRecord id={l.id} /> : <span className="text-[12px] text-[#78350F]">Open it from the toolbar: {desk.sections.systems?.t ?? "Systems"} › {name}</span>}
                 </li>
@@ -249,13 +254,42 @@ export function HowTo({ task, focus, onFocus, locked, renderStep, mark }: { task
   );
 }
 
-/** What a mentee did in a Tech Lab, for their mentor: the evidence they captured, then the findings it recorded. */
+/** Where a mentee went wrong, on the row itself: the mentor portal's red flag (lib/desk/mistakes.ts). Never shown on the mentee's desk. */
+export const WrongFlag = ({ say }: { say: string | null }) =>
+  say ? <span data-wrong className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-[#B91C1C] px-2 py-0.5 text-[12.5px] font-semibold text-white"><Icon name="flag" size={13} strokeWidth={2.2} />{say}</span> : null;
+
+/** What a mentee did in a Tech Lab, for their mentor: what they got wrong, the evidence they captured, then the findings it recorded. */
 function LabRecord({ id }: { id: string }) {
   const { progress } = useDesk();
+  const [parts, setParts] = useState<LabPart[]>([]);
+  useEffect(() => {
+    let live = true;
+    // The questions' own titles. Without them the parts read by number.
+    api.content(`/desk/labs/${id}.json`, contentToken()).then((r) => (r.ok ? r.json() : null)).then((l: Lab | null) => { if (live && l) setParts(deepMap(l, toLearner).parts); }).catch(() => {});
+    return () => { live = false; };
+  }, [id]);
+  const state = progress.labs?.[id]?.parts ?? {};
+  const wrong = (parts.length ? parts.map((x) => x.id) : Object.keys(state)).flatMap((k, i) => {
+    const r = state[k];
+    const rows = Object.entries(r?.rows ?? {}).filter(([, x]) => x.correct === false);
+    if (!r?.misses && !rows.length) return [];
+    return [{ k, name: `Question ${i + 1}${parts[i] ? `. ${parts[i].title.replace(/(?<!\?)$/, ":")}` : ":"}`, r, rows }];
+  });
   const caps = allCaptures(progress).filter((c) => c.lab === id);
   const found = labFindings(progress, id);
   return (
     <div className="mentee-view w-full space-y-1.5 pl-7 text-[13px] leading-snug text-[#3F4757]">
+      {wrong.length > 0 && <p className="font-semibold text-[#111827]">Where they went wrong</p>}
+      {wrong.map(({ k, name, r, rows }) => (
+        <div key={k} data-lab-wrong={k} className="space-y-0.5">
+          {!!r.misses && (
+            <p><strong className="font-semibold text-[#111827]">{name}</strong> {r.misses} wrong {r.misses === 1 ? "try" : "tries"}.{" "}
+              {r.released ? `They were then shown the answer${r.recipe ? `: ${r.recipe}` : "."}` : r.correct ? `They then found it.${r.why ? ` ${r.why}` : ""}` : `Not right yet.${r.hint ? ` The last hint they saw: ${r.hint}` : ""}`}
+            </p>
+          )}
+          {rows.map(([l, x]) => <p key={l}><strong className="font-semibold text-[#111827]">{name}</strong> {l}: they chose {x.pick || "nothing"}. The answer is {x.best}. {x.why}</p>)}
+        </div>
+      ))}
       {caps.length ? caps.map((c) => <p key={c.ref} data-mine className="w-fit rounded px-2 py-1"><strong className="font-semibold">Captured {c.ref}:</strong> {c.viewTitle}, {c.filter}, {c.ids.length} {c.ids.length === 1 ? "row" : "rows"}, {c.utc}</p>) : <p>No evidence captured yet.</p>}
       {found.length > 0 && <p className="font-semibold text-[#111827]">What it found</p>}
       {found.map((f) => <p key={f}>{f}</p>)}

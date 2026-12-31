@@ -138,7 +138,7 @@ export function lockedWhy(desk: Desk, p: Progress, task: Task, s: Step, start?: 
   const read = readLeft(desk, p, task.id, s.n);
   if (read) return read;
   const reg = regOf(task.id, s.n);
-  if (reg?.checkRows?.[s.n] && !p.rowChecks?.[`${task.id}-${s.n}`]) return "Fill every row, then click Check my answers.";
+  if (reg?.checkRows?.[s.n] && !p.rowChecks?.[`${task.id}-${s.n}`]) return p.rowTries?.[`${task.id}-${s.n}`] ? "Change the rows marked wrong, then click Check my answers again." : "Fill every row, then click Check my answers.";
   const files = submitCodes(task, s).filter((c) => fileExts(task, c).length).length;
   const submit = workKind(s, desk) === "submit" && !p.logs?.[key] ? (submitWhy(desk, p, task, s) ?? `Save ${files > 1 ? `the ${files} files` : files ? "the file" : "your work"} to 02_Working first.`) : null;
   if (reg?.steps[s.n]) {

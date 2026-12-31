@@ -37,6 +37,9 @@ export interface Progress {
   decisions: Record<string, DecisionFeedback>;
   /** "<task>-<step>" → a per-row decision's feedback, once its rows were checked (POST /me/desk/rows). */
   rowChecks?: Record<string, RowsFeedback>;
+  /** Tables not right on the first try: "T3.2-4" → the wrong tries so far and each row's first and last pick. Written only by
+   *  the server (POST /me/desk/rows), in the canonical names; read it through `triesAt` (row-picks.ts). */
+  rowTries?: Record<string, { n: number; rows: [label: string, first: string, last: string, right: boolean][] }>;
   /** "T5.1-3" → how many of the step's three hints the learner opened (1-3). Recorded only: no score effect. */
   hints?: Record<string, number>;
   /** Tech Lab id → its parts' results (POST /me/desk/lab), findings and completion. */
