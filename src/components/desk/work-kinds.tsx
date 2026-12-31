@@ -614,7 +614,8 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
     // Filled in this step; where nothing is yet, what they filled before it.
     const now = (c: HTMLElement) => c.matches("[data-verdict]") || [...c.querySelectorAll<HTMLInputElement>("input, textarea, select")].some((x) => !!x.value);
     const before = (c: HTMLElement) => !!c.querySelector("[data-mine]");
-    const all = [...el.querySelectorAll("tbody tr")].map((r) => [...r.querySelectorAll<HTMLElement>("td")]);
+    // A cell that sticks is always in view, and its place is measured from the page, not the table: left out.
+    const all = [...el.querySelectorAll("tbody tr")].map((r) => [...r.querySelectorAll<HTMLElement>("td:not(.sticky)")]);
     const row = all.find((r) => r.some(now)) ?? all.find((r) => r.some(before));
     if (!row) return;
     const first = row.findIndex(row.some(now) ? now : before);
@@ -622,12 +623,13 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
     const over = last.offsetLeft + last.offsetWidth - el.clientWidth;
     if (over <= 0) return;
     // To the start of a column, so none is cut in half at the row's name.
-    const named = row.find((c) => c.classList.contains("sticky"))?.offsetWidth ?? 0;
+    const named = row[0].parentElement!.querySelector<HTMLElement>("td.sticky")?.offsetWidth ?? 0;
     const start = row.slice(0, first + 1).map((c) => c.offsetLeft - named);
     el.scrollLeft = start.find((x) => x >= over) ?? start[first];
   }, [frozen, phone]);
   // On a phone a list column moves to a full-width line under its row (`list`).
-  const under = (ci: number) => (phone ? !!reg.cols[ci].list || !!reg.cols[ci].prose : reg.cols[ci].prose === "always") && !(s && reg.steps[s.n]?.includes(ci));
+  // Not in a finding step: every cell there can be the one a question asks for, under its own heading.
+  const under = (ci: number) => !study && (phone ? !!reg.cols[ci].list || !!reg.cols[ci].prose : reg.cols[ci].prose === "always") && !(s && reg.steps[s.n]?.includes(ci));
   const shown = (ci: number) => !under(ci) && shownAll(ci);
   const shownAll = (ci: number) =>
     reporting ? ci === 0 || ci === 1 || ci === reg.report!.col : s && reg.view?.[s.n]?.includes(ci) ? true : checking ? (reg.handIn!.ident ? reg.handIn!.ident.includes(ci) : ident(ci)) || reg.handIn!.cols.includes(ci) : !working || open.has(ci) || derivedHere(ci) || ident(ci);
@@ -754,7 +756,7 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
       {frozen && moreLeft && (
         <p className="sticky left-0 flex flex-wrap items-center gap-2 border-b border-[#DDE1E8] bg-[#F7F8FA] px-3 py-1 text-[12px] text-[#3F4757]">
           <button type="button" onClick={() => scroller.current?.scrollTo({ left: 0, behavior: "smooth" })} className="rounded border border-[#C9CED8] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#111827] focus-ring">Show the first columns</button>
-          This table opens at the mentee&rsquo;s answers.
+          More columns to the left.
         </p>
       )}
       {/* The sheet's caption: its code and name, then the template it is built on, quieter. */}

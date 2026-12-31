@@ -103,7 +103,7 @@ function TaskWork({ task, work, open, now }: { task: Task; work: MenteeWork; ope
         </span>
         <span className="flex items-center gap-4">
           {b && <Tally b={b} />}
-          {!at && soFar.total > 0 && <span className="text-[13.5px] text-[#3F4757]">{soFar.right} of {soFar.total} answers right so far</span>}
+          {!at && soFar.total > 0 && <span className="text-[13.5px] text-[#3F4757]">{soFar.right} of {soFar.total} checked so far are right</span>}
           {at && typeof scores[task.id] === "number" && <span className="text-[13.5px] text-[#5B6474]"><strong className="font-mono text-[22px] font-semibold tabular-nums text-[#111827]">{scores[task.id]}</strong> of 100</span>}
           <svg aria-hidden viewBox="0 0 16 16" className="size-4 shrink-0 text-[#5B6474] transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
