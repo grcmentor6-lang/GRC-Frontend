@@ -171,23 +171,6 @@ function TaskWork({ task, work, open, now, ctxAt, onHere }: { task: Task; work: 
         </div>
       </div>
       {b?.items.some((i) => i.fraction < 1) && <LostPoints task={task} b={b} work={work} onOpen={(i) => goTo(task.steps.find((x) => itemsOf(x).includes(i)), i.id)} />}
-      {!at && soFar.right < soFar.total && (
-        <div className="border-t border-[#E9ECF1] px-4 py-4 sm:px-5">
-          <h4 className="m-0 text-[14px] font-semibold text-[#111827]">What is wrong so far</h4>
-          <ul className="m-0 mt-1.5 list-none divide-y divide-[#E9ECF1] p-0">
-            {checks.filter((x) => x.c!.right < x.c!.total).map(({ s, c }) => (
-              <li key={s.n} className="py-2.5">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <StepLink n={s.n} onClick={() => goTo(s, "")} />
-                <span className="min-w-0 flex-1 basis-[16rem] text-[14.5px] text-[#111827]">{stepCopy(s).short}</span>
-                <span className="text-[13.5px] text-[#3F4757]">{c!.right} of {c!.total} right</span>
-                </div>
-                {wrongSoFar(progress, task, s).map((i) => <Wrong key={i.id} i={i} s={s} work={work} />)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       <div className="mentee-steps desk-panel @container border-t border-[#DDE1E8]">
         <HowTo
           task={task}
@@ -252,16 +235,6 @@ function checkedSoFar(p: Progress, task: Task, s: Step): { right: number; total:
   const rows = Object.values(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).map((r) => r.correct);
   const all = [...(s.kind === "pick" ? [pick] : []), ...rows].filter((c) => typeof c === "boolean");
   return all.length ? { right: all.filter(Boolean).length, total: all.length } : null;
-}
-
-/** The wrong ones among them, shaped as the score's own items. Each was shown to the mentee at their check. */
-function wrongSoFar(p: Progress, task: Task, s: Step): Pick<ScoreItem, "id" | "kind" | "wrong" | "why">[] {
-  const d = s.kind === "pick" && s.did ? p.decisions?.[s.did] : undefined;
-  const rows = Object.entries(p.rowChecks?.[stepKey(task.id, s.n)]?.rows ?? {}).filter(([, r]) => r.correct === false).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
-  return [
-    ...(d?.correct === false ? [{ id: s.did!, kind: "decision" as const, why: d.why ?? "", wrong: [{ label: "", pick: d.pick, best: d.best ?? "", why: d.why ?? "" }] }] : []),
-    ...(rows.length ? [{ id: stepKey(task.id, s.n), kind: "rows" as const, why: "", wrong: rows.map(([label, r]) => ({ label, pick: r.pick, best: r.best, why: r.why })) }] : []),
-  ];
 }
 
 /** What a step's row also says to a mentor: its result and points, or that it carries none. */
