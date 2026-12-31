@@ -4,16 +4,16 @@
   --did: #dcfce7;
   --did-ink: #14532d;
 }
-/* Nothing here can be edited, so nothing takes the pointer. */
-.mentee-view :is(input, select, textarea) { pointer-events: none; opacity: 1; }
-.mentee-view :is(input, textarea)::placeholder { color: transparent !important; }
-.mentee-view select { appearance: none; }
+/* Nothing here can be edited, so nothing takes the pointer. A search or a filter only looks. */
+.mentee-view :is(input, select, textarea):not([data-guide="glossary"] *, [type="search"]) { pointer-events: none; opacity: 1; }
+.mentee-view :is(input:not([type="search"]), textarea)::placeholder { color: transparent !important; }
+.mentee-view select:not([data-guide="glossary"] *) { appearance: none; }
 .mentee-view div:has(> select) > svg { display: none; }
 /* Left empty: an empty cell, not a prompt to choose. */
-.mentee-view select:has(option[value=""]:checked), .mentee-view div:has(> select option[value=""]:checked) > [data-chosen] { color: transparent; }
+.mentee-view select:not([data-guide="glossary"] *):has(option[value=""]:checked), .mentee-view div:has(> select option[value=""]:checked) > [data-chosen] { color: transparent; }
 
 .mentee-view :is(
-  input:not([type="radio"], [type="checkbox"])[value]:not([value=""]),
+  input:not([type="radio"], [type="checkbox"], [type="search"])[value]:not([value=""]),
   textarea:not(:placeholder-shown),
   select:has(option:checked:not([value=""])),
   div:has(> select option:checked:not([value=""])) > [data-chosen],
@@ -21,7 +21,7 @@
   button[aria-pressed="true"],
   [data-mine],
   label:has(> input[type="checkbox"]:checked)
-):not([data-reg-filter] *) { background-color: var(--did) !important; color: var(--did-ink) !important; }
+):not([data-reg-filter] *, [data-guide="glossary"] *) { background-color: var(--did) !important; color: var(--did-ink) !important; }
 .mentee-view label[data-mine] { border-color: #86efac; }
 .mentee-view label[data-mine] :is(span, b) { color: inherit; }
 .mentee-view [data-mine] [class*="bg-["] { background-color: rgb(255 255 255 / 0.7); }

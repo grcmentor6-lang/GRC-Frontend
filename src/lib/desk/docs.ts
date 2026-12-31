@@ -18,6 +18,8 @@ export const DOC_TEXT = new Set(["SITL-TECH-000", "SITL-ADD-16", "SITL-ADD-36", 
 /** Whose session reads the documents: the learner's, unless a mentor is reading a mentee's work (lib/mentor.ts). */
 let own: string | undefined;
 export const readDocsAs = (token: string | undefined) => { own = token; };
+/** For the other course files a window reads (a Tech Lab's console). */
+export const contentToken = () => own;
 
 const cache = new Map<string, Promise<DocSection[]>>();
 const ready = new Map<string, DocSection[]>();

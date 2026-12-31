@@ -21,8 +21,8 @@ import { press } from "./ui";
  * header). `id`: the dashboard asked for.
  */
 export function DashWindow({ id, index, onClose, beside }: { id: string; index: number; onClose: () => void; /** A step's window is up: narrower, and it offers no way out of the step. */ beside?: boolean }) {
-  const { desk, progress, here, update } = useDesk();
-  const ask = activeAsk(desk, progress, here);
+  const { desk, progress, here, update, frozen } = useDesk();
+  const ask = frozen ? null : activeAsk(desk, progress, here);
   const def = dashById(id) ?? dashById("clauses")!;
   const pick = ask?.dash === def.id && here
     ? (mark: string) => update((p) => {
@@ -74,9 +74,9 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
 
 /** The step's question, over the dashboard that answers it: the step's own panel may be under this window. */
 function AskBar({ def, onClose }: { def: DashDef; onClose: () => void }) {
-  const { desk, progress, here, openTool } = useDesk();
+  const { desk, progress, here, openTool, frozen } = useDesk();
   // A step already done when this window opened asks nothing.
-  if (!here || !DASH_READS[stepKey(here.task, here.n)] || progress.done[stepKey(here.task, here.n)] || progress.submitted[here.task]) return null;
+  if (frozen || !here || !DASH_READS[stepKey(here.task, here.n)] || progress.done[stepKey(here.task, here.n)] || progress.submitted[here.task]) return null;
   const ask = activeAsk(desk, progress, here);
   const asks = asksOf(desk, progress, here.task, here.n);
   const last = asks.filter((a) => foundAsk(progress, here.task, here.n, a)).at(-1);

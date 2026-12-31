@@ -30,7 +30,7 @@ export function useStepDash(): { def: DashDef; due: boolean; why: string } | nul
  * the step in hand needs is the amber row, and one not open yet says when it opens.
  */
 export function DashStrip({ open }: { /** The dashboard whose window is up. */ open: string | null }) {
-  const { progress, here, openTool } = useDesk();
+  const { progress, here, openTool, frozen } = useDesk();
   const step = useStepDash();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the header's slot exists only once the page is mounted
@@ -65,7 +65,7 @@ export function DashStrip({ open }: { /** The dashboard whose window is up. */ o
   if (!slot) return null;
   return createPortal(
     <nav aria-label="Dashboards" data-guide="dash-strip" className="flex min-w-0 flex-1 items-center">
-      <button ref={box} type="button" data-dash="menu" aria-expanded={menu} aria-label={`Dashboards${step?.due ? `. ${step.why}: ${step.def.name}` : ""}`} title={step?.due ? `${step.why}: ${step.def.name}` : "What your work adds up to"} onClick={toggle}
+      <button ref={box} type="button" data-dash="menu" aria-expanded={menu} aria-label={`Dashboards${step?.due ? `. ${step.why}: ${step.def.name}` : ""}`} title={step?.due ? `${step.why}: ${step.def.name}` : `What ${frozen ? "the mentee's" : "your"} work adds up to`} onClick={toggle}
         className={`relative flex h-11 items-center gap-2 rounded-full border border-[var(--frame-hair)] bg-[var(--card,#fff)] px-3.5 text-[13.5px] font-medium text-[var(--frame-ink)] shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:border-[#C7CBF5] sm:h-9 max-sm:px-2.5 max-sm:text-[13px] ${press} ${menu || open ? "border-[#C7CBF5] text-[#4338CA]" : ""}`}>
         <Icon name="chart" size={17} className="shrink-0 text-[#4338CA] max-sm:hidden" />
         Dashboards
@@ -77,7 +77,7 @@ export function DashStrip({ open }: { /** The dashboard whose window is up. */ o
         <div ref={list} data-guide-menu="dash" onKeyDown={walk} onBlur={(e) => e.relatedTarget && ![box, list].some((r) => r.current?.contains(e.relatedTarget)) && setMenu(false)} className="desk-pop fixed left-2 right-2 top-[calc(var(--hdr-h,64px)+4px)] z-[75] flex max-h-[calc(100dvh/var(--app-zoom)-var(--hdr-h,64px)-24px)] flex-col overflow-hidden rounded-[14px] border border-[#C9CED8] bg-white shadow-[0_12px_32px_rgba(17,24,39,0.18)] md:left-[var(--at)] md:right-auto md:w-[min(772px,calc(100vw/var(--app-zoom)-16px))]" style={{ transformOrigin: "top left", "--at": `${left}px` } as CSSProperties}>
           <div className="shrink-0 border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2.5">
             <p className="text-[14.5px] font-semibold text-[#111827]">Dashboards</p>
-            <p className="text-[13px] text-[#5B6474]">What your work adds up to, counted from the tables you fill in.</p>
+            <p className="text-[13px] text-[#5B6474]">{frozen ? "What the mentee's work adds up to, counted from the tables they filled in." : "What your work adds up to, counted from the tables you fill in."}</p>
           </div>
           <ul className="min-h-0 overflow-y-auto p-1.5 md:columns-2 md:gap-1.5">
             {LIST.map((d) => {

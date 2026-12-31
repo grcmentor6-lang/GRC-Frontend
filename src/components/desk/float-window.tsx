@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { clearBelow, pickSpot, type R } from "@/lib/desk/clear-spot";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Icon } from "@/components/ui/icon";
+import { Ctx } from "./desk-context";
 import { PreparedFor } from "./prepared-for";
 
 /**
@@ -59,6 +60,7 @@ export function FloatWindow({
   bar?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const mentor = !!useContext(Ctx)?.frozen; // the organisation windows open outside the desk too
   // Where the window has been dragged to, in the page's own (zoomed) pixels; null until moved.
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -174,6 +176,8 @@ export function FloatWindow({
             <Icon name="x" size={16} />
           </button>
         </header>
+        {/* The desk's own words, written to the mentee: said once here, not reworded on every screen. */}
+        {mentor && <p data-mentor-note className="shrink-0 border-b border-[#DDE1E8] bg-[#F7F8FA] px-3 py-1.5 text-[12.5px] text-[#3F4757]">The mentee&rsquo;s own screen, read only. &ldquo;You&rdquo; here is the mentee.</p>}
         {bar}
         <div className="min-h-0 flex-1 overflow-auto">{children}</div>
         <PreparedFor />

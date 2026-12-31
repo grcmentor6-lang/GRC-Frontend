@@ -80,7 +80,7 @@ const button = `rounded-[10px] px-3 py-2 text-[13.5px] font-semibold pointer-coa
  * step's window only carries a button to the dashboard (StepDashButton): a band there took the table's room.
  */
 export function StepChange({ task, n, where }: { task: string; n: number; where: "row" | "dash" }) {
-  const { desk, progress, openTool } = useDesk();
+  const { desk, progress, openTool, frozen } = useDesk();
   if (!effectOf(task, n)) return null;
   const e = stepEffect(desk, progress, task, n)!;
   const def = dashById(e.gauge.dash)!, done = !!progress.done[stepKey(task, n)];
@@ -100,7 +100,7 @@ export function StepChange({ task, n, where }: { task: string; n: number; where:
             <p className="mt-0.5 text-[13px] leading-snug text-[#3F4757]">{e.gauge.title}</p>
           </div>
         </div>
-        <BeforeAfter e={e} state={done ? "Your work on this step is counted." : started ? "Counted from what you have entered so far. Not checked yet." : "After moves as you fill in the step."} />
+        <BeforeAfter e={e} state={done ? frozen ? "Their work on this step is counted, with any wrong answer already corrected." : "Your work on this step is counted." : started ? `Counted from what ${frozen ? "they" : "you"} have entered so far. Not checked yet.` : `After moves as ${frozen ? "they" : "you"} fill in the step.`} />
         {where === "row" && <button type="button" onClick={() => openTool(`dash|${def.id}`)} className={`${button} justify-self-start border border-[#C7CBF5] bg-[#F7F8FF] text-[#4338CA] hover:bg-[#EEF0FF]`}>Open dashboard</button>}
       </div>
     </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { api } from "@/lib/api";
 import { checkFailure, reportCheckFailure } from "@/lib/desk/check-error";
@@ -9,6 +9,7 @@ import { GuidedTour, markTourSeen, type TourStep } from "@/components/app/guided
 import { useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
 import { allCaptures, captureFilters, deleteCapture, filterLabel, filterValues, keptFor, labFindings, labRows, LAB_SHOW_AFTER, partRows, rowCells, sourceView, whereParts, type Lab, type LabCapture, type LabPart, type LabRef, type LabRow, type LabState } from "@/lib/desk/labs";
+import { contentToken } from "@/lib/desk/docs";
 import { deepMap, toLearner } from "@/lib/desk/names";
 import { askMentor, MentorNudge, setOpenLab } from "@/lib/desk/where";
 import { labWhy, offerWhy } from "@/lib/desk/mentor-help";
@@ -32,8 +33,7 @@ const partDone = (part: LabPart, s: LabState) => (part.kind === "capture" ? s.pa
  * A capture records the rows the filters left, so finding the defect IS the answer; the server compares them.
  */
 export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: number; onClose: () => void }) {
-  const { desk, progress, update, complete } = useDesk();
-  const { user } = useAuth();
+  const { desk, progress, update, complete, frozen } = useDesk();
   const [lab, setLab] = useState<Lab | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -49,7 +49,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   }, [ref.id]);
 
   useEffect(() => {
-    api.content(`/desk/labs/${ref.id}.json`)
+    api.content(`/desk/labs/${ref.id}.json`, contentToken())
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((raw: Lab) => {
         const l = deepMap(raw, toLearner); // in the learner's names (lib/desk/names.ts)
@@ -142,10 +142,10 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
         ) : <p className="p-4 text-[13.5px] text-[#5B6474]">Opening the console…</p>
       ) : (
         <div className="flex min-h-full flex-col min-[900px]:h-full min-[900px]:flex-row">
-          <aside data-lab="task" className="order-1 flex shrink-0 flex-col gap-3 border-b border-[#DDE1E8] bg-[#F7F8FA] p-3 min-[900px]:order-2 min-[900px]:w-[372px] min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-l">
-            <Brief lab={lab} onGuide={startGuide} fresh={mine.length === 0 && !lab.parts.some((x) => partDone(x, state))} />
+          <aside data-lab="task" className={`${frozen ? "mentee-view " : ""}order-1 flex shrink-0 flex-col gap-3 border-b border-[#DDE1E8] bg-[#F7F8FA] p-3 min-[900px]:order-2 min-[900px]:w-[372px] min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-l`}>
+            <Brief lab={lab} onGuide={frozen ? undefined : startGuide} fresh={!frozen && mine.length === 0 && !lab.parts.some((x) => partDone(x, state))} />
             {lab.parts.map((p, i) =>
-              partDone(p, state) ? <DonePart key={p.id} n={i + 1} part={p} lab={lab} state={state} captures={captures} open={lab.parts[i + 1] === current} /> : p === current ? <Part key={p.id} n={i + 1} part={p} lab={lab} openTab={openTab} state={state} setState={setState} labId={ref.id} captures={mine} total={lab.parts.length} /> : null,
+              partDone(p, state) ? <DonePart key={p.id} n={i + 1} part={p} lab={lab} state={state} captures={captures} open={lab.parts[i + 1] === current} /> : p === current ? frozen ? <p key={p.id} className="rounded border border-[#DDE1E8] bg-white px-3 py-2 text-[13px] text-[#3F4757]"><strong className="font-semibold text-[#111827]">{i + 1}. {p.title}</strong> · Not answered yet</p> : <Part key={p.id} n={i + 1} part={p} lab={lab} openTab={openTab} state={state} setState={setState} labId={ref.id} captures={mine} total={lab.parts.length} /> : null,
             )}
             {!current && (
               // Answering the last question does not finish the lab: Mark complete does, and only then is it recorded.
@@ -155,7 +155,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
                 <ul className="grid list-disc gap-1.5 pl-4 leading-relaxed text-[#3F4757]">{findings.map((f) => <li key={f}>{f}</li>)}</ul>
                 {state.done ? (
                   <p className="text-[12.5px] text-[#15803D]">Complete. This lab is recorded and counts toward {lab.related}. Close this console to go back to your task.</p>
-                ) : (
+                ) : frozen ? <p className="text-[12.5px] font-medium text-[#78350F]">Every question is answered. The lab is not marked complete yet.</p> : (
                   <>
                     <p className="text-[12.5px] font-medium text-[#78350F]">Not complete yet. {lab.related}&apos;s Submit task stays closed until you press Mark complete.</p>
                     <button type="button" onClick={() => complete("lab", ref.id)} className="h-9 rounded bg-[#4338CA] px-4 text-[13px] font-semibold text-white hover:brightness-110">Mark complete</button>
@@ -171,12 +171,12 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
                     // A capture no right answer rests on may be deleted, after a confirm; one that does says why it stays.
                     const kept = keptFor(state, c.ref, lab.parts);
                     return (
-                      <li key={c.ref} data-capture={c.ref} className="text-[12px] leading-snug text-[#3F4757]">
+                      <li key={c.ref} data-capture={c.ref} data-mine={frozen || undefined} className={`text-[12px] leading-snug text-[#3F4757] ${frozen ? "rounded px-2 py-1 [&_*]:!text-inherit" : ""}`}>
                         <span className="font-mono font-semibold text-[#111827]">{c.ref}</span> · {c.viewTitle} · {c.filter} · {c.ids.length} {c.ids.length === 1 ? "row" : "rows"}
                         <span className="block font-mono text-[11px] text-[#5B6474]">{c.utc}{c.sha ? ` · SHA-256 ${c.sha}` : ""}</span>
                         {kept ? (
                           <span data-lab="kept" className="block text-[11.5px] text-[#5B6474]">{kept}</span>
-                        ) : confirming === c.ref ? (
+                        ) : frozen ? null : confirming === c.ref ? (
                           <span className="mt-1 flex flex-wrap items-center gap-2">
                             <span className="text-[12px] text-[#78350F]">Delete {c.ref}? Its number is not used again.</span>
                             <button type="button" data-lab="delete-yes" onClick={() => { update((p) => ({ ...p, labCaptures: deleteCapture(p.labCaptures ?? [], c.ref, utcNow()) })); setConfirming(null); }} className="h-7 rounded bg-[#B91C1C] px-2.5 text-[12px] font-semibold text-white hover:brightness-110">Delete</button>
@@ -227,7 +227,7 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
                   </label>
                   <button type="button" onClick={clear} className="h-8 rounded border border-[#C9CED8] bg-white px-2.5 text-[12.5px] font-semibold text-[#3F4757] hover:bg-[#F3F4F7]">Clear filters</button>
                   <span data-lab="count" className="h-8 content-center text-[12.5px] tabular-nums text-[#3F4757]">{shown.length} of {view.rows.length} rows</span>
-                  <button type="button" data-lab="capture" onClick={capture} disabled={!shown.length} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded bg-[#111827] px-3 text-[13px] font-semibold text-white hover:brightness-110 disabled:bg-[#E3E6EC] disabled:text-[#6B7280]"><Icon name="camera" size={14} /> Capture evidence</button>
+                  {!frozen && <button type="button" data-lab="capture" onClick={capture} disabled={!shown.length} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded bg-[#111827] px-3 text-[13px] font-semibold text-white hover:brightness-110 disabled:bg-[#E3E6EC] disabled:text-[#6B7280]"><Icon name="camera" size={14} /> Capture evidence</button>}
                 </div>
                 <div data-lab="table" className="max-h-[380px] min-h-0 flex-1 overflow-auto border-t border-[#DDE1E8] min-[900px]:max-h-none">
                   <table className="w-full border-collapse text-[12.5px]">
@@ -243,14 +243,14 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
             )}
           </div>
           {guideAt >= 0 && (
-            <GuidedTour
+            <LabGuide
               steps={guide}
               step={guideAt}
               onStep={setGuideAt}
-              onClose={() => {
+              onClose={(email) => {
                 setGuideAt(-1);
                 clear();
-                markTourSeen(base, user?.email);
+                markTourSeen(base, email);
               }}
             />
           )}
@@ -260,8 +260,14 @@ export function LabWindow({ lab: ref, index, onClose }: { lab: LabRef; index: nu
   );
 }
 
+/** The walkthrough, remembered per learner: apart from the window, which a mentor opens too, with no learner signed in. */
+function LabGuide({ onClose, ...rest }: Omit<ComponentProps<typeof GuidedTour>, "onClose"> & { onClose: (email?: string) => void }) {
+  const { user } = useAuth();
+  return <GuidedTour {...rest} onClose={() => onClose(user?.email)} />;
+}
+
 /** `fresh`: nothing captured or answered yet, so the walkthrough is offered where the learner starts reading. */
-function Brief({ lab, onGuide, fresh }: { lab: Lab; onGuide: () => void; fresh: boolean }) {
+function Brief({ lab, onGuide, fresh }: { lab: Lab; onGuide?: () => void; fresh: boolean }) {
   const n = lab.parts.length;
   // Tester report, 3 Dec 2026 (LedgerSim): the request read as one paragraph and nothing said where to start, what the
   // filters were for or what Capture evidence does. How the lab works comes first; the request follows it.
@@ -274,7 +280,7 @@ function Brief({ lab, onGuide, fresh }: { lab: Lab; onGuide: () => void; fresh: 
     <section className="grid gap-2 text-[13px] leading-relaxed text-[#3F4757]">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5B6474]">Required lab · {lab.related}</p>
-        <button type="button" data-lab="guide" onClick={onGuide} className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[12px] font-semibold ${fresh ? "border-[#111827] bg-[#111827] text-white" : "border-[#C9CED8] bg-white text-[#3F4757]"}`}><Icon name="play" size={12} /> Show me how</button>
+        {onGuide && <button type="button" data-lab="guide" onClick={onGuide} className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[12px] font-semibold ${fresh ? "border-[#111827] bg-[#111827] text-white" : "border-[#C9CED8] bg-white text-[#3F4757]"}`}><Icon name="play" size={12} /> Show me how</button>}
       </div>
       <div data-lab="how" className="rounded border border-[#DDE1E8] bg-[#F8F9FB] px-2.5 py-2">
         <p className="text-[12.5px] font-semibold text-[#111827]">How this lab works</p>

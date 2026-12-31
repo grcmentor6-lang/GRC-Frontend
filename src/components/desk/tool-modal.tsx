@@ -169,7 +169,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
   /** The modal's own tool, opened as its source screen: show the screen, not the step's work. */
   plain?: boolean;
 }) {
-  const { desk, progress, here, openTool } = useDesk();
+  const { desk, progress, here, openTool, frozen } = useDesk();
   // A register this task has started is shown with the mentee's entries, read-only.
   const mine = here && progress.grids?.[gridKey(here.task, toolKey)] ? here.task : null;
   // The step in hand works on the task's register or brief: the window shows that, as filled.
@@ -206,7 +206,7 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
         </div>
       )}
     >
-      <div className="flex min-h-full flex-col bg-[#F7F8FA]">
+      <div className={`${frozen ? "mentee-view " : ""}flex min-h-full flex-col bg-[#F7F8FA]`}>
         {(() => {
           // The step's own tool, opened beside its own work (tester, 23 Nov 2026: "we do not know why it opened"): where
           // the step is worked in a table and does not read this screen, the window says so and names what it does read.
@@ -989,7 +989,7 @@ function Plan() {
  * desk's screen (knowledge-check.tsx).
  */
 function Tests() {
-  const { desk, start, closeTool } = useDesk();
+  const { desk, start, closeTool, frozen } = useDesk();
   const pass = new Map(((screenOf(desk, "learn|Knowledge Checks")?.pl as { r?: string[][] })?.r ?? []).map((r) => [r[1]?.split(" ")[0], r[3]]));
   const rows = desk.weeks.flatMap((w) => {
     const m = (w.kc ?? "").match(/^(\S+)(?: \((.+)\))?$/);
@@ -999,7 +999,7 @@ function Tests() {
     <div data-guide="tests" className="border-b border-[#DDE1E8] bg-white">
       <p className="flex items-start gap-2 border-b border-[#E9ECF1] bg-[#F7F8FA] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#3F4757]">
         <Icon name="info" size={14} className="mt-[3px] shrink-0 text-[#5B6474]" />
-        <span>A test opens once you submit the tasks of its week. Open one to take it, or to read your results.</span>
+        <span>A test opens once you submit the tasks of its week.{!frozen && " Open one to take it, or to read your results."}</span>
       </p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] border-collapse text-[13px]">
@@ -1016,7 +1016,7 @@ function Tests() {
                 <td className={td}>
                   <span className="flex items-center gap-2">
                     <KcChip id={r.id} />
-                    <button type="button" data-test-open={r.id} onClick={() => { openKc(r.id); closeTool("learn|Knowledge Checks"); }} className="whitespace-nowrap rounded-md border border-[#DDE1E8] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#3730A3] hover:bg-[#F5F6FF] focus-ring">Open</button>
+                    {!frozen && <button type="button" data-test-open={r.id} onClick={() => { openKc(r.id); closeTool("learn|Knowledge Checks"); }} className="whitespace-nowrap rounded-md border border-[#DDE1E8] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#3730A3] hover:bg-[#F5F6FF] focus-ring">Open</button>}
                   </span>
                 </td>
               </tr>

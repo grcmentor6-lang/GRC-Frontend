@@ -83,6 +83,7 @@ const DOCS: [string, string, string][] = [
 function DummyRegister() {
   const [v, setV] = useState<Record<number, string>>({});
   const [shown, setShown] = useState(false);
+  const { frozen } = useDesk();
   return (
     <div data-w0-register className="overflow-x-auto rounded border border-[#DDE1E8] bg-white">
       <table className="w-full min-w-[420px] border-collapse text-[13px]">
@@ -106,7 +107,7 @@ function DummyRegister() {
         </tbody>
       </table>
       <div className="flex flex-wrap items-center gap-3 border-t border-[#E9ECF1] bg-[#F7F8FA] px-3 py-2">
-        <button type="button" onClick={() => setShown(true)} className={ghost}>Check my rows</button>
+        {!frozen && <button type="button" onClick={() => setShown(true)} className={ghost}>Check my rows</button>}
         <span className="text-[12px] text-[#5B6474]">Practice only. A wrong row here is not recorded.</span>
       </div>
     </div>
@@ -147,7 +148,7 @@ function ReadPolicy() {
  * Learn › Week 0 orientation or `#W0`.
  */
 export function Week0({ onSkip, onDone, tool }: { onSkip?: () => void; onDone?: () => void; /** Opened from Learn: no skip/start buttons. */ tool?: boolean }) {
-  const { desk, progress } = useDesk();
+  const { desk, progress, frozen } = useDesk();
   const act = firstAction(desk, progress);
   return (
     <div data-week0 className="mx-auto w-full max-w-[860px] px-4 py-6 max-sm:px-3">
@@ -160,7 +161,7 @@ export function Week0({ onSkip, onDone, tool }: { onSkip?: () => void; onDone?: 
       <section className="mt-5">
         <PartHead n={1} label="Tour the desk · 5 min" />
         <p className="text-[14px] leading-[1.5] text-[#3F4757]">A short walk past the weeks, the tasks, the steps and the tools.</p>
-        <button type="button" onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))} className={`mt-2 ${ghost}`}>Start the tour</button>
+        {!frozen && <button type="button" onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))} className={`mt-2 ${ghost}`}>Start the tour</button>}
       </section>
 
       <section className="mt-6">

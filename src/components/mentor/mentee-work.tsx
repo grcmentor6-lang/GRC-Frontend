@@ -3,17 +3,24 @@
 import "@/app/app/desk/desk.css";
 import "./mentee-view.css";
 import { useMemo, useState, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { MachineTag } from "@/components/app/machine-note";
 import { Thread } from "@/components/desk/chat";
-import { Ctx, type DeskCtx } from "@/components/desk/desk-context";
+import { DashStrip } from "@/components/desk/dash-strip";
+import { Ctx, type DeskCtx, type ViewItem } from "@/components/desk/desk-context";
 import { HowTo, stepCopy } from "@/components/desk/how-to";
+import { ToolWindow } from "@/components/desk/tool-modal";
+import { Toolbar } from "@/components/desk/toolbar";
+import { Viewer } from "@/components/desk/viewer";
+import { weekReached } from "@/lib/desk-plan";
 import { NOT_SCORED, fmtWhen, type ScoreBreakdown, type ScoreItem } from "@/lib/desk-record";
 import { DeskIdentityOf } from "@/lib/desk/identity";
-import { dueDate, fmtDay, splitKr, type Desk, type Step, type Task } from "@/lib/desk/model";
+import { dueDate, fmtDay, splitKr, weekOpen, type Desk, type Step, type Task } from "@/lib/desk/model";
 import { optionOrder, relabel, shown } from "@/lib/desk/option-order";
 import { OrgName } from "@/lib/desk/org-tone";
 import { stepKey, type Progress } from "@/lib/desk/progress";
 import { regOf } from "@/lib/desk/registers";
+import type { Here } from "@/lib/desk/tools";
 import type { MenteeTest, MenteeWork } from "@/lib/mentor";
 import { attemptsLine } from "@/lib/desk/kc";
 import { StepView } from "./step-view";
@@ -35,11 +42,34 @@ export const lateCount = ({ desk, progress, start }: MenteeWork, now: number) =>
 export function MenteeWeeks({ work, weeks, now }: { work: MenteeWork; weeks: Desk["weeks"]; now: number }) {
   const { desk, progress, start, identity } = work;
   const latest = Object.entries(progress.submitted).sort((a, b) => b[1].localeCompare(a[1]))[0]?.[0];
-  // The desk with every action taken out: nothing saves and nothing is asked of the server (`frozen`).
-  const ctx = useMemo<DeskCtx>(() => ({
-    desk, progress, start, here: null, frozen: true, free: false, liveTest: null, isOpen: () => true, taskLock: () => null, stepLock: () => null,
-    update: nothing, complete: nothing, openTask: nothing, openTool: nothing, view: nothing, closeTool: nothing, openTest: nothing, endTest: nothing,
-  }), [desk, progress, start]);
+  // The step last opened: the toolbar and the dashboards mark what it uses, as they did for the mentee.
+  const [here, setHere] = useState<Here | null>(null);
+  // Each window keeps the step it was opened from, so opening another step never changes what a window shows.
+  const [windows, setWindows] = useState<{ key: string; at: Here | null }[]>([]);
+  const [viewing, setViewing] = useState<ViewItem | null>(null);
+  // The desk with every action taken out but looking: nothing saves and nothing is asked of the server (`frozen`).
+  const ctxAt = useMemo(() => {
+    const isDash = (k: string) => k.startsWith("dash|");
+    return (at: Here | null): DeskCtx => {
+      // One dashboard at a time, and a document takes the library's place: the desk's own rules (desk-app.tsx openTool).
+      const openTool = (key: string) => setWindows((w) => [...w.filter((x) => x.key !== key && !(isDash(key) && isDash(x.key)) && !(key.startsWith("doc|") && x.key === "policies|Policy Library") && !(key.startsWith("page|") && x.key === "learn|Reference pages")), { key, at }]);
+      return {
+        desk, progress, start, here: at, frozen: true, free: false, liveTest: null, taskLock: () => null, stepLock: () => null,
+        isOpen: (w) => weekOpen(w, start) || weekReached(desk, progress, w),
+        openTool, view: (item) => (item.kind === "tool" ? openTool(item.id) : setViewing(item)),
+        closeTool: (key) => setWindows((w) => w.filter((x) => x.key !== key)),
+        openTask: (id) => {
+          const el = document.getElementById(`task-${id}`) as HTMLDetailsElement | null;
+          if (!el) return;
+          setWindows([]);
+          el.open = true;
+          el.scrollIntoView({ block: "start" });
+        },
+        update: nothing, complete: nothing, openTest: nothing, endTest: nothing,
+      };
+    };
+  }, [desk, progress, start]);
+  const ctx = useMemo(() => ctxAt(here), [ctxAt, here]);
   const tasksOf = (w: Desk["weeks"][number]) => desk.order.map((id) => desk.tasks[id]).filter((t) => t.week === w.n);
   // Work first: the weeks with something in them, then one list of what was not started.
   const worked = weeks.filter((w) => tasksOf(w).some((t) => begun(progress, t)));
@@ -48,12 +78,12 @@ export function MenteeWeeks({ work, weeks, now }: { work: MenteeWork; weeks: Des
     <DeskIdentityOf.Provider value={identity}>
       <Ctx.Provider value={ctx}>
         <p className="m-0 text-[14px] text-[#3F4757]">
-          Each step below is the screen the mentee worked on. <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-medium text-[#14532D]">Green</span> is what they chose or wrote. Right and wrong are said in words.
+          Each step below is the screen the mentee worked on. <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-medium text-[#14532D]">Green</span> is what they chose or wrote. Right and wrong are said in words. The toolbar below and Dashboards at the top are the mentee&rsquo;s too: open any of them to see what they saw. A lock is something they have not reached.
         </p>
         {worked.map((w) => (
             <section key={w.n} aria-labelledby={`wk-${w.n}`} className="space-y-2.5">
               <h2 id={`wk-${w.n}`} className="m-0 mb-2 pt-2 text-[15px] font-semibold text-[#111827]">Week {w.n}: <span className="font-normal text-[#3F4757]">{w.th}</span></h2>
-              {tasksOf(w).filter((t) => begun(progress, t)).map((t) => <TaskWork key={t.id} task={t} work={work} open={t.id === latest} now={now} />)}
+              {tasksOf(w).filter((t) => begun(progress, t)).map((t) => <TaskWork key={t.id} task={t} work={work} open={t.id === latest} now={now} ctxAt={ctxAt} onHere={setHere} />)}
             </section>
         ))}
         {todo.length > 0 && (
@@ -70,14 +100,29 @@ export function MenteeWeeks({ work, weeks, now }: { work: MenteeWork; weeks: Des
             </ul>
           </section>
         )}
+        {/* Room for the toolbar under the last task. The desk's own dock, on the page's foot instead of the desk's. */}
+        <div aria-hidden className="h-16 max-sm:h-40" />
+        <div className="fixed inset-x-0 bottom-0 z-[70] sm:-right-[56px]"><Toolbar /></div>
+        <DashStrip open={windows.find((x) => x.key.startsWith("dash|"))?.key.slice(5) ?? null} />
+        <Viewer item={viewing} onClose={() => setViewing(null)} />
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence>
+            {windows.map(({ key, at }, i) => (
+              <Ctx.Provider key={key.startsWith("dash|") ? "dash" : key} value={ctxAt(at)}>
+                <ToolWindow toolKey={key} index={i} onClose={() => setWindows((w) => w.filter((x) => x.key !== key))} />
+              </Ctx.Provider>
+            ))}
+          </AnimatePresence>
+        </MotionConfig>
       </Ctx.Provider>
     </DeskIdentityOf.Provider>
   );
 }
 
-function TaskWork({ task, work, open, now }: { task: Task; work: MenteeWork; open: boolean; now: number }) {
+function TaskWork({ task, work, open, now, ctxAt, onHere }: { task: Task; work: MenteeWork; open: boolean; now: number; ctxAt: (at: Here | null) => DeskCtx; onHere: (at: Here | null) => void }) {
   const { desk, progress, start, scores, breakdowns } = work;
-  const [step, setStep] = useState(0);
+  const [step, setOpen] = useState(0);
+  const setStep = (n: number) => { setOpen(n); onHere(n ? { task: task.id, n } : null); };
   const at = progress.submitted[task.id];
   const b = breakdowns[task.id];
   const done = task.steps.filter((s) => progress.done[stepKey(task.id, s.n)]).length;
@@ -91,7 +136,7 @@ function TaskWork({ task, work, open, now }: { task: Task; work: MenteeWork; ope
     requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(s ? `${task.id}-act-${s.n}` : `msg-${msg}`)?.scrollIntoView({ block: "start" })));
   };
   return (
-    <details open={open} className="group overflow-hidden rounded-xl border border-[#DDE1E8] bg-white">
+    <details id={`task-${task.id}`} open={open} className="group scroll-mt-20 overflow-hidden rounded-xl border border-[#DDE1E8] bg-white">
       <summary className="focus-ring flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-[#F7F8FC] sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="rounded bg-[#111827] px-1.5 py-0.5 font-mono text-[12.5px] font-semibold text-white">{task.id}</span>
         <span className="min-w-[14rem] flex-1">
@@ -153,7 +198,7 @@ function TaskWork({ task, work, open, now }: { task: Task; work: MenteeWork; ope
           renderStep={(s) => (
             <>
               <Scoring items={itemsOf(s)} submitted={!!at} table={s.kind === "pick" && !!regOf(task.id, s.n)?.steps[s.n]} />
-              <StepView task={task} s={s} />
+              <StepView task={task} s={s} ctxAt={ctxAt} />
             </>
           )}
         />

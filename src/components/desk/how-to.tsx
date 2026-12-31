@@ -584,7 +584,7 @@ export function DecisionSummary({ task, s }: { task: Task; s: Step }) {
  * dragged wherever it does not cover the work, and left open while the mentee works in the step.
  */
 function StepHelp({ task, s, q, setQ, onClose }: { task: Task; s: Step; q: QuestionKey; setQ: (q: QuestionKey) => void; onClose: () => void }) {
-  const { desk, view, frozen } = useDesk();
+  const { desk, view } = useDesk();
   const { menteeId } = useDeskIdentity();
   useEffect(() => {
     if (!q) return;
@@ -642,13 +642,13 @@ function StepHelp({ task, s, q, setQ, onClose }: { task: Task; s: Step; q: Quest
       <ul className="grid gap-px overflow-hidden rounded border border-[#DDE1E8] bg-[#E9ECF1]">
         {refs.map((r) => (
           <li key={r.kind + r.id}>
-            <button type="button" disabled={frozen} onClick={() => view(r)} className="group flex w-full items-center gap-3 bg-white px-3 py-2.5 text-left hover:bg-[#FAFAFC] focus-ring">
+            <button type="button" onClick={() => view(r)} className="group flex w-full items-center gap-3 bg-white px-3 py-2.5 text-left hover:bg-[#FAFAFC] focus-ring">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-[#E3E6EC] text-[#3F4757]"><Icon name={REF_ICON[r.kind]} size={14} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-mono text-[12px] font-semibold text-[#111827]">{r.id.split("#")[0]}</span>
                 <span className="block truncate text-[12.5px] text-[#5B6474]">{refName(r.kind, r.id)}</span>
               </span>
-              {!frozen && <Icon name="chevronRight" size={14} className="text-[#6B7280] group-hover:text-[#3F4757]" />}
+              <Icon name="chevronRight" size={14} className="text-[#6B7280] group-hover:text-[#3F4757]" />
             </button>
           </li>
         ))}

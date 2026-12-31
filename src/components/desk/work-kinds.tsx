@@ -689,7 +689,8 @@ export function RegisterWork({ task, s, readOnly, of }: { task: Task; s?: Step; 
     if (rc !== undefined && shown(rc)) return rc;
     return toneColumn(reg.cols.map((c, ci) => (shown(ci) ? c.h : "")), countable.map((ri) => reg.cols.map((_, ci) => (shown(ci) ? standing(reg, progress, task.id, ri, ci) : ""))));
   })();
-  const countOf = (ri: number) => (readOnly ? standing : cellValue)(reg, progress, task.id, ri, countCol).trim();
+  // A mentor reads the picks, with what each check said beside them: their count is of the picks too.
+  const countOf = (ri: number) => (readOnly && !frozen ? standing : cellValue)(reg, progress, task.id, ri, countCol).trim();
   const tally = countCol < 0 ? [] : [...new Set(countable.map(countOf))].sort((x, y) => (x ? (y ? cellOrder(x, y) : -1) : 1)).map((v) => ({ v, rows: countable.filter((ri) => countOf(ri) === v) }));
   // A tree step (F2.1 step 2): its path and tier are written by the walk beside the table, never typed.
   // A row's path cell picks that row for the walk; the row being walked is lit.
