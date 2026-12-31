@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as 
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { TOPBAR_NAV_ID } from "@/components/app/app-shell";
-import { DASHES, activeAsk, dashById, dashOpen, dashWhen, type DashDef } from "@/lib/desk/dash";
+import { DASHES, activeAsk, dashById, type DashDef } from "@/lib/desk/dash";
 import { effectOf, GAUGES } from "@/lib/desk/dash-effects";
 import { stepKey } from "@/lib/desk/progress";
 import { appZoom } from "@/lib/zoom";
@@ -19,7 +19,7 @@ export function useStepDash(): { def: DashDef; due: boolean; why: string } | nul
   const ask = activeAsk(desk, progress, here);
   const effect = here && effectOf(here.task, here.n);
   const def = dashById(ask?.dash ?? (effect ? GAUGES[effect.gauge].dash : ""));
-  if (!here || !def || !dashOpen(progress, def)) return null;
+  if (!here || !def) return null;
   const done = !!progress.done[stepKey(here.task, here.n)];
   return { def, due: !done, why: ask ? `Step ${here.n} asks about it` : `Step ${here.n} ${done ? "changed" : "changes"} it` };
 }
@@ -27,10 +27,10 @@ export function useStepDash(): { def: DashDef; due: boolean; why: string } | nul
 /**
  * The office's dashboards, behind one named button in the app's header (owner, 30 Dec 2026: a row of thirteen bare icons
  * did not say what they were). The list names each one with the question it answers, as the toolbar's menus do: the one
- * the step in hand needs is the amber row, and one not open yet says when it opens.
+ * the step in hand needs is the amber row. All are open from the start, on the office as it stands (owner, 31 Dec 2026).
  */
 export function DashStrip({ open }: { /** The dashboard whose window is up. */ open: string | null }) {
-  const { progress, here, openTool, frozen } = useDesk();
+  const { here, openTool, frozen } = useDesk();
   const step = useStepDash();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the header's slot exists only once the page is mounted
@@ -77,16 +77,16 @@ export function DashStrip({ open }: { /** The dashboard whose window is up. */ o
         <div ref={list} data-guide-menu="dash" onKeyDown={walk} onBlur={(e) => e.relatedTarget && ![box, list].some((r) => r.current?.contains(e.relatedTarget)) && setMenu(false)} className="desk-pop fixed left-2 right-2 top-[calc(var(--hdr-h,64px)+4px)] z-[75] flex max-h-[calc(100dvh/var(--app-zoom)-var(--hdr-h,64px)-24px)] flex-col overflow-hidden rounded-[14px] border border-[#C9CED8] bg-white shadow-[0_12px_32px_rgba(17,24,39,0.18)] md:left-[var(--at)] md:right-auto md:w-[min(772px,calc(100vw/var(--app-zoom)-16px))]" style={{ transformOrigin: "top left", "--at": `${left}px` } as CSSProperties}>
           <div className="shrink-0 border-b border-[#DDE1E8] bg-[#F7F8FA] px-4 py-2.5">
             <p className="text-[14.5px] font-semibold text-[#111827]">Dashboards</p>
-            <p className="text-[13px] text-[#5B6474]">{frozen ? "What the mentee's work adds up to, counted from the tables they filled in." : "What your work adds up to, counted from the tables you fill in."}</p>
+            <p className="text-[13px] text-[#5B6474]">{frozen ? "What the mentee's work adds up to, counted from the steps they have completed." : "What your work adds up to, counted from the steps you have completed."}</p>
           </div>
           <ul className="min-h-0 overflow-y-auto p-1.5 md:columns-2 md:gap-1.5">
             {LIST.map((d) => {
-              const can = dashOpen(progress, d), mine = step?.due && step.def.id === d.id;
+              const mine = step?.due && step.def.id === d.id;
               return (
                 <li key={d.id} className="break-inside-avoid">
                   <button type="button" data-dash={d.id} data-target={mine || undefined} onClick={() => show(d)} className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left ${press} ${mine ? "bg-[#FFFBF2] shadow-[inset_3px_0_0_#D97706]" : open === d.id ? "bg-[#EEF0FF]" : "hover:bg-[#F3F4F7]"}`}>
-                    <span className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] ${can ? "bg-[#EEF0FF] text-[#4338CA]" : "bg-[#F1F2F5] text-[#6B7280]"}`}><Icon name={can ? d.icon : "lock"} size={16} /></span>
-                    <span className={`min-w-0 flex-1 text-[14px] font-semibold leading-snug ${can ? "text-[#111827]" : "text-[#5B6474]"}`}>{d.name}<span className="block text-[12.5px] font-normal text-[#5B6474]">{can ? d.asks : `Opens ${dashWhen(d)}`}</span></span>
+                    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] bg-[#EEF0FF] text-[#4338CA]"><Icon name={d.icon} size={16} /></span>
+                    <span className="min-w-0 flex-1 text-[14px] font-semibold leading-snug text-[#111827]">{d.name}<span className="block text-[12.5px] font-normal text-[#5B6474]">{d.asks}</span></span>
                     {mine && <span className="shrink-0 rounded-[3px] bg-[#FDE7B8] px-1.5 py-0.5 text-[11px] font-semibold text-[#78350F]">Step {here?.n}</span>}
                   </button>
                 </li>

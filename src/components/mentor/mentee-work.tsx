@@ -9,6 +9,7 @@ import { Thread } from "@/components/desk/chat";
 import { DashStrip } from "@/components/desk/dash-strip";
 import { Ctx, type DeskCtx, type ViewItem } from "@/components/desk/desk-context";
 import { HowTo, WrongFlag, stepCopy } from "@/components/desk/how-to";
+import { TaskChange } from "@/components/desk/step-change";
 import { ToolWindow } from "@/components/desk/tool-modal";
 import { Toolbar } from "@/components/desk/toolbar";
 import { Viewer } from "@/components/desk/viewer";
@@ -178,6 +179,7 @@ function TaskWork({ task, work, open, now, ctxAt, onHere }: { task: Task; work: 
       </div>
       {b?.items.some((i) => i.fraction < 1) && <LostPoints task={task} b={b} work={work} onOpen={(i) => goTo(task.steps.find((x) => itemsOf(x).includes(i)), i.id)} />}
       <div className="mentee-steps desk-panel @container border-t border-[#DDE1E8]">
+        <TaskChange task={task.id} />
         <HowTo
           task={task}
           focus={step}

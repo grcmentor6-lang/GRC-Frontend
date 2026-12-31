@@ -10,8 +10,9 @@ import { REGISTERS, SPRINTS, band, kpiBounds, standing } from "./registers";
  * What keeps answers safe (30 Dec 2026, when a step began to show its dashboard before and after): **only what the
  * learner has put in a cell is counted**, and an empty cell is counted as empty. A row's name waits for its task's
  * hand-in (`held`): the counts move at once, but a list of names could answer a later step (T8.1 step 10 asks for the
- * one control without evidence). A dashboard that works a value out for itself (the risk ratings, the summary) opens at
- * `after`. Values are read through `standing`, as every later task reads them: where a check corrected a row, the
+ * one control without evidence). Every dashboard is open from the start (owner, 31 Dec 2026): it shows the office as it
+ * stands **before** the learner's work, and a step's work joins once the step is complete (`counted`). What a dashboard
+ * works out for itself waits for the step that asks it (`ratedYet`, `treatedYet`). Values are read through `standing`, as every later task reads them: where a check corrected a row, the
  * corrected value counts. That value is already on the learner's screen; no key is read here.
  */
 export type Tone = "good" | "warn" | "high" | "bad" | "none" | "todo" | "l1" | "l2" | "l3" | "l4";
@@ -27,16 +28,14 @@ export interface DashDef {
   icon: IconName;
   /** The question it answers for management: what makes it this dashboard and not another. */
   asks: string;
-  /** The task handed in, or the step ("T12.1-3") checked, that opens it. None: open from the start, with every row still to fill counted as that. */
-  after?: string;
   shows: string;
   /** The tasks whose tables it counts. */
   from: string[];
 }
 /** Tool key → the dashboard drawn from its tables, in the header's order: the page for management first (owner, 29 Dec 2026). */
 export const DASHES: Record<string, DashDef> = {
-  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", icon: "gauge", asks: "How is the whole programme doing?", after: "T12.1-3", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
-  "risk|Score Risk": { id: "risk", name: "Risk dashboard", icon: "alertTriangle", asks: "What could go wrong, and how bad would it be?", after: "T4.1", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
+  "risk|Mitigation Tracker": { id: "summary", name: "Management summary", icon: "gauge", asks: "How is the whole programme doing?", shows: "your whole programme on one page, ready to print", from: ["T12.1"] },
+  "risk|Score Risk": { id: "risk", name: "Risk dashboard", icon: "alertTriangle", asks: "What could go wrong, and how bad would it be?", shows: "a heatmap of the office's risks before and after treatment, with your own three once you add them", from: ["T4.2", "T5.1"] },
   "frameworks|Map Control": { id: "controls", name: "Controls dashboard", icon: "shield", asks: "Which protections really work?", shows: "all 93 controls by status, their maturity sprint by sprint, and which have evidence", from: [...SPRINTS].sort((a, b) => a.n - b.n).map((s) => s.task) },
   "frameworks|Gap Finder": { id: "clauses", name: "Clauses dashboard", icon: "layers", asks: "How far is the office from certification?", shows: "clauses 4 to 10 by status and maturity level", from: ["F2.2"] },
   "policies|Review & Redline": { id: "policies", name: "Policies dashboard", icon: "file", asks: "Are the rules written, and up to date?", shows: "what the security policy covers, and which topic policies are current, overdue or missing", from: ["T3.1", "T6.2"] },
@@ -50,9 +49,30 @@ export const DASHES: Record<string, DashDef> = {
   "evidence|Audit Requests (PBC)": { id: "audit", name: "Audit dashboard", icon: "clipboard", asks: "Is the office ready for the auditor?", shows: "the audit year, what management must review, and what the auditor has asked for", from: ["T11.2", "T12.1", "T12.2"] },
 };
 export const dashById = (id: string) => Object.values(DASHES).find((d) => d.id === id);
-export const dashOpen = (p: Progress, d: DashDef) => (!d.after ? true : d.after.includes("-") ? !!p.done[d.after] || !!p.submitted[d.after.split("-")[0]] : !!p.submitted[d.after]);
-/** "after you submit T4.1", in words. */
-export const dashWhen = (d: DashDef) => { const [t, n] = (d.after ?? "").split("-"); return n ? `after you complete ${t} step ${n}` : `after you submit ${t}`; };
+const did = (p: Progress, task: string, n: number) => !!p.done[stepKey(task, n)] || !!p.submitted[task];
+/** T4.1 step 1 asks how a risk is scored, the bands of the scores and the appetite: until it is done the heatmap only places the risks. */
+export const ratedYet = (p: Progress) => did(p, "T4.1", 1);
+/** The scores after treatment, once the learner's own risks have theirs. */
+export const treatedYet = (p: Progress) => did(p, "T4.2", 5);
+
+/** The learner's work with the steps `drop` names taken out: their cells, picks, decisions and ticks. */
+export function without(desk: Desk, p: Progress, drop: (task: string, n: number) => boolean): Progress {
+  /** "T5.1-3" and "T5.1-3#dash" → its task and step. */
+  const keep = <T,>(o: Record<string, T> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => { const m = k.match(/^([FT]\d+\.\d+)-(\d+)/); return !m || !drop(m[1], Number(m[2])); })) as Record<string, T>;
+  const gone = new Set(desk.order.flatMap((t) => desk.tasks[t].steps.filter((s) => s.did && drop(t, Number(s.n))).map((s) => s.did!)));
+  const grids: Progress["grids"] = {};
+  for (const [k, g] of Object.entries(p.grids ?? {})) {
+    const [t, code] = k.split("|");
+    const steps = Object.entries(Object.entries(REGISTERS).find(([key, r]) => key.split(" ")[0] === t && r.code === code)?.[1].steps ?? {});
+    const cells = new Set(steps.filter(([m]) => drop(t, Number(m))).flatMap(([, cs]) => cs));
+    // A cell an earlier step filled too stays: this step only changed it.
+    const had = new Set(steps.filter(([m]) => !drop(t, Number(m))).flatMap(([, cs]) => cs));
+    grids[k] = cells.size ? Object.fromEntries(Object.entries(g).filter(([c]) => { const ci = Number(c.split(",")[1]); return !cells.has(ci) || had.has(ci); })) : g;
+  }
+  return { ...p, grids, picks: keep(p.picks), rowChecks: keep(p.rowChecks), decisions: Object.fromEntries(Object.entries(p.decisions ?? {}).filter(([id]) => !gone.has(id))), done: keep(p.done) };
+}
+/** What a dashboard draws: completed steps only, so it shows the office before a step until the step is complete, then after it. */
+export const counted = (desk: Desk, p: Progress) => without(desk, p, (t, n) => !did(p, t, n));
 
 const TONE: Record<string, Tone> = {
   Implemented: "good", "Partially implemented": "warn", "Not implemented": "bad", "Not applicable": "none",
@@ -181,8 +201,7 @@ export const measures = (desk: Desk, p: Progress): Measure[] =>
 /**
  * What a step reads on a dashboard before its own work (owner, 29 Dec 2026: a dashboard is used in the task, not offered
  * beside it). Each question is answered by selecting the mark that holds the answer, and `why` says what it means for the
- * work that follows. `right` reads the learner's own rows, so it is never an answer key. A question is
- * asked only once its dashboard is open.
+ * work that follows. `right` reads the learner's own rows, so it is never an answer key.
  * Not scored. T11.1 step 4 and T12.1 steps 1, 3 and 4 get none: a dashboard would answer those steps.
  */
 export interface DashAsk { id: string; dash: DashDef["id"]; ask: string; hint: string; why: string; /** The mark `why` speaks of. Where this learner's rows give another, the question is not asked: its words would be untrue. */ at: string; right: (desk: Desk, p: Progress) => string[] }
@@ -250,9 +269,13 @@ localizable(DASH_READS);
 /** Where a step's reading is kept: `acks` for what is found, `answers` for the mark (and the last miss) and the line. */
 export const readKey = (task: string, n: number) => `${stepKey(task, n)}#dash`;
 export const lineKey = (task: string, n: number) => `${stepKey(task, n)}#dashline`;
-/** The questions this learner is asked at a step: those whose dashboard is open and holds an answer. */
-export const asksOf = (desk: Desk, p: Progress, task: string, n: number): DashAsk[] =>
-  (DASH_READS[stepKey(task, n)]?.asks ?? []).filter((a) => dashOpen(p, dashById(a.dash)!) && a.right(desk, p).includes(a.at));
+/** The questions this learner is asked at a step: those their dashboard, as drawn, holds the answer to. */
+export const asksOf = (desk: Desk, p: Progress, task: string, n: number): DashAsk[] => {
+  const asks = DASH_READS[stepKey(task, n)]?.asks;
+  if (!asks) return [];
+  const drawn = counted(desk, p);
+  return asks.filter((a) => a.right(desk, drawn).includes(a.at));
+};
 export const foundAsk = (p: Progress, task: string, n: number, a: DashAsk) => (p.acks?.[readKey(task, n)] ?? []).includes(a.id);
 export const nextAsk = (desk: Desk, p: Progress, task: string, n: number) => asksOf(desk, p, task, n).find((a) => !foundAsk(p, task, n, a));
 /** The dashboard question in hand at the learner's step: none once the step is done, or while a decision it follows is still to take. */

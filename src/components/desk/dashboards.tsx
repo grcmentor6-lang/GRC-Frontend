@@ -6,12 +6,12 @@ import { band } from "@/lib/desk/registers";
 import { fmtDay } from "@/lib/desk/model";
 import { stepKey } from "@/lib/desk/progress";
 import {
-  APPETITE, DASH_READS, activeAsk, asksOf, foundAsk, lineChecks, lineKey, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, dashById, dashOpen, dashWhen, evidenceSplit, findingBars, group, maturityBars, measures, riskRow, risks, say, supplierBars, toneOf, total,
+  APPETITE, DASH_READS, activeAsk, asksOf, foundAsk, lineChecks, lineKey, readKey, RATINGS, STATUSES, WAITING, actions, clauseBars, controlBars, controls, counted, dashById, evidenceSplit, findingBars, group, maturityBars, measures, ratedYet, riskRow, risks, say, supplierBars, toneOf, total, treatedYet,
   type Bar, type DashDef, type Part, type Row,
 } from "@/lib/desk/dash";
 import { EFFECTS, GAUGES, effectOf, gaugesOf, type Gauge } from "@/lib/desk/dash-effects";
 import { Heatmap, Panel, fill, PickMark, RowList, Split, Stack, Target, Tile, Tiles } from "./charts";
-import { useDesk } from "./desk-context";
+import { Ctx, useDesk } from "./desk-context";
 import { FloatWindow } from "./float-window";
 import { StepChange } from "./step-change";
 import { press } from "./ui";
@@ -65,7 +65,7 @@ export function DashWindow({ id, index, onClose, beside }: { id: string; index: 
     >
       <div ref={body} data-dash-win={def.id} className="@container min-h-full bg-[#F7F8FA]">
         <AskBar def={def} onClose={onClose} />
-        {effect && here && GAUGES[effect.gauge].dash === def.id && dashOpen(progress, def) && <div className="px-3 pt-3 @md:px-4 @md:pt-4 print:hidden"><StepChange key={`${here.task}-${here.n}`} task={here.task} n={here.n} where="dash" /></div>}
+        {effect && here && GAUGES[effect.gauge].dash === def.id && <div className="px-3 pt-3 @md:px-4 @md:pt-4 print:hidden"><StepChange key={`${here.task}-${here.n}`} task={here.task} n={here.n} where="dash" /></div>}
         <PickMark.Provider value={pick}><div data-dash-print><Dashboard key={def.id} def={def} beside={beside} /></div></PickMark.Provider>
       </div>
     </FloatWindow>
@@ -164,28 +164,28 @@ function FilledFrom({ def, beside }: { def: DashDef; beside?: boolean }) {
   );
 }
 
-/** A dashboard, or, until it is safe to show one, what it will show and when it opens (lib/desk/dash.ts). */
+/**
+ * A dashboard, open from the start (owner, 31 Dec 2026): the office as it stands before the learner's work, then after it.
+ * Only completed steps are counted, so a chart never moves under the step in hand (lib/desk/dash.ts `counted`).
+ */
 function Dashboard({ def, beside }: { def: DashDef; beside?: boolean }) {
-  const { progress } = useDesk();
-  if (!dashOpen(progress, def))
-    return (
-      <div className="p-4">
-        <div className="rounded-[14px] border border-dashed border-[#C9CED8] bg-white px-5 py-6">
-          <p className="flex items-center gap-2 text-[15px] font-semibold text-[#111827]"><Icon name="lock" size={16} className="text-[#5B6474]" />{def.name}</p>
-          <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-[#3F4757]">Opens {dashWhen(def)}. It shows {def.shows}, drawn from your own tables.</p>
-          <p className="mt-2 max-w-[60ch] text-[13px] leading-relaxed text-[#5B6474]">It stays closed until then because the chart would answer one of the steps for you.</p>
-        </div>
-      </div>
-    );
-  const View = VIEWS[def.id];
+  const ctx = useDesk();
+  const { desk, progress, frozen } = ctx;
+  const drawn = useMemo(() => ({ ...ctx, progress: counted(desk, progress) }), [ctx, desk, progress]);
+  const View = VIEWS[def.id], none = def.id !== "summary" && !def.from.some((t) => desk.tasks[t].steps.some((s) => progress.done[stepKey(t, s.n)]) || progress.submitted[t]);
   return (
-    <div className="@container grid gap-3 p-3 text-[13.5px] @md:p-4 print:p-0">
-      <View />
-      <FilledFrom def={def} beside={beside} />
-      <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from your own tables as you fill them in, with any worked example rows they already hold. Once a check corrects a row, the corrected value counts. Looking at a dashboard is not scored.</p>
-    </div>
+    <Ctx.Provider value={drawn}>
+      <div className="@container grid gap-3 p-3 text-[13.5px] @md:p-4 print:p-0">
+        {none && <p data-dash-before className="rounded-[10px] border border-[#C7CBF5] bg-[#F7F8FF] px-3.5 py-2.5 text-[13.5px] leading-snug text-[#3F4757] print:hidden"><strong className="font-semibold text-[#111827]">Before {frozen ? "their" : "your"} work.</strong> This is the office as it stands today. It changes as {frozen ? "they" : "you"} complete the steps of {listOf(def.from)}.</p>}
+        <View />
+        <FilledFrom def={def} beside={beside} />
+        <p className="text-[12.5px] leading-relaxed text-[#5B6474]">Counted from the steps {frozen ? "they" : "you"} have completed, with any worked example rows the tables already hold. Once a check corrects a row, the corrected value counts. Looking at a dashboard is not scored.</p>
+      </div>
+    </Ctx.Provider>
   );
 }
+/** "T4.2 and T5.1"; a long list by its ends. */
+const listOf = (ts: string[]) => (ts.length > 4 ? `${ts.length} tasks, from ${ts[0]} to ${ts.at(-1)}` : ts.length > 1 ? `${ts.slice(0, -1).join(", ")} and ${ts.at(-1)}` : ts[0]);
 
 const VIEWS: Record<DashDef["id"], () => React.ReactNode> = { risk: RiskDash, controls: ControlsDash, clauses: ClausesDash, suppliers: SuppliersDash, findings: FindingsDash, measures: MeasuresDash, summary: Summary, access: AccessDash,
   policies: () => <GaugeDash dash="policies" />, people: () => <GaugeDash dash="people" />, resilience: () => <GaugeDash dash="resilience" />, obligations: () => <GaugeDash dash="obligations" />, audit: () => <GaugeDash dash="audit" />,
@@ -236,41 +236,45 @@ const line = (parts: Part[]) => `${say(parts)}.`;
 function useRisks() {
   const { desk, progress } = useDesk();
   return useMemo(() => {
-    const rs = risks(desk, progress);
-    const rows = (w: "before" | "after") => rs.map((r) => ({ ...riskRow(r, w), l: r[w][0], i: r[w][1] }));
-    const [before, after] = [rows("before"), rows("after")];
-    const bars: Bar[] = [{ label: "Before treatment", parts: group(before, RATINGS) }, { label: "After treatment", parts: group(after, RATINGS) }];
-    return { before, after, bars, out: (xs: typeof before) => xs.filter((r) => r.l * r.i > APPETITE).length, mine: rs.some((r) => r.mine) };
+    const rows = (w: "before" | "after") => risks(desk, progress, w).map((r) => ({ ...riskRow(r, w), l: r[w][0], i: r[w][1] }));
+    const rated = ratedYet(progress), treated = treatedYet(progress), before = rows("before"), after = rows("after");
+    const bars: Bar[] = [{ label: "Before treatment", parts: group(before, RATINGS) }, ...(treated ? [{ label: "After treatment", parts: group(after, RATINGS) }] : [])];
+    return { rated, treated, before, after, bars, out: (xs: typeof before) => xs.filter((r) => r.l * r.i > APPETITE).length, mine: before.some((r) => r.mine) };
   }, [desk, progress]);
 }
+const UNRATED = "Their scores, colours and the office's appetite join once T4.1 step 1 is complete: it sets them.";
 
 function RiskDash() {
-  const { before, after, bars, out, mine } = useRisks();
-  const [when, setWhen] = useState<"before" | "after">("before");
-  const rows = when === "before" ? before : after;
+  const { progress } = useDesk();
+  const { rated, treated, before, after, bars, out, mine } = useRisks();
+  // After treatment is what is shown first once the treatment plan is handed in; before that, the steps ask about both.
+  const [when, setWhen] = useState<"before" | "after">(treated && progress.submitted["T5.1"] ? "after" : "before");
+  const rows = when === "before" ? before : after, now = bars[treated ? 1 : 0].parts;
   return (
     <>
       <Tiles>
         <Tile n={before.length} label="Risks in the register" sub={mine ? `${before.filter((r) => r.mine).length} of them written by you` : "Yours join as you score them in T4.2"} />
-        <Tile n={`${out(before)} to ${out(after)}`} label="Above the appetite" sub={`Before and after treatment; the appetite is ${APPETITE}`} />
-        <Tile n={count(bars[1].parts, "Critical") + count(bars[1].parts, "High")} label="Still High or Critical" sub="After treatment" tone="bad" />
+        {rated && <Tile n={treated ? `${out(before)} to ${out(after)}` : out(before)} label="Above the appetite" sub={`Before${treated ? " and after" : ""} treatment; the appetite is ${APPETITE}`} />}
+        {rated && <Tile n={count(now, "Critical") + count(now, "High")} label={treated ? "Still High or Critical" : "High or Critical"} sub={treated ? "After treatment" : "Before treatment"} tone="bad" />}
       </Tiles>
       <Panel
         title="Where the risks sit"
-        note={`${when === "before" ? "Before" : "After"} treatment: ${line(bars[when === "before" ? 0 : 1].parts)} Squares above the heavy line score more than ${APPETITE}, the office's appetite, so those risks are treated.`}
-        right={
+        note={rated ? `${when === "before" ? "Before" : "After"} treatment: ${line(bars[when === "before" ? 0 : 1].parts)} Squares above the heavy line score more than ${APPETITE}, the office's appetite, so those risks are treated.${treated ? "" : " After treatment shows here once T4.2 step 5 is complete."}` : `Before treatment, each risk by its likelihood and impact. ${UNRATED}`}
+        right={treated && (
           <div role="group" aria-label="Scores to show" className="flex rounded-[10px] border border-[#DDE1E8] bg-[#F7F8FA] p-0.5">
             {(["before", "after"] as const).map((w) => (
               <button key={w} type="button" aria-pressed={when === w} onClick={() => setWhen(w)} className={`rounded-[8px] px-2.5 py-1 text-[12.5px] font-semibold ${press} ${when === w ? "bg-white text-[#111827] shadow-[0_1px_2px_rgba(17,24,39,0.12)]" : "text-[#5B6474] hover:text-[#111827]"}`}>{w === "before" ? "Before treatment" : "After treatment"}</button>
             ))}
           </div>
-        }
+        )}
       >
-        <Heatmap key={when} when={when} rows={rows} bandOf={band} toneOf={toneOf} limit={APPETITE} scales={{ l: "Likelihood", i: "Impact" }} />
+        <Heatmap key={when} when={when} rows={rows} bandOf={band} toneOf={toneOf} limit={APPETITE} scales={{ l: "Likelihood", i: "Impact" }} rated={rated} />
       </Panel>
-      <Panel title="What treatment changes" note="The same risks, scored before and after their treatment plans.">
-        <Stack title="Risks by rating" bars={bars} unit={["risk", "risks"]} />
-      </Panel>
+      {treated && (
+        <Panel title="What treatment changes" note="The same risks, scored before and after their treatment plans.">
+          <Stack title="Risks by rating" bars={bars} unit={["risk", "risks"]} />
+        </Panel>
+      )}
       <Gauges dash="risk" />
     </>
   );
@@ -411,8 +415,9 @@ function MeasureList({ todo }: { todo?: boolean }) {
 /** The programme on one page, for the management review: every dashboard's result, and a print of it. */
 function Summary() {
   const { desk, progress } = useDesk();
-  const { after, bars: riskBars, out } = useRisks();
-  const { cs, bars, n } = useControls();
+  const { rated: scored, treated, before, after, bars: riskBars, out } = useRisks();
+  const suppliers = supplierBars(desk, progress), tests = findingBars(desk, progress), kpis = measures(desk, progress).length;
+  const { cs, bars, rated: ratedControls, n } = useControls();
   const { all, status } = useClauses();
   const acts = actions(desk, progress);
   const overdue = acts.find((p) => p.name === "Overdue");
@@ -433,18 +438,18 @@ function Summary() {
         <button type="button" onClick={print} className={`flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[#4338CA] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#3730A3] print:hidden ${press}`}><Icon name="receipt" size={14} />Print or save as PDF</button>
       </header>
       <Tiles>
-        <Tile n={out(after)} label="Risks still above the appetite" sub={`of ${after.length}, after treatment`} />
+        {!scored ? <Tile n={before.length} label="Risks in the register" sub="Not rated yet" /> : treated ? <Tile n={out(after)} label="Risks still above the appetite" sub={`of ${after.length}, after treatment`} /> : <Tile n={out(before)} label="Risks above the appetite" sub={`of ${before.length}, before treatment`} />}
         <Tile n={n("Implemented")} label="Controls implemented" sub={`of ${cs.length}`} />
         <Tile n={count(all, "Fully met")} label="Clause requirements fully met" sub={`of ${total(all)}`} />
         <Tile n={acts.length ? (overdue?.rows.length ?? 0) : "Not yet"} label="Actions overdue" sub={acts.length ? `of ${total(acts)}` : "Counted once you work on T12.1"} />
       </Tiles>
       <div className="gap-3 @3xl:columns-2 print:columns-2 [&>*:not(:last-child)]:mb-3">
-        <Panel title="Risks" note={`After treatment: ${line(riskBars[1].parts)}`}><Stack title="Risks by rating" bars={riskBars} unit={["risk", "risks"]} /></Panel>
-        <Panel title="Controls" note={`${n("Partially implemented")} controls are partly in place and ${n("Not implemented")} not at all.`}><Stack hint={false} title="Controls by theme" bars={bars} unit={["control", "controls"]} /></Panel>
+        <Panel title="Risks" note={scored ? `${treated ? "After" : "Before"} treatment: ${line(riskBars[treated ? 1 : 0].parts)}` : `${before.length} risks. ${UNRATED}`}>{scored && <Stack title="Risks by rating" bars={riskBars} unit={["risk", "risks"]} />}</Panel>
+        <Panel title="Controls" note={ratedControls ? `${n("Partially implemented")} controls are partly in place and ${n("Not implemented")} not at all.` : "None rated yet: the first sprint is in T3.2."}><Stack hint={false} title="Controls by theme" bars={bars} unit={["control", "controls"]} /></Panel>
         <Panel title="Clauses 4 to 10" note={line(all)}><Stack hint={false} title="Requirements by clause" bars={status} unit={["requirement", "requirements"]} /></Panel>
-        <Panel title="Suppliers" note="Clauses in each supplier's contract."><Stack hint={false} title="Contract clauses by supplier" bars={supplierBars(desk, progress)} unit={["clause", "clauses"]} /></Panel>
-        <Panel title="Tests and reviews" note="What each one found."><Stack hint={false} title="Results by test" bars={findingBars(desk, progress)} unit={["result", "results"]} /></Panel>
-        <Panel title="Measures" note="Values at 30 November 2026."><MeasureList /></Panel>
+        <Panel title="Suppliers" note={suppliers.length ? "Clauses in each supplier's contract." : "Not checked yet: that is T7.2."}>{suppliers.length > 0 && <Stack hint={false} title="Contract clauses by supplier" bars={suppliers} unit={["clause", "clauses"]} />}</Panel>
+        <Panel title="Tests and reviews" note="What each one found."><Stack hint={false} title="Results by test" bars={tests} unit={["result", "results"]} /></Panel>
+        <Panel title="Measures" note={kpis ? "Values at 30 November 2026." : "Not measured yet: that is T11.1."}>{kpis > 0 && <MeasureList />}</Panel>
       </div>
       <Actions hint={false} />
       {overdue && (

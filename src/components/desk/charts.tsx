@@ -151,13 +151,13 @@ export const Split = ({ title, parts, unit, hint }: { title: string; parts: Part
 
 export interface HeatRow extends Row { l: number; i: number }
 /** The 5 × 5 matrix: likelihood up, impact across, each square its rating's colour and the number of risks in it. */
-export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Which scores it draws: the first half of its marks' names. */ when: string; rows: HeatRow[]; bandOf: (score: number) => string; toneOf: (b: string) => Tone; /** Squares scoring above it lie outside the appetite: a heavy line parts them. */ limit: number; scales: { l: string; i: string } }) {
+export function Heatmap({ when, rows, bandOf, toneOf, limit, scales, rated = true }: { /** Off until the learner has set the rating bands (dash.ts ratedYet): the risks are placed, with no score, colour or appetite. */ rated?: boolean; /** Which scores it draws: the first half of its marks' names. */ when: string; rows: HeatRow[]; bandOf: (score: number) => string; toneOf: (b: string) => Tone; /** Squares scoring above it lie outside the appetite: a heavy line parts them. */ limit: number; scales: { l: string; i: string } }) {
   const [sel, setSel] = useState<string | null>(null);
   const pick = useContext(PickMark);
   const [at, setAt] = useState<string | null>(null);
   const inCell = (l: number, i: number) => rows.filter((r) => r.l === l && r.i === i);
   const picked = sel ? inCell(Number(sel[0]), Number(sel[2])) : [];
-  const top = [...rows].sort((a, b) => b.l * b.i - a.l * a.i);
+  const top = rated ? [...rows].sort((a, b) => b.l * b.i - a.l * a.i) : rows.map((r) => ({ ...r, meta: `Likelihood ${r.l}, impact ${r.i}` }));
   return (
     <div className="grid items-start gap-x-5 @2xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
       <div>
@@ -167,9 +167,9 @@ export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Whi
           <span key={`l${l}`} aria-hidden className="grid w-5 place-items-center text-[12.5px] font-semibold tabular-nums text-[#5B6474]">{l}</span>,
           ...[1, 2, 3, 4, 5].map((i) => {
             const s = l * i, xs = inCell(l, i), b = bandOf(s), mine = xs.filter((r) => r.mine).length, k = `${l},${i}`;
-            const words = `Likelihood ${l} × impact ${i} = ${s}, ${b}: ${xs.length ? plural(xs.length, "risk") : "no risks"}${mine ? `, ${mine} of them yours` : ""}`;
-            const edge = s > limit ? { borderLeft: (i > 1 && l * (i - 1) <= limit) ? "3px solid var(--dv-line)" : undefined, borderBottom: (l > 1 && (l - 1) * i <= limit) ? "3px solid var(--dv-line)" : undefined } : {};
-            const style = { background: `var(--dv-${toneOf(b)})`, color: `var(--dv-${toneOf(b)}-ink)`, ...edge };
+            const words = `Likelihood ${l}${rated ? ` × impact ${i} = ${s}, ${b}` : `, impact ${i}`}: ${xs.length ? plural(xs.length, "risk") : "no risks"}${mine ? `, ${mine} of them yours` : ""}`;
+            const edge = rated && s > limit ? { borderLeft: (i > 1 && l * (i - 1) <= limit) ? "3px solid var(--dv-line)" : undefined, borderBottom: (l > 1 && (l - 1) * i <= limit) ? "3px solid var(--dv-line)" : undefined } : {};
+            const tone = rated ? toneOf(b) : "none", style = { background: `var(--dv-${tone})`, color: `var(--dv-${tone}-ink)`, ...edge };
             const cls = "relative grid h-11 place-items-center rounded-[5px] text-[15px] font-semibold tabular-nums @sm:h-12";
             return xs.length ? (
               <button key={k} type="button" data-mark={markOf(when, k)} aria-pressed={sel === k} aria-label={`${words}. List ${xs.length === 1 ? "it" : "them"}`} onClick={() => { setSel(sel === k ? null : k); pick?.(markOf(when, k)); }} onPointerEnter={() => setAt(words)} onPointerLeave={() => setAt(null)} onFocus={() => setAt(words)} onBlur={() => setAt(null)} className={`${cls} dv-seg focus-ring ${sel === k ? "outline-2 outline-offset-1 outline-[var(--dv-line)]" : ""}`} style={style}>
@@ -187,12 +187,12 @@ export function Heatmap({ when, rows, bandOf, toneOf, limit, scales }: { /** Whi
         <span />
         <p className="col-span-5 text-[12.5px] text-[#5B6474]">{scales.i}, 5 on the right</p>
       </div>
-      <div className="mt-2"><Legend parts={[...new Set([1, 2, 3, 4, 5].flatMap((l) => [1, 2, 3, 4, 5].map((i) => l * i)).sort((x, y) => x - y).map(bandOf))].map((b) => ({ tone: toneOf(b), name: b }))} /></div>
+      {rated && <div className="mt-2"><Legend parts={[...new Set([1, 2, 3, 4, 5].flatMap((l) => [1, 2, 3, 4, 5].map((i) => l * i)).sort((x, y) => x - y).map(bandOf))].map((b) => ({ tone: toneOf(b), name: b }))} /></div>}
       <p aria-hidden className="mt-2 min-h-[19px] text-[12.5px] text-[#5B6474] print:hidden">{at ?? "Select a square to list its risks."}</p>
       </div>
       {/* The list has a place of its own beside the matrix: the highest scores until a square is chosen. */}
-      {picked.length > 0 ? <RowList title={`Likelihood ${sel![0]}, impact ${sel![2]}: ${plural(picked.length, "risk")}`} rows={picked} onClear={() => setSel(null)} /> : <RowList title="The highest scores" rows={top.slice(0, 5)} />}
-      <div className="@2xl:col-span-2"><AsTable cap="Every risk with its score" cols={["Risk", "Likelihood", "Impact", "Score", "Rating"]} rows={top.map((r) => [r.id, r.l, r.i, r.l * r.i, r.status])} /></div>
+      {picked.length > 0 ? <RowList title={`Likelihood ${sel![0]}, impact ${sel![2]}: ${plural(picked.length, "risk")}`} rows={picked} onClear={() => setSel(null)} /> : <RowList title={rated ? "The highest scores" : "The risks in the register"} rows={rated ? top.slice(0, 5) : top} />}
+      <div className="@2xl:col-span-2"><AsTable cap={rated ? "Every risk with its score" : "Every risk with its likelihood and impact"} cols={["Risk", "Likelihood", "Impact", ...(rated ? ["Score", "Rating"] : [])]} rows={top.map((r) => [r.id, r.l, r.i, ...(rated ? [r.l * r.i, r.status] : [])])} /></div>
     </div>
   );
 }

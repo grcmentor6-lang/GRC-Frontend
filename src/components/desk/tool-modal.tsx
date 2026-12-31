@@ -19,7 +19,7 @@ import { Marked, NoteList, PathChip, StepInstruction } from "./step-text";
 import { FloatWindow } from "./float-window";
 import { DashReadWork, DashWindow } from "./dashboards";
 import { StepDashButton } from "./dash-strip";
-import { DASHES, asksOf, dashOpen } from "@/lib/desk/dash";
+import { DASHES, asksOf } from "@/lib/desk/dash";
 import { PreparedFor } from "./prepared-for";
 import { TableView } from "./ui";
 import { DocCitation } from "./doc-text";
@@ -186,8 +186,8 @@ function ScreenWindow({ toolKey, index, onClose, beside, plain }: {
   const own = !!step && (step.kind !== "pick" || !!thenOf(step) || ownView(desk.tasks[here!.task], mock?.tool));
   const deliverable = here && step?.key === toolKey && !plain && own && !desk.tp[`${toolKey}#${here.task}`] && regOf(here.task, here.n)?.handIn?.step !== here.n && (step.kind !== "pick" || decisionChecked(progress, here.task, here.n)) ? deliverableFor(desk.tasks[here.task], here.n) : null;
   const place = useBeside(index);
-  // The way to the dashboard drawn from this tool's tables, once it is open; it also opens from the header.
-  const dash = DASHES[toolKey] && dashOpen(progress, DASHES[toolKey]) ? DASHES[toolKey] : undefined;
+  // The way to the dashboard drawn from this tool's tables; it also opens from the header.
+  const dash = DASHES[toolKey];
   const wide = ((mock?.pl as { h?: unknown[] } | undefined)?.h?.length ?? 0) > 6 || !!deliverable;
   return (
     <FloatWindow

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { stepKey } from "@/lib/desk/progress";
 import { dashById, type Part } from "@/lib/desk/dash";
-import { effectOf, stepEffect, type Change, type StepEffect } from "@/lib/desk/dash-effects";
+import { effectOf, stepEffect, taskEffects, type Change, type StepEffect } from "@/lib/desk/dash-effects";
 import { fill } from "./charts";
 import { useDesk } from "./desk-context";
 import { press } from "./ui";
@@ -43,31 +43,31 @@ function ChangeWords({ changes, after }: { changes: Change[]; after: boolean }) 
   );
 }
 
-function Compare({ e, done }: { e: StepEffect; done: boolean }) {
-  const started = e.changes.some(moved);
+/** Before alone until the work is complete, then both (owner, 31 Dec 2026). `wait`: where the after will show, while there is none. */
+function Compare({ e, wait }: { e: StepEffect; wait?: string }) {
   if (e.total === 1)
     // One thing, not a set: a bar of one would say nothing.
     return (
       <p className="text-[14px] leading-snug text-[#3F4757]">
         <strong className="font-semibold text-[#111827]">Before:</strong> {e.before[0]?.name}.{" "}
-        <strong className="font-semibold text-[#111827]">After:</strong> {started || done ? `${e.after[0]?.name}.` : "shows here once your answer is in."}
+        <strong className="font-semibold text-[#111827]">After:</strong> {wait ?? `${e.after[0]?.name}.`}
       </p>
     );
   return (
     <div className="grid gap-1.5">
       <Bar name="Before" parts={e.before} total={e.total} />
-      <Bar name="After" parts={e.after} total={e.total} sub={started ? undefined : "nothing changed yet"} />
-      <div className="mt-0.5 @xl:pl-[62px]"><ChangeWords changes={e.changes} after={started} /></div>
+      {wait ? <p className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-x-2.5 text-[13px] leading-snug text-[#5B6474]"><span className="font-semibold leading-none text-[#111827]">After</span><span className="flex min-h-[22px] items-center rounded-[4px] border border-dashed border-[#9CA3AF] px-2 py-0.5">{wait}</span></p> : <Bar name="After" parts={e.after} total={e.total} sub={e.changes.some(moved) ? undefined : "nothing changed"} />}
+      <div className="mt-0.5 @xl:pl-[62px]"><ChangeWords changes={wait ? e.changes.filter((c) => c.before) : e.changes} after={!wait} /></div>
     </div>
   );
 }
 
 /** Before, after, and why it matters to the office: the same in the step's row, on the dashboard and once the step is done. */
-function BeforeAfter({ e, state }: { e: StepEffect; state?: string }) {
+function BeforeAfter({ e, wait, note }: { e: StepEffect; wait?: string; note?: string }) {
   return (
     <div className="min-w-0">
-      <Compare e={e} done={!state} />
-      <p className={`mt-1.5 text-[13px] leading-snug text-[#3F4757] ${e.total > 1 ? "@xl:pl-[62px]" : ""}`}>{e.why}{state && <span className="text-[#5B6474]"> {state}</span>}</p>
+      <Compare e={e} wait={wait} />
+      <p className={`mt-1.5 text-[13px] leading-snug text-[#3F4757] ${e.total > 1 ? "@xl:pl-[62px]" : ""}`}>{e.why}{note && <span className="text-[#5B6474]"> {note}</span>}</p>
     </div>
   );
 }
@@ -75,8 +75,8 @@ function BeforeAfter({ e, state }: { e: StepEffect; state?: string }) {
 const button = `rounded-[10px] px-3 py-2 text-[13.5px] font-semibold pointer-coarse:min-h-11 ${press}`;
 
 /**
- * What the step in hand changes on a dashboard (owner, 30 Dec 2026; research in docs/dash-effects/research.md): before and
- * after together on one scale, in the step's row and at the top of the dashboard itself, which has its own heading. The
+ * What the step in hand changes on a dashboard (owner, 30 and 31 Dec 2026; research in docs/dash-effects/research.md): the
+ * office before it, then before and after together on one scale once the step is complete, in the step's row and at the top of the dashboard itself, which has its own heading. The
  * step's window only carries a button to the dashboard (StepDashButton): a band there took the table's room.
  */
 export function StepChange({ task, n, where }: { task: string; n: number; where: "row" | "dash" }) {
@@ -84,12 +84,11 @@ export function StepChange({ task, n, where }: { task: string; n: number; where:
   if (!effectOf(task, n)) return null;
   const e = stepEffect(desk, progress, task, n)!;
   const def = dashById(e.gauge.dash)!, done = !!progress.done[stepKey(task, n)];
-  const started = e.changes.some(moved);
   return (
     <section
       aria-label={`${def.name}, before and after`}
       data-guide="step-change"
-      data-state={done ? "done" : started ? "started" : "open"}
+      data-state={done ? "done" : "open"}
       className={`@container shrink-0 rounded-[14px] border border-[#DDE1E8] bg-white p-4 ${where === "row" ? "mb-3" : ""}`}
     >
       <div className="grid gap-x-6 gap-y-2.5 @3xl:grid-cols-[250px_minmax(0,1fr)_auto] @3xl:items-start">
@@ -100,12 +99,53 @@ export function StepChange({ task, n, where }: { task: string; n: number; where:
             <p className="mt-0.5 text-[13px] leading-snug text-[#3F4757]">{e.gauge.title}</p>
           </div>
         </div>
-        <BeforeAfter e={e} state={done ? frozen ? "Their work on this step is counted, with any wrong answer already corrected." : "Your work on this step is counted." : started ? `Counted from what ${frozen ? "they" : "you"} have entered so far. Not checked yet.` : `After moves as ${frozen ? "they" : "you"} fill in the step.`} />
+        <BeforeAfter e={e} wait={done ? undefined : `Shows here once ${frozen ? "they" : "you"} complete the step.`} note={done && frozen ? "Any wrong answer is already corrected here." : undefined} />
         {where === "row" && <button type="button" onClick={() => openTool(`dash|${def.id}`)} className={`${button} justify-self-start border border-[#C7CBF5] bg-[#F7F8FF] text-[#4338CA] hover:bg-[#EEF0FF]`}>Open dashboard</button>}
       </div>
     </section>
   );
 }
+
+/**
+ * The office before a task, on each dashboard the task changes, from the moment the learner comes to it; before and after
+ * once the task is handed in (owner, 31 Dec 2026: "In the tasks also"). Nothing on a task that changes none.
+ */
+export function TaskChange({ task }: { task: string }) {
+  const { desk, progress, openTool, frozen } = useDesk();
+  const es = useMemo(() => taskEffects(desk, progress, task), [desk, progress, task]);
+  if (!es.length) return null;
+  const done = !!progress.submitted[task], who = frozen ? "they submit" : "you submit";
+  return (
+    <section aria-labelledby={`${task}-change`} data-guide="task-change" data-state={done ? "done" : "open"} className="@container border-b border-[#DDE1E8] px-4 py-3.5">
+      <h2 id={`${task}-change`} className="text-[15px] font-semibold text-[#111827]">{done ? "What this task changed" : "The office before this task"}</h2>
+      <p className="mt-0.5 text-[13px] leading-snug text-[#3F4757]">{done ? `The office before the task, and after ${frozen ? "their" : "your"} work.` : `After shows here once ${who} the task.`}</p>
+      <ul className="mt-2 divide-y divide-[#E9ECF1]">
+        {es.map((e) => {
+          const def = dashById(e.gauge.dash)!;
+          return (
+            <li key={def.id} className="grid gap-x-6 gap-y-2 py-2.5 last:pb-0 @3xl:grid-cols-[250px_minmax(0,1fr)] @3xl:items-start">
+              <button type="button" onClick={() => openTool(`dash|${def.id}`)} title={`Open ${def.name}`} className={`focus-ring flex min-w-0 items-start gap-2.5 rounded-[10px] text-left ${press}`}>
+                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#EEF0FF] text-[#4338CA]"><Icon name={def.icon} size={17} /></span>
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-semibold leading-tight text-[#4338CA] underline-offset-2 hover:underline">{def.name}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-[#3F4757]">{e.gauge.title}</span>
+                </span>
+              </button>
+              <div className="min-w-0">{done ? <Compare e={e} /> : <BeforeOnly e={e} />}</div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+const BeforeOnly = ({ e }: { e: StepEffect }) =>
+  e.total === 1 ? <p className="text-[14px] leading-snug text-[#3F4757]"><strong className="font-semibold text-[#111827]">Before:</strong> {e.before[0]?.name}.</p> : (
+    <div className="grid gap-1.5">
+      <Bar name="Before" parts={e.before} total={e.total} />
+      <div className="@xl:pl-[62px]"><ChangeWords changes={e.changes.filter((c) => c.before)} after={false} /></div>
+    </div>
+  );
 
 /**
  * Shown by itself the moment a step that changes a dashboard is marked complete (owner, 30 Dec 2026): what it was, what it

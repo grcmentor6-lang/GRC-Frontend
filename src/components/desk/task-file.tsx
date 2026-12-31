@@ -7,6 +7,7 @@ import { StepBar } from "@/components/app/step-bar";
 import { Icon } from "@/components/ui/icon";
 import { useDesk } from "./desk-context";
 import { HowTo } from "./how-to";
+import { TaskChange } from "./step-change";
 import { press } from "./ui";
 import { ConfirmBar } from "./confirm-lock";
 import { dueDate, fmtDay, krActivities, splitKr, type Task } from "@/lib/desk/model";
@@ -146,6 +147,8 @@ export function TaskFile({ task, focus, onFocus, tab }: { task: Task; focus: num
             <Objective text={task.obj} />
           </p>
         </section>
+
+        {!locked && <TaskChange task={task.id} />}
 
         <section aria-label="Steps" className="@container">
           <HowTo task={task} focus={focus} onFocus={onFocus} locked={locked} />

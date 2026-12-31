@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DASHES, DASH_READS, activeAsk, lineChecks, lineKey, lineOk, readKey, RATINGS, WAITING, actions, clauseBars, controls, controlBars, dashById, dashOpen, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
-import { EFFECTS, EMPTY, GAUGES, asOf, stepEffect } from "./dash-effects";
+import { DASHES, DASH_READS, activeAsk, lineChecks, lineKey, lineOk, readKey, RATINGS, WAITING, actions, clauseBars, controls, controlBars, counted, dashById, ratedYet, treatedYet, evidenceSplit, findingBars, group, maturityBars, measures, risks, riskRow, say, supplierBars, total, type Bar, type Row } from "./dash";
+import { EFFECTS, EMPTY, GAUGES, asOf, stepEffect, taskEffects } from "./dash-effects";
 import type { Desk } from "./model";
 import type { Progress } from "./progress";
 import { REGISTERS, regKey } from "./registers";
@@ -34,9 +34,9 @@ const all = (submitted: string[]): Progress => {
 const cs0 = () => controls(desk, all(desk.order));
 const sum = (bs: Bar[]) => bs.reduce((n, b) => n + total(b.parts), 0);
 
-// Nothing written yet: every count is empty, and the two dashboards that would answer a step are closed.
+// Nothing written yet: every dashboard is open on the office as it stands, every count is empty, and the scores a step asks for are held.
 const blank = { done: {}, picks: {}, answers: {}, submitted: {}, msgs: {}, acks: {}, grids: {}, logs: {}, decisions: {}, rowChecks: {}, guides: {} } as unknown as Progress;
-assert.deepEqual(Object.values(DASHES).filter((d) => !dashOpen(blank, d)).map((d) => d.id), ["summary", "risk"]);
+assert.ok(!ratedYet(blank) && !treatedYet(blank));
 assert.equal(sum(supplierBars(desk, blank)) + total(actions(desk, blank)) + measures(desk, blank).length, 0, "no counts before any work");
 // Rows given as worked examples of the office's own work are counted from the start; nothing else is.
 const GIVEN: Record<string, number> = { "clause-status": 2, "clause-level": 2, vulnerabilities: 1, settings: 1, "risk-before": 15, "risk-after": 15 };
@@ -87,9 +87,31 @@ assert.equal(Object.keys(EFFECTS).length, 99);
 assert.ok(EMPTY);
 
 // The steps the charts could answer: the bands are asked in T4.1, the statuses in T12.1.
-assert.equal(DASHES["risk|Score Risk"].after, "T4.1");
-const before = desk.order.slice(0, desk.order.indexOf("T12.1"));
-assert.equal(dashOpen(all(before), DASHES["risk|Mitigation Tracker"]), false, "the summary waits for T12.1");
+// Both are open, so what a step works out is held until that step is complete, even with the cells already filled in.
+{
+  const at = (t: string, n: number) => {
+    const p = all(desk.order), i = desk.order.indexOf(t);
+    p.submitted = Object.fromEntries(desk.order.slice(0, i).map((x) => [x, "2026-12-01T00:00:00Z"])) as never;
+    p.done = Object.fromEntries(desk.tasks[t].steps.filter((s) => s.n < n).map((s) => [`${t}-${s.n}`, "2026-12-01T00:00:00Z"])) as never;
+    return p;
+  };
+  assert.ok(!ratedYet(at("T4.1", 1)) && ratedYet(at("T4.1", 2)), "T4.1 step 1 asks for the bands");
+  assert.ok(!treatedYet(at("T4.2", 5)) && treatedYet(at("T4.2", 6)));
+  assert.equal(total(actions(desk, counted(desk, at("T12.1", 1)))), 0, "T12.1 step 1 asks for the statuses");
+  for (const [k, e] of Object.entries(EFFECTS)) {
+    const [t, m] = k.split("-"), n = Number(m), g = GAUGES[e.gauge];
+    const here = counted(desk, at(t, n)), sizes = (q: Progress) => g.parts(desk, q).map((x) => [x.name, x.rows.length]);
+    assert.deepEqual(sizes(here), sizes(asOf(desk, at(t, n), t, n, false)), `${k}: its dashboard shows before until it is complete`);
+    assert.deepEqual(sizes(counted(desk, at(t, n + 1))), sizes(asOf(desk, at(t, n + 1), t, n, true)), `${k}: and after once it is`);
+  }
+  // A task shows one picture a dashboard, and its before holds none of its own work.
+  for (const t of desk.order) {
+    const es = taskEffects(desk, all(desk.order), t);
+    assert.equal(new Set(es.map((e) => e.gauge.dash)).size, es.length, `${t}: one gauge a dashboard`);
+    assert.equal(es.length > 0, Object.keys(EFFECTS).some((k) => k.startsWith(`${t}-`)), t);
+    for (const e of es) assert.deepEqual(e.before.map((x) => x.rows.length), e.gauge.parts(desk, asOf(desk, all(desk.order), t, 1, false)).map((x) => x.rows.length), `${t}: before`);
+  }
+}
 
 // A step reads a dashboard only once it is open by then, and never the step that asks what it would show.
 for (const [at, read] of Object.entries(DASH_READS)) {
@@ -97,7 +119,7 @@ for (const [at, read] of Object.entries(DASH_READS)) {
   assert.ok(desk.tasks[t]?.steps[Number(n) - 1], `${at}: a real step`);
   const by = all(desk.order.slice(0, desk.order.indexOf(t)));
   for (let i = 1; i < Number(n); i++) by.done[`${t}-${i}`] = "2026-12-01T00:00:00Z" as never;
-  for (const a of read.asks) assert.ok(dashOpen(by, dashById(a.dash)!), `${at}: ${a.dash} is open by then`);
+  for (const a of read.asks) assert.ok(dashById(a.dash)!.id !== "risk" || (ratedYet(by) && treatedYet(by)), `${at}: the scores it asks about are drawn by then`);
   if (read.line) assert.equal(lineOk(read.line.example, read.line), false, `${at}: the example copied out does not pass`);
   if (read.line) assert.equal(lineOk(read.line.model, read.line), true, `${at}: the model line passes its own checks`);
 }

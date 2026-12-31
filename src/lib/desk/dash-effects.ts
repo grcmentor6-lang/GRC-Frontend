@@ -1,7 +1,7 @@
 import type { Desk } from "./model";
 import { stepKey, type Progress } from "./progress";
 import { REGISTERS } from "./registers";
-import { RATINGS, STATUSES, WAITING, actions, clauseBars, controlRow, controls, risks, riskRow, table, toneOf, type DashDef, type Part, type Row, type Tone } from "./dash";
+import { RATINGS, STATUSES, WAITING, actions, clauseBars, controlRow, controls, risks, riskRow, table, toneOf, without, type DashDef, type Part, type Row, type Tone } from "./dash";
 
 /**
  * What each step changes on a dashboard, before and after (owner, 30 Dec 2026; research and the step map in
@@ -54,7 +54,7 @@ export const GAUGES = {
   "clause-level": { dash: "clauses", drawn: true, title: "Clause requirements by maturity level", unit: ["requirement", "requirements"], note: "Level 1 is the least mature.", parts: (d, p) => split(table(d, p, "F2.2").map((x) => ({ id: x.at(0).split(" ")[0], title: x.at(0).split(" ").slice(1).join(" "), status: x.at(4).slice(0, 7), tone: "none", held: x.held })), tones(LEVELS)) },
   "clause-plan": { dash: "clauses", title: "The three gaps to close first", unit: ["gap", "gaps"], note: "Each needs an owner and a date.", parts: filled("F2.2 PLAN", [1, 2, 3], 1, 2, "With an owner and a date") },
 
-  "risk-before": { dash: "risk", drawn: true, title: "Risks before treatment", unit: RISKS, note: "The office's register, with your three risks.", parts: rated("before") },
+  "risk-before": { dash: "risk", drawn: true, title: "Risks by rating", unit: RISKS, note: "The office's register, with your three risks.", parts: rated("before") },
   "risk-after": { dash: "risk", drawn: true, title: "Risks after the controls that work", unit: RISKS, note: "The same risks, once working controls are counted.", parts: rated("after") },
   "risk-option": { dash: "risk", title: "What happens to your three risks", unit: RISKS, note: "The treatment option chosen for each.", parts: col("T5.1", 4, 1, 2, plain(["Modify (reduce)", "Avoid", "Retain (accept)", "Share"])) },
   "risk-dates": { dash: "risk", title: "Treatments with a date", unit: RISKS, note: "A due date, or the record that the risk is accepted.", parts: col("T5.1", 8, 1, 2, [["With a due date", "good"], ["Accepted, no due date", "none"]], (v) => (/^None/.test(v) ? "Accepted, no due date" : v ? "With a due date" : "")) },
@@ -126,7 +126,7 @@ export const EFFECTS: Record<string, Effect> = {
   "T3.2-1": { gauge: "process-raci", why: "When nobody answers for a process, nobody notices when it stops." },
   ...sprint("T3.2", 4, 5, 6, 7),
   ...sprint("T4.1", 5, 6, 7, 8),
-  "T4.2-3": { gauge: "risk-before", why: "Your risks now stand beside the rest of the office's, so management can compare them." },
+  "T4.2-3": { gauge: "risk-before", why: "It puts your risks beside the rest of the office's, so management can compare them." },
   "T4.2-5": { gauge: "risk-after", why: "What is still high once working controls are counted is what management must act on." },
   ...sprint("T4.2", 7, 8, 9, 10),
   "T5.1-2": { gauge: "risk-option", why: "Management sees which risks it will pay to reduce, and which it will live with." },
@@ -179,23 +179,9 @@ export const EFFECTS: Record<string, Effect> = {
 
 /** The learner's work as it stood just before a step (`after` false) or just after it: later steps, and later tasks, taken out. */
 export function asOf(desk: Desk, p: Progress, task: string, n: number, after: boolean): Progress {
-  const from = desk.order.indexOf(task);
-  const later = new Set(desk.order.slice(from + 1)), cut = (m: number) => (after ? m > n : m >= n);
-  const drop = (t: string, m: number) => later.has(t) || (t === task && cut(m));
-  /** "T5.1-3" and "T5.1-3#dash" → its task and step. */
-  const keep = <T,>(o: Record<string, T> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => { const m = k.match(/^([FT]\d+\.\d+)-(\d+)/); return !m || !drop(m[1], Number(m[2])); })) as Record<string, T>;
-  const gone = new Set(desk.order.flatMap((t) => desk.tasks[t].steps.filter((s) => s.did && drop(t, Number(s.n))).map((s) => s.did!)));
-  const grids: Progress["grids"] = {};
-  for (const [k, g] of Object.entries(p.grids ?? {})) {
-    const [t, code] = k.split("|");
-    if (later.has(t)) continue;
-    const reg = t === task ? Object.entries(REGISTERS).find(([key, r]) => key.split(" ")[0] === t && r.code === code)?.[1] : undefined;
-    const cells = new Set(reg ? Object.entries(reg.steps).filter(([m]) => cut(Number(m))).flatMap(([, cs]) => cs) : []);
-    // A cell an earlier step filled too stays: this step only changed it.
-    const had = new Set(reg ? Object.entries(reg.steps).filter(([m]) => !cut(Number(m))).flatMap(([, cs]) => cs) : []);
-    grids[k] = cells.size ? Object.fromEntries(Object.entries(g).filter(([c]) => { const ci = Number(c.split(",")[1]); return !cells.has(ci) || had.has(ci); })) : g;
-  }
-  return { ...p, grids, picks: keep(p.picks), rowChecks: keep(p.rowChecks), decisions: Object.fromEntries(Object.entries(p.decisions ?? {}).filter(([id]) => !gone.has(id))), done: keep(p.done), submitted: Object.fromEntries(Object.entries(p.submitted).filter(([t]) => !later.has(t) && t !== task)) };
+  const later = new Set(desk.order.slice(desk.order.indexOf(task) + 1));
+  const q = without(desk, p, (t, m) => later.has(t) || (t === task && (after ? m > n : m >= n)));
+  return { ...q, grids: Object.fromEntries(Object.entries(q.grids ?? {}).filter(([k]) => !later.has(k.split("|")[0]))), submitted: Object.fromEntries(Object.entries(p.submitted).filter(([t]) => !later.has(t) && t !== task)) };
 }
 
 export interface Change { name: string; tone: Tone; before: number; after: number }
@@ -203,9 +189,22 @@ export interface StepEffect { gauge: Gauge; why: string; before: Part[]; after: 
 export const effectOf = (task: string, n: number): Effect | undefined => EFFECTS[stepKey(task, n)];
 export function stepEffect(desk: Desk, p: Progress, task: string, n: number): StepEffect | null {
   const e = effectOf(task, n);
-  if (!e) return null;
+  return e ? effect(desk, p, e, task, n, n) : null;
+}
+/** What a whole task changes, one gauge a dashboard: the one the dashboard itself draws, where the task moves it. */
+export function taskEffects(desk: Desk, p: Progress, task: string): StepEffect[] {
+  const by = new Map<DashId, Effect>();
+  for (const [k, e] of Object.entries(EFFECTS)) {
+    if (k.slice(0, k.lastIndexOf("-")) !== task) continue;
+    const g: Gauge = GAUGES[e.gauge], had = by.get(g.dash);
+    if (!had || (g.drawn && !(GAUGES[had.gauge] as Gauge).drawn)) by.set(g.dash, e);
+  }
+  return [...by.values()].map((e) => effect(desk, p, e, task, 1, desk.tasks[task].steps.length));
+}
+/** A gauge before step `from` of a task and after step `to`. */
+function effect(desk: Desk, p: Progress, e: Effect, task: string, from: number, to: number): StepEffect {
   const gauge: Gauge = GAUGES[e.gauge];
-  const [before, after] = [false, true].map((x) => gauge.parts(desk, asOf(desk, p, task, n, x)));
+  const [before, after] = [asOf(desk, p, task, from, false), asOf(desk, p, task, to, true)].map((x) => gauge.parts(desk, x));
   const count = (ps: Part[], name: string) => ps.find((x) => x.name === name)?.rows.length ?? 0;
   const all = new Map([...after, ...before].map((x) => [x.name, x.tone]));
   // In the gauge's own order, which `after` and `before` both keep; what is still empty comes last.

@@ -285,8 +285,8 @@ const FIRST_CHANGE = new Map(Object.values(DASHES).map((d) => [Object.keys(EFFEC
 const changeCard = (d: DashDef): TourStep => ({
   title: `This step changes the ${d.name}`,
   icon: "chart",
-  body: "Open the dashboard at any time to see it. **Before** is the office as it stands; **After** moves as you fill in the step, so you see what your work does for the office.",
-  tips: [{ kind: "note", text: "When you mark the step complete, before and after show by themselves." }],
+  body: "**Before** is the office as it stands today. **After** shows once you mark the step complete, so you see what your work did for the office. Open the dashboard at any time to see it.",
+  tips: [{ kind: "note", text: "When you mark the step complete, before and after show together by themselves." }],
   getEl: () => $('[data-desk-modal] [data-guide="step-dash"]') ?? $('[data-guide="step-change"]'),
 });
 const QR_WINDOW = 'section[role="dialog"][aria-label*="Framework Quick Reference"]';
